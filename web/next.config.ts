@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   // The UI imports shared, dependency-free modules from ../src/shared (event types, usage reducer).
   turbopack: { root: path.join(import.meta.dirname, "..") },
+  experimental: { agentUpgrade: "security" },
 }
 
 export default nextConfig
