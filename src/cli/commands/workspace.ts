@@ -141,8 +141,8 @@ export function registerWorkspace(program: Command) {
         deprecated('create <name> <paths...>', 'create <name> <paths...>');
         return actions.create(name, paths, opts);
       }
-      createWorkspace(name);
-      console.log(`\n  Created workspace ${name}. Add a project: cox project create ${name}/<project> <path...>\n`);
+      const ws = createWorkspace(name);
+      console.log(`\n  Created workspace ${ws.name}. Add a project: cox project create ${ws.name}/<project> <path...>\n`);
     });
 
   workspace
