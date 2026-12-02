@@ -72,19 +72,22 @@ export function workspacesDir(): string {
   return path.join(coxHome(), 'workspaces');
 }
 
+/** Names are case-insensitive: `SBH` and `sbh` are the same workspace, stored lowercase. */
+const norm = (name: string) => String(name ?? '').trim().toLowerCase();
+
 function assertName(name: string, kind: 'Workspace' | 'Project'): string {
-  if (!NAME.test(name)) throw new Error(`${kind} names are lowercase letters, digits and dashes (got "${name}").`);
+  if (!NAME.test(name)) throw new Error(`${kind} names are letters, digits and dashes, up to 40 characters (got "${name}").`);
   return name;
 }
 
 export function workspaceDir(name: string): string {
-  return path.join(workspacesDir(), assertName(name, 'Workspace'));
+  return path.join(workspacesDir(), assertName(norm(name), 'Workspace'));
 }
 
 const metaFile = (name: string) => path.join(workspaceDir(name), 'workspace.json');
 
 export function projectFile(addr: ProjectAddress): string {
-  return path.join(workspaceDir(addr.workspace), 'projects', `${assertName(addr.project, 'Project')}.json`);
+  return path.join(workspaceDir(addr.workspace), 'projects', `${assertName(norm(addr.project), 'Project')}.json`);
 }
 
 export const formatAddress = (addr: ProjectAddress) => `${addr.workspace}/${addr.project}`;
@@ -162,18 +165,20 @@ function loadMeta(name: string): WorkspaceMeta {
 
 export function workspaceExists(name: string): boolean {
   ready();
+  name = norm(name);
   return NAME.test(name) && fs.existsSync(metaFile(name));
 }
 
 export function createWorkspace(name: string): WorkspaceConfig {
   ready();
-  assertName(name, 'Workspace');
+  name = assertName(norm(name), 'Workspace');
   if (fs.existsSync(metaFile(name))) throw new Error(`Workspace "${name}" already exists.`);
   return { ...ensureWorkspace(name), projects: [] };
 }
 
 export function loadWorkspace(name: string): WorkspaceConfig {
   ready();
+  name = norm(name);
   if (!workspaceExists(name)) {
     const known = listWorkspaces().map((w) => w.name);
     throw new Error(`No workspace "${name}".${known.length ? ` Workspaces: ${known.join(', ')}.` : ' Create one with `cox workspace create <name>`.'}`);
@@ -209,7 +214,7 @@ export function deleteWorkspace(name: string, opts: { force?: boolean } = {}): v
  */
 export function resolveProjectAddress(ref: string, opts: { forCreate?: boolean; workspace?: string } = {}): ProjectAddress {
   ready();
-  const s = String(ref ?? '').trim();
+  const s = norm(ref);
   const slash = s.indexOf('/');
   if (slash >= 0) {
     const addr = { workspace: s.slice(0, slash), project: s.slice(slash + 1) };
@@ -218,7 +223,7 @@ export function resolveProjectAddress(ref: string, opts: { forCreate?: boolean; 
     return addr;
   }
   assertName(s, 'Project');
-  if (opts.workspace) return { workspace: assertName(opts.workspace, 'Workspace'), project: s };
+  if (opts.workspace) return { workspace: assertName(norm(opts.workspace), 'Workspace'), project: s };
   if (opts.forCreate) return { workspace: DEFAULT_WORKSPACE, project: s };
   const hits = listWorkspaces().filter((w) => w.projects.some((p) => p.name === s));
   if (hits.length === 1) return { workspace: hits[0]!.name, project: s };

@@ -110,7 +110,7 @@ describe('workspace and project config', () => {
     repo(inner);
     expect(() => addRepos('shop', [inner])).toThrow(/nested/);
     expect(() => createProject('shop', [a])).toThrow(/already exists/);
-    expect(() => createProject('Bad Name', [a])).toThrow(/lowercase/);
+    expect(() => createProject('Bad Name', [a])).toThrow(/letters, digits and dashes/);
     expect(() => createProject('nope', [path.join(a, 'missing')])).toThrow(/No such folder/);
 
     // Removing the primary repo hands the board to the next one.
@@ -131,6 +131,11 @@ describe('workspace and project config', () => {
     expect(() => createProject('acme/shop', [web])).toThrow(/No workspace "acme"/);
     createWorkspace('acme');
     expect(() => createWorkspace('acme')).toThrow(/already exists/);
+    // Names are case-insensitive and stored lowercase.
+    expect(createWorkspace('SBH').name).toBe('sbh');
+    expect(workspaceExists('Sbh')).toBe(true);
+    expect(() => createWorkspace('sbh')).toThrow(/already exists/);
+    expect(resolveProjectAddress('SBH/App', { forCreate: true })).toEqual({ workspace: 'sbh', project: 'app' });
     const shop = createProject('acme/shop', [web]);
     expect(shop.workspace).toBe('acme');
     createProject('admin', [admin], {});
