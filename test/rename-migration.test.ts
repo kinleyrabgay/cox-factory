@@ -67,6 +67,21 @@ describe('AgentRoom → Cox upgrade', () => {
     expect(migrateHome(home)).toBeNull();
   });
 
+  it('merges ~/.agentroom into an existing ~/.cox without overwriting', () => {
+    const home = path.join(tmp, 'home');
+    fs.mkdirSync(path.join(home, '.agentroom', 'workspaces', 'test'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.agentroom', 'workspaces', 'test', 'workspace.json'), '{"name":"test"}');
+    fs.mkdirSync(path.join(home, '.agentroom', 'worktrees', 'old-repo'), { recursive: true });
+    fs.mkdirSync(path.join(home, '.agentroom', 'worktrees', 'clash'), { recursive: true });
+    fs.mkdirSync(path.join(home, '.cox', 'worktrees', 'clash'), { recursive: true });
+
+    expect(migrateHome(home)).toMatch(/1 item already existed/);
+    expect(fs.readFileSync(path.join(home, '.cox', 'workspaces', 'test', 'workspace.json'), 'utf8')).toBe('{"name":"test"}');
+    expect(fs.existsSync(path.join(home, '.cox', 'worktrees', 'old-repo'))).toBe(true);
+    expect(fs.existsSync(path.join(home, '.agentroom', 'worktrees', 'clash'))).toBe(true);
+    expect(fs.existsSync(path.join(home, '.agentroom', 'workspaces'))).toBe(false);
+  });
+
   it('skips the home move when COX_HOME is set', () => {
     fs.mkdirSync(path.join(tmp, '.agentroom'));
     process.env.COX_HOME = path.join(tmp, 'elsewhere');

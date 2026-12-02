@@ -35,15 +35,21 @@ function renameIgnoreEntries(file: string | null) {
 
 /**
  * `~/.agentroom` → `~/.cox` (workspaces and goal worktrees). Git keeps the absolute path of every
- * linked worktree, so each moved worktree is repaired with `git worktree repair`. Skipped when
- * `$COX_HOME` is set or `~/.cox` already exists.
+ * linked worktree, so each moved worktree is repaired with `git worktree repair`. When `~/.cox`
+ * already exists, entries are merged in (workspaces and each worktree folder), never overwritten;
+ * anything that clashes stays in `~/.agentroom`. Skipped when `$COX_HOME` is set.
  */
 export function migrateHome(home = os.homedir()): string | null {
   if (process.env.COX_HOME) return null;
   const from = path.join(home, LEGACY_HOME_DIR);
   const to = path.join(home, '.cox');
-  if (!fs.existsSync(from) || fs.existsSync(to)) return null;
-  fs.renameSync(from, to);
+  if (!fs.existsSync(from)) return null;
+  let kept = 0;
+  if (!fs.existsSync(to)) fs.renameSync(from, to);
+  else {
+    kept = mergeInto(from, to, 2);
+    if (!kept) fs.rmSync(from, { recursive: true, force: true });
+  }
   let failed = 0;
   for (const dir of linkedWorktrees(path.join(to, 'worktrees'))) {
     try {
@@ -53,7 +59,24 @@ export function migrateHome(home = os.homedir()): string | null {
     }
   }
   const note = failed ? ` ${failed} goal worktree${failed === 1 ? '' : 's'} could not be repaired; run \`git worktree prune\` in those repos.` : '';
-  return `Moved ~/${LEGACY_HOME_DIR} to ~/.cox (AgentRoom is now Cox).${note}`;
+  const left = kept ? ` ${kept} item${kept === 1 ? '' : 's'} already existed in ~/.cox and stayed in ~/${LEGACY_HOME_DIR}.` : '';
+  return `Moved ~/${LEGACY_HOME_DIR} to ~/.cox (AgentRoom is now Cox).${note}${left}`;
+}
+
+/** Move entries of `from` into `to` that `to` lacks, descending `depth` levels into shared folders. Returns how many stayed. */
+function mergeInto(from: string, to: string, depth: number): number {
+  let kept = 0;
+  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+    const src = path.join(from, e.name);
+    const dst = path.join(to, e.name);
+    if (!fs.existsSync(dst)) fs.renameSync(src, dst);
+    else if (depth > 1 && e.isDirectory() && fs.statSync(dst).isDirectory()) {
+      const left = mergeInto(src, dst, depth - 1);
+      if (!left) fs.rmSync(src, { recursive: true, force: true });
+      kept += left;
+    } else kept++;
+  }
+  return kept;
 }
 
 /** Folders up to two levels under `dir` that are linked git worktrees (have a `.git` file). */
