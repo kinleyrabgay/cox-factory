@@ -22,7 +22,7 @@ export interface PackManifest {
 }
 
 export interface PackFileChange {
-  /** Path inside `.agentroom/`. */
+  /** Path inside `.cox/`. */
   path: string;
   action: 'created' | 'updated' | 'merged' | 'unchanged' | 'kept' | 'conflict' | 'removed' | 'skipped';
   /** Why, for kept/conflict/skipped. */
@@ -40,7 +40,7 @@ export interface PackResult {
 }
 
 export interface PackView extends PackManifest {
-  /** Built in to AgentRoom, or a local folder. */
+  /** Built in to Cox, or a local folder. */
   origin: 'builtin' | 'local';
   /** Matches this repo's stack. */
   suggested: boolean;
@@ -55,7 +55,7 @@ export interface PackView extends PackManifest {
 export interface RegistrySource {
   id: string;
   name: string;
-  /** `index`: an AgentRoom-format index.json; `skills-sh`: the skills.sh directory (skills live in GitHub repos). */
+  /** `index`: a Cox-format index.json; `skills-sh`: the skills.sh directory (skills live in GitHub repos). */
   kind: 'index' | 'skills-sh';
   url: string;
   enabled: boolean;

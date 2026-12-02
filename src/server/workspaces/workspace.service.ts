@@ -123,7 +123,7 @@ export class WorkspaceService {
           workspace: p.workspace,
           primary: primaryOf(p).id,
           current: isCurrent(p),
-          start: `agentroom start --project ${formatAddress({ workspace: p.workspace, project: p.name })}`,
+          start: `cox start --project ${formatAddress({ workspace: p.workspace, project: p.name })}`,
           repos: p.repos.map((r) => ({ id: r.id, path: r.path, ...(r.devCommand ? { devCommand: r.devCommand } : {}), ...(r.url ? { url: r.url } : {}) })),
         })),
       })),
@@ -136,7 +136,7 @@ export class WorkspaceService {
   }
 
   /**
-   * New project (applies after `agentroom start --project <ws>/<name>`). Returns the project and the
+   * New project (applies after `cox start --project <ws>/<name>`). Returns the project and the
    * other projects that already use one of its repos (allowed, but they then share that repo's map).
    */
   create(name: string, paths: string[], opts: { primary?: string; workspace?: string } = {}): { project: ProjectConfig; sharedWith: string[] } {
@@ -198,7 +198,7 @@ export class WorkspaceService {
     return next;
   }
 
-  /** Add a link AgentRoom missed: module `from` in `fromRepo` uses module `to` in `toRepo`. */
+  /** Add a link Cox missed: module `from` in `fromRepo` uses module `to` in `toRepo`. */
   addLink(input: { fromRepo?: string; from?: string; toRepo?: string; to?: string; note?: string }, by?: string): WorkspaceLinks {
     const reg = this.deps.registry;
     const fromRepo = reg.ref(String(input.fromRepo ?? '')).id;

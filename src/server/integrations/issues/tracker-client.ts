@@ -12,7 +12,7 @@ export class TrackerError extends Error {
   }
 }
 
-/** What AgentRoom needs from Linear or Jira. `scope` is the Linear team id / Jira project key. */
+/** What Cox needs from Linear or Jira. `scope` is the Linear team id / Jira project key. */
 export interface TrackerClient {
   viewer(): Promise<{ name: string; email?: string }>;
   scopes(): Promise<TrackerScope[]>;

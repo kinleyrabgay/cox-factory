@@ -4,9 +4,9 @@ import type { AutomationOwner, AutomationScope, Schedule, Trigger } from '../../
 import { readJson, writeJson } from '../fs/json.js';
 
 export interface AutomationFiles {
-  /** Team (committed): `.agentroom/schedules.json`. */
+  /** Team (committed): `.cox/schedules.json`. */
   schedules: string;
-  /** Team (committed): `.agentroom/triggers.json`. */
+  /** Team (committed): `.cox/triggers.json`. */
   triggers: string;
   /** Personal (local): `runs/schedules.json`. */
   personalSchedules: string;
@@ -19,7 +19,7 @@ type Scoped = { scope?: AutomationScope; owner?: AutomationOwner };
 /**
  * Schedules and triggers in two places:
  * - personal (`runs/*.json`, default): only this machine, never committed;
- * - team (`.agentroom/*.json`, committed): everyone sees them, but each runs only on its owner's machine,
+ * - team (`.cox/*.json`, committed): everyone sees them, but each runs only on its owner's machine,
  *   so three teammates don't run the same nightly job three times.
  * Items come back with `scope` set from the file they live in. Team items without an owner (written by
  * 0.0.2) are adopted by the current git user once. An invalid file reads as empty and is reported.
@@ -75,7 +75,7 @@ export class AutomationRepository {
       list = list.map((i) => (i.owner?.email ? i : { ...i, owner: me }));
       try {
         save(list.map(strip));
-        console.log(`  [agentroom] ${orphans.length} team automation item(s) in ${file} now run on ${me.name || me.email}'s machine`);
+        console.log(`  [cox] ${orphans.length} team automation item(s) in ${file} now run on ${me.name || me.email}'s machine`);
       } catch {
         // read-only checkout: keep the adoption in memory
       }
@@ -92,7 +92,7 @@ export class AutomationRepository {
     try {
       return parse(readJson(file, {}));
     } catch (err) {
-      console.error(`[agentroom] Ignoring invalid ${file}: ${(err as Error).message.slice(0, 300)}`);
+      console.error(`[cox] Ignoring invalid ${file}: ${(err as Error).message.slice(0, 300)}`);
       return [];
     }
   }

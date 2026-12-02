@@ -8,7 +8,7 @@ import { AUDIT_MEMORY_LIMIT, AUDIT_PAGE_DEFAULT, AUDIT_PAGE_MAX } from '../confi
 export type NewAuditEntry = Omit<AuditEntry, 'id' | 'ts'> & { ts?: string };
 
 /**
- * Append-only audit log (`.agentroom/runs/audit.jsonl`): commands, file writes, pushes,
+ * Append-only audit log (`.cox/runs/audit.jsonl`): commands, file writes, pushes,
  * PRs, GitHub writes, approvals and settings changes, with who decided them.
  * The newest entries are kept in memory; older ones are read from disk when a query reaches them.
  */

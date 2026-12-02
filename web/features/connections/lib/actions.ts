@@ -13,7 +13,7 @@ export async function signIn(name: string) {
     toast.message(res.external ? "Connect it on claude.ai" : `Finish signing in to ${name} in the new tab`, {
       description: res.external
         ? "claude.ai connectors are signed in on claude.ai. Come back and press Refresh."
-        : "AgentRoom picks it up as soon as you're done.",
+        : "Cox picks it up as soon as you're done.",
     })
   } catch (e) {
     toast.error((e as Error).message)

@@ -29,7 +29,7 @@ function useNow() {
   return now
 }
 
-/** Hover card: account plan (all Claude apps) on top, AgentRoom's own spend below. */
+/** Hover card: account plan (all Claude apps) on top, Cox's own spend below. */
 export function UsageCard({ usage, account, provider, providerName, claude }: {
   usage: UsageSummary
   account: AccountUsage | null
@@ -60,7 +60,7 @@ export function UsageCard({ usage, account, provider, providerName, claude }: {
         <div className="mt-4 flex items-end justify-between gap-3">
           <div>
             <div className="text-xs text-muted-foreground">
-              AgentRoom bots · since {new Date(usage.since).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+              Cox bots · since {new Date(usage.since).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
             </div>
             <div className="text-4xl font-semibold tracking-tight tabular-nums">{compact(tokens)}</div>
           </div>
@@ -87,7 +87,7 @@ export function UsageCard({ usage, account, provider, providerName, claude }: {
 
       <Separator />
       <p className="px-4 py-2.5 text-xs text-muted-foreground">
-        Plan usage covers every Claude app on your account. Token counts and costs cover only AgentRoom&apos;s bots; costs are estimates.
+        Plan usage covers every Claude app on your account. Token counts and costs cover only Cox&apos;s bots; costs are estimates.
       </p>
     </div>
   )

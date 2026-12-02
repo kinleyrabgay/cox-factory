@@ -12,7 +12,7 @@ export interface GoalTemplateField {
   image?: boolean;
 }
 
-/** `.agentroom/goal-templates/<id>.md`: frontmatter describes the form, the body guides the Planner. */
+/** `.cox/goal-templates/<id>.md`: frontmatter describes the form, the body guides the Planner. */
 export interface GoalTemplate {
   id: string;
   name: string;
@@ -30,7 +30,7 @@ export interface GoalTemplate {
 
 export interface GoalTemplateList {
   templates: GoalTemplate[];
-  /** True when the project has no goal-templates folder and these are AgentRoom's built-in defaults. */
+  /** True when the project has no goal-templates folder and these are Cox's built-in defaults. */
   builtIn: boolean;
 }
 

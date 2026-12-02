@@ -18,7 +18,7 @@ import { isRunning } from "../lib/goal-phase"
 import { useGoalParts } from "@/features/workspaces/lib/use-goal-parts"
 import type { GoalPart } from "@/features/workspaces/lib/workspace-store"
 
-/** "⎇ agentroom/g-4 · own folder": where the goal's work lives. */
+/** "⎇ cox/g-4 · own folder": where the goal's work lives. */
 export function GoalBranch({ goal }: { goal: Goal }) {
   if (!goal.worktree) {
     if (!goal.worktreeWarning) return null

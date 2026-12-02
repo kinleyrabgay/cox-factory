@@ -9,7 +9,7 @@ export function registerInit(program: Command) {
     .command('init')
     .description(`scaffold ${PROJECT_DIR}/ with a default team and starter skills`)
     .option('--private', `keep ${PROJECT_DIR}/ out of git for you only (.git/info/exclude), instead of sharing it with the team`)
-    .option('--pack <name>', 'also install a team pack for your stack (agentroom pack list)')
+    .option('--pack <name>', 'also install a team pack for your stack (cox pack list)')
     .action((opts: { private?: boolean; pack?: string }) => {
       const project = currentProject();
       const created = project.init({ private: opts.private });
@@ -23,7 +23,7 @@ export function registerInit(program: Command) {
       for (const f of created) console.log(`  + ${f}`);
       console.log(
         project.sharing() === 'private'
-          ? '\nPrivate: nothing here is committed. Run `agentroom share` to share bots, skills and settings with your team.'
+          ? '\nPrivate: nothing here is committed. Run `cox share` to share bots, skills and settings with your team.'
           : `\nShared: commit ${PROJECT_DIR}/ so your team gets the same bots, skills and settings (runs/ stays local).`,
       );
       try {
@@ -34,11 +34,11 @@ export function registerInit(program: Command) {
       try {
         const r = buildContextGraph(project);
         console.log(`\n✔ Repo map: ${r.files} files in ${r.modules} modules (INDEX.md ≈ ${r.tokens} tokens)`);
-        console.log('  Module cards make bots faster and cheaper: agentroom context build (about two cents per module)');
+        console.log('  Module cards make bots faster and cheaper: cox context build (about two cents per module)');
       } catch (err) {
         console.log(`\n• Couldn't index the repo yet: ${(err as Error).message}`);
       }
-      console.log('\nNext: agentroom start');
+      console.log('\nNext: cox start');
     });
 
   program
@@ -46,7 +46,7 @@ export function registerInit(program: Command) {
     .description(`share ${PROJECT_DIR}/ with your team: stop excluding it, keep only runs/ out of git`)
     .action(() => {
       const project = currentProject();
-      if (!project.exists()) return console.log(`No ${PROJECT_DIR}/ here yet. Run agentroom init first.`);
+      if (!project.exists()) return console.log(`No ${PROJECT_DIR}/ here yet. Run cox init first.`);
       project.share();
       console.log(`✔ ${PROJECT_DIR}/ is shared. Commit it so teammates get the same bots, skills and settings; ${PROJECT_DIR}/runs/ stays local.`);
     });

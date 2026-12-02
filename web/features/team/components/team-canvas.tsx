@@ -127,7 +127,7 @@ export function TeamCanvas({ fullBleed = false }: { fullBleed?: boolean }) {
             <EmptyState
               icon={NetworkIcon}
               title="No bots yet"
-              description="A team starts with a lead. Add one, or run `agentroom init` in the repo for the default six."
+              description="A team starts with a lead. Add one, or run `cox init` in the repo for the default six."
               action={
                 <Button size="sm" onClick={() => setCreating(true)}>
                   <PlusIcon data-icon="inline-start" /> Add bot

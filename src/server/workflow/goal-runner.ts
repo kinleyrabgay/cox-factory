@@ -71,12 +71,12 @@ export interface AutopilotHooks {
 /** Pause reasons set by the budget gate start with this, so the UI can offer "Add budget and resume". */
 export const BUDGET_PAUSE = 'Budget:';
 /**
- * Where goal worktrees live: outside the repo (~/.agentroom/worktrees/<repo>-<hash>/<G-n>), so tools
+ * Where goal worktrees live: outside the repo (~/.cox/worktrees/<repo>-<hash>/<G-n>), so tools
  * that don't honour .gitignore (jest haste map, tsc/nx globs) never see a second copy of the code.
  */
 export function worktreeHome(root: string) {
   const id = createHash('sha1').update(path.resolve(root)).digest('hex').slice(0, 8);
-  return path.join(os.homedir(), '.agentroom', 'worktrees', `${path.basename(root)}-${id}`);
+  return path.join(os.homedir(), '.cox', 'worktrees', `${path.basename(root)}-${id}`);
 }
 
 /** Prefix of the pause reason used by the high-risk gate; resuming such a goal approves the risk. */
@@ -106,7 +106,7 @@ const FINAL: Goal['status'][] = [GoalStatus.Done, GoalStatus.Cancelled];
 const WORK_KINDS: Task['kind'][] = [TaskKind.Dev, TaskKind.Bug];
 const OPEN: Task['status'][] = [TaskStatus.Todo, TaskStatus.Doing];
 /** Who the report request comes from in the Team Lead's chat. */
-const ENGINE = 'agentroom';
+const ENGINE = 'cox';
 
 /**
  * Drives a goal through plan → human approval → build → QA (→ fix rounds) → report.
@@ -130,7 +130,7 @@ export class GoalRunner {
     return this.deps.project.goals.list();
   }
 
-  /** "Name <email>" of the human using AgentRoom (for comments, reverts, audit). */
+  /** "Name <email>" of the human using Cox (for comments, reverts, audit). */
   human(): string {
     return this.deps.humanName?.() ?? 'human';
   }
@@ -248,7 +248,7 @@ export class GoalRunner {
   /** Goals that were mid-flight when the server stopped can't continue silently. */
   recoverOnStartup(): void {
     for (const g of this.list()) {
-      if (ACTIVE.includes(g.status)) this.set(g.id, { status: GoalStatus.Paused, reason: 'AgentRoom restarted — press Resume to continue.' });
+      if (ACTIVE.includes(g.status)) this.set(g.id, { status: GoalStatus.Paused, reason: 'Cox restarted — press Resume to continue.' });
     }
   }
 
@@ -975,7 +975,7 @@ export class GoalRunner {
       const a = await this.deps.security.assessGoal(this.require(id), opts);
       this.set(id, { risk: withQuality(a.risk, this.require(id).proof) });
     } catch (err) {
-      console.warn(`[agentroom] risk assessment for ${id} failed:`, (err as Error).message);
+      console.warn(`[cox] risk assessment for ${id} failed:`, (err as Error).message);
     }
   }
 
@@ -1128,7 +1128,7 @@ export class GoalRunner {
         goalId: goal.id,
         assignee: roles.developer.id,
         description: [
-          'AgentRoom ran the proof scenario in a real browser and it failed:',
+          'Cox ran the proof scenario in a real browser and it failed:',
           '',
           ...broken.map((s) => `- **${s.name}**: ${s.error}`),
           '',
@@ -1191,7 +1191,7 @@ export class GoalRunner {
         this.set(id, { proof: summarize(report) });
         await this.updateRisk(id);
       })
-      .catch((err) => console.warn(`[agentroom] proof for ${id} failed:`, (err as Error).message))
+      .catch((err) => console.warn(`[cox] proof for ${id} failed:`, (err as Error).message))
       .finally(() => this.changed());
     this.changed();
     return goal;
@@ -1212,8 +1212,8 @@ export class GoalRunner {
       const end = body.indexOf(PROOF_MARK);
       return start >= 0 && end > start ? body.slice(0, start) + section + body.slice(end + PROOF_MARK.length) : body.replace(PROOF_MARK, '');
     } catch (err) {
-      console.warn(`[agentroom] couldn't publish proof for ${goalId}:`, (err as Error).message);
-      return body.replace(PROOF_MARK, '_Proof images stay local (couldn\'t push them: see AgentRoom → Proof)._');
+      console.warn(`[cox] couldn't publish proof for ${goalId}:`, (err as Error).message);
+      return body.replace(PROOF_MARK, '_Proof images stay local (couldn\'t push them: see Cox → Proof)._');
     }
   }
 

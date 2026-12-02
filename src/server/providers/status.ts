@@ -19,8 +19,8 @@ export function guaranteesFor(id: string, engine: Settings['engine']): ProviderG
         resume: true,
         exactCost: false,
         notes: [
-          "Codex runs its own agent loop, so AgentRoom can't approve single commands; its sandbox confines them instead.",
-          'AgentRoom tools (tasks, delegation, ask_human) are served to it over a local MCP endpoint that dies with the run.',
+          "Codex runs its own agent loop, so Cox can't approve single commands; its sandbox confines them instead.",
+          'Cox tools (tasks, delegation, ask_human) are served to it over a local MCP endpoint that dies with the run.',
           'Spend is estimated from tokens with the prices you set (0 for a ChatGPT plan).',
         ],
       };
@@ -40,12 +40,12 @@ export function guaranteesFor(id: string, engine: Settings['engine']): ProviderG
     case ProviderId.OpenAICompat:
       return {
         perCommandApproval: true,
-        sandbox: 'AgentRoom approval gate; file tools confined to the working folder',
+        sandbox: 'Cox approval gate; file tools confined to the working folder',
         hostTools: true,
         resume: false,
         exactCost: false,
         notes: [
-          'AgentRoom runs the tool loop itself, so every write and command goes through the same approvals as Claude.',
+          'Cox runs the tool loop itself, so every write and command goes through the same approvals as Claude.',
           'Tool use depends on the model: pick one trained for function calling (e.g. Qwen, Llama 3.1+).',
           'No web tools; each run starts fresh.',
         ],
@@ -53,7 +53,7 @@ export function guaranteesFor(id: string, engine: Settings['engine']): ProviderG
     default:
       return {
         perCommandApproval: true,
-        sandbox: 'AgentRoom approval gate (permission mode, alwaysAsk rules, security gates)',
+        sandbox: 'Cox approval gate (permission mode, alwaysAsk rules, security gates)',
         hostTools: true,
         resume: true,
         exactCost: true,
@@ -107,7 +107,7 @@ export async function providerStatuses(o: { engine: Settings['engine']; hasKey: 
       available: !!pj,
       ...(version ? { version } : {}),
       auth: signedIn ? 'ok' : 'missing',
-      ...(!pj ? { hint: 'Install the Codex SDK next to AgentRoom: npm install -g @openai/codex-sdk' } : !signedIn ? { hint: 'Run `codex login`, or add an OpenAI API key below.' } : {}),
+      ...(!pj ? { hint: 'Install the Codex SDK next to Cox: npm install -g @openai/codex-sdk' } : !signedIn ? { hint: 'Run `codex login`, or add an OpenAI API key below.' } : {}),
       models: [],
     };
   };

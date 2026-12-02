@@ -102,7 +102,7 @@ export class Hub {
 
   private presenceListeners: (() => void)[] = [];
 
-  /** Called when the human starts or stops looking at AgentRoom (any tab). */
+  /** Called when the human starts or stops looking at Cox (any tab). */
   onPresence(fn: () => void) {
     this.presenceListeners.push(fn);
   }
@@ -118,7 +118,7 @@ export class Hub {
     if (before !== this.isActive) for (const fn of this.presenceListeners) fn();
   }
 
-  /** True while the human is looking at an AgentRoom tab. */
+  /** True while the human is looking at a Cox tab. */
   get isActive() {
     return this.active.size > 0;
   }

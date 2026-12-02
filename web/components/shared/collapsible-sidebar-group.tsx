@@ -12,7 +12,7 @@ import { SidebarGroup, SidebarGroupLabel } from "@/components/ui/sidebar"
 
 /**
  * A sidebar group whose label toggles its content (shadcn collapsible-group pattern).
- * Open state is remembered per browser under `agentroom-sidebar-<id>`.
+ * Open state is remembered per browser under `cox-sidebar-<id>`.
  */
 export function CollapsibleSidebarGroup({
   id,
@@ -31,7 +31,7 @@ export function CollapsibleSidebarGroup({
   className?: string
   children: React.ReactNode
 }) {
-  const [open, setOpen] = usePersistentFlag(`agentroom-sidebar-${id}`, true)
+  const [open, setOpen] = usePersistentFlag(`cox-sidebar-${id}`, true)
 
   return (
     <Collapsible

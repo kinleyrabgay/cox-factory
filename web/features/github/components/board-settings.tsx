@@ -73,7 +73,7 @@ export function BoardSettings({ project }: { project: GithubProjectConfig }) {
           <div className="ml-auto">
             <ConfirmDelete
               title="Disconnect this board?"
-              description="Removes .agentroom/github/project.json for everyone on the team once committed. Nothing changes on GitHub."
+              description="Removes .cox/github/project.json for everyone on the team once committed. Nothing changes on GitHub."
               label="Disconnect"
               onConfirm={disconnectBoard}
             />

@@ -1,7 +1,7 @@
 import { GoalStatus, SecurityReviewMode, TaskKind, TaskStatus, type Goal, type Task } from "@shared"
 
 /**
- * Fill in defaults for tasks and goals sent by an older AgentRoom server (e.g. one started before an
+ * Fill in defaults for tasks and goals sent by an older Cox server (e.g. one started before an
  * update), so the UI never crashes on a missing field. The current server already sends complete data.
  */
 export function normalizeTask(t: Partial<Task> & { id: string; title: string }): Task {

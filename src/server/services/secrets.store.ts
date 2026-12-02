@@ -8,7 +8,7 @@ export const MCP_SECRET = /^[A-Z][A-Z0-9_]{0,63}$/;
 export type IntakeSecret = 'linearApiKey' | 'jiraEmail' | 'jiraToken' | 'teamsOutgoingSecret';
 
 /**
- * Local integration secrets (`.agentroom/runs/secrets.json`, mode 0600, never committed).
+ * Local integration secrets (`.cox/runs/secrets.json`, mode 0600, never committed).
  * Write-only over the API: callers only ever see which integrations are configured.
  */
 export class SecretsStore {

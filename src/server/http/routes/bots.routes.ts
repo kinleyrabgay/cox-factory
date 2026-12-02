@@ -17,7 +17,7 @@ export function botRoutes(app: Hono, project: Project, team: Team) {
   app.delete('/bots/:id', (c) => respond(c, () => project.bots.delete(c.req.param('id'))));
   app.post('/bots/:id/reset', (c) => respond(c, () => team.resetSession(c.req.param('id'))));
 
-  // A bot's own skills: .agentroom/bots/<dir>/skills/<name>/SKILL.md
+  // A bot's own skills: .cox/bots/<dir>/skills/<name>/SKILL.md
   app.put('/bots/:id/skills/:name', async (c) => {
     const s = await body<Partial<SkillInput>>(c);
     return respond(c, () =>

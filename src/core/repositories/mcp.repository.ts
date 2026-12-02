@@ -8,7 +8,7 @@ export type ScopedMcpEntry = McpServerEntry & { scope: McpScope };
 type FileEntry = Record<string, unknown>;
 
 /**
- * MCP servers AgentRoom gives its bots: `.agentroom/mcp.json` (team, committed) and
+ * MCP servers Cox gives its bots: `.cox/mcp.json` (team, committed) and
  * `runs/mcp.local.json` (this machine only). A personal server overrides a team one of the same name.
  */
 export class McpRepository {
@@ -54,7 +54,7 @@ export class McpRepository {
     if (!fs.existsSync(file)) return [];
     const parsed = McpFileSchema.safeParse(readJson(file, {}));
     if (!parsed.success) {
-      console.error(`[agentroom] Ignoring invalid ${file}: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
+      console.error(`[cox] Ignoring invalid ${file}: ${parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')}`);
       return [];
     }
     return Object.entries(parsed.data.servers).map(([name, e]) => fromFile(name, e));

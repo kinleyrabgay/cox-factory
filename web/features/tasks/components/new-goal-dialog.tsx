@@ -124,7 +124,7 @@ function NewGoalForm({ onDone, initialBrief }: { onDone: () => void; initialBrie
   const saveDefaults = async () => {
     try {
       setList(await goalTemplateApi.saveDefaults())
-      toast.success("Templates saved to .agentroom/goal-templates", { description: "Edit them there; the team gets the same set." })
+      toast.success("Templates saved to .cox/goal-templates", { description: "Edit them there; the team gets the same set." })
     } catch (err) {
       toast.error((err as Error).message)
     }

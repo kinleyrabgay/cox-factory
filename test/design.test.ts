@@ -113,7 +113,7 @@ describe('design match', () => {
 
 describe('design reference', () => {
   it('copies an uploaded design once and reuses the cached copy', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-design-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-design-'));
     const upload = path.join(dir, 'upload.jpg');
     fs.writeFileSync(upload, 'jpeg-bytes');
     const out = path.join(dir, 'proof');
@@ -125,7 +125,7 @@ describe('design reference', () => {
   });
 
   it('exports a Figma frame with the REST API (read-only) and reads its size', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-design-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-design-'));
     const calls: { url: string; token?: string }[] = [];
     const png = encodePng(screen(40, 30));
     const fetchImpl = (async (url: string, init?: { headers?: Record<string, string> }) => {
@@ -142,7 +142,7 @@ describe('design reference', () => {
   });
 
   it('explains what to add when there is no token and no image', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-design-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-design-'));
     await expect(designReference({ source: 'figma', fileKey: 'AbCdEf123456', nodeId: '1:2', path: '/' }, dir, { uploadPath: () => undefined, figmaToken: () => undefined })).rejects.toThrow(/FIGMA_ACCESS_TOKEN/);
   });
 });

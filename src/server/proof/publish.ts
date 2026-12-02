@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 
-export const PROOF_BRANCH = 'agentroom/proof';
+export const PROOF_BRANCH = 'cox/proof';
 
 interface Out {
   stdout: string;
@@ -43,7 +43,7 @@ export async function publishProof(repo: string, folder: string, files: { name: 
   }
   parent ??= (await gitIn(repo, ['rev-parse', '--verify', '--quiet', `refs/heads/${PROOF_BRANCH}`])).stdout.trim() || null;
 
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-proof-'));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-proof-'));
   const env = { GIT_INDEX_FILE: path.join(tmp, 'index') };
   try {
     if (parent) await must(repo, ['read-tree', parent], env);
@@ -56,15 +56,15 @@ export async function publishProof(repo: string, folder: string, files: { name: 
       await must(repo, ['update-index', '--add', '--cacheinfo', `100644,${blob},${folder}/${f.name}`], env);
     }
     if (!parent) {
-      const readme = await must(repo, ['hash-object', '-w', '--stdin'], undefined, '# AgentRoom proof\n\nScreenshots and recordings that AgentRoom attaches to pull requests. Safe to delete.\n');
+      const readme = await must(repo, ['hash-object', '-w', '--stdin'], undefined, '# Cox proof\n\nScreenshots and recordings that Cox attaches to pull requests. Safe to delete.\n');
       await must(repo, ['update-index', '--add', '--cacheinfo', `100644,${readme},README.md`], env);
     }
     const tree = await must(repo, ['write-tree'], env);
     const commit = await must(repo, ['commit-tree', tree, ...(parent ? ['-p', parent] : []), '-m', message], {
-      GIT_AUTHOR_NAME: process.env.GIT_AUTHOR_NAME ?? 'AgentRoom',
-      GIT_AUTHOR_EMAIL: process.env.GIT_AUTHOR_EMAIL ?? 'agentroom@localhost',
-      GIT_COMMITTER_NAME: process.env.GIT_COMMITTER_NAME ?? 'AgentRoom',
-      GIT_COMMITTER_EMAIL: process.env.GIT_COMMITTER_EMAIL ?? 'agentroom@localhost',
+      GIT_AUTHOR_NAME: process.env.GIT_AUTHOR_NAME ?? 'Cox',
+      GIT_AUTHOR_EMAIL: process.env.GIT_AUTHOR_EMAIL ?? 'cox@localhost',
+      GIT_COMMITTER_NAME: process.env.GIT_COMMITTER_NAME ?? 'Cox',
+      GIT_COMMITTER_EMAIL: process.env.GIT_COMMITTER_EMAIL ?? 'cox@localhost',
     });
     await must(repo, ['update-ref', `refs/heads/${PROOF_BRANCH}`, commit]);
     if (push) await must(repo, ['push', '--quiet', remote, `${commit}:refs/heads/${PROOF_BRANCH}`]);

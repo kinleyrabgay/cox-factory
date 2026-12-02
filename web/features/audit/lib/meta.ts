@@ -48,7 +48,7 @@ export const ACTOR_META: Record<ActorType, { label: string; icon: LucideIcon; to
   [ActorType.Session]: { label: "Session rule", icon: HandIcon, tone: "brand" },
   [ActorType.Remote]: { label: "Remote", icon: SmartphoneIcon, tone: "warning" },
   [ActorType.Bot]: { label: "Bot", icon: BotIcon, tone: "success" },
-  [ActorType.System]: { label: "AgentRoom", icon: WorkflowIcon, tone: "neutral" },
+  [ActorType.System]: { label: "Cox", icon: WorkflowIcon, tone: "neutral" },
   [ActorType.External]: { label: "Teams", icon: UsersIcon, tone: "brand" },
 }
 

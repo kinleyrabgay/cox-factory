@@ -44,7 +44,7 @@ export interface HostToolDeps {
 }
 
 /**
- * Every AgentRoom tool this bot gets: task board + human channel always, planning tools for
+ * Every Cox tool this bot gets: task board + human channel always, planning tools for
  * planners, browser if enabled, delegate if it has reports.
  */
 export function buildHostTools(bot: Bot, team: Bot[], deps: HostToolDeps, signal: AbortSignal): HostToolDef[] {

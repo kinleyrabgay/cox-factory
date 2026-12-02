@@ -11,7 +11,7 @@ import { buildTimeline } from './timeline.js';
 /** Most audit rows one query looks at. */
 const AUDIT_LIMIT = 500;
 
-/** Replay (one goal's timeline) and Insights (the team over a period), read from what AgentRoom already records. */
+/** Replay (one goal's timeline) and Insights (the team over a period), read from what Cox already records. */
 export class InsightsService {
   constructor(
     private readonly project: Project,

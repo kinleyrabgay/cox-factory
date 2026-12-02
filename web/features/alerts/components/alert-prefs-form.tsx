@@ -50,7 +50,7 @@ export function AlertPrefsForm({ state, compact = false }: { state: AlertPrefsSt
       <Row
         id="alert-away"
         label="Only when I'm away"
-        hint="Stay quiet while an AgentRoom tab is in front"
+        hint="Stay quiet while a Cox tab is in front"
         checked={p.onlyWhenAway}
         compact={compact}
         onChange={(v) => update({ onlyWhenAway: v })}
@@ -61,7 +61,7 @@ export function AlertPrefsForm({ state, compact = false }: { state: AlertPrefsSt
         </Button>
         {caps.platform === "darwin" && !caps.clickToOpen && (
           <span className="text-xs leading-tight text-muted-foreground">
-            Tip: <code className="font-mono">brew install terminal-notifier</code> to open AgentRoom by clicking an alert.
+            Tip: <code className="font-mono">brew install terminal-notifier</code> to open Cox by clicking an alert.
           </span>
         )}
         {!caps.system && !caps.sound && !caps.voice && (

@@ -19,7 +19,7 @@ describe('matchesAlwaysAsk', () => {
 
 describe('decide', () => {
   it('allows host tools and reads in ask-writes', () => {
-    expect(decide('mcp__agentroom__delegate', {}, cfg(), new Set()).action).toBe('allow');
+    expect(decide('mcp__cox__delegate', {}, cfg(), new Set()).action).toBe('allow');
     expect(decide('Read', { file_path: 'a' }, cfg(), new Set()).action).toBe('allow');
   });
   it('asks for writes and bash unless session-allowed', () => {
@@ -32,9 +32,9 @@ describe('decide', () => {
     expect(d).toMatchObject({ action: 'ask', sticky: true });
   });
   it('browser: reading allowed, acting asks, always-allow covers all browser actions', () => {
-    expect(decide('mcp__agentroom__browser_open', { url: 'x' }, cfg(), new Set()).action).toBe('allow');
-    expect(decide('mcp__agentroom__browser_click', {}, cfg(), new Set())).toMatchObject({ action: 'ask', group: 'Browser' });
-    expect(decide('mcp__agentroom__browser_type', {}, cfg(), new Set(['Browser'])).action).toBe('allow');
+    expect(decide('mcp__cox__browser_open', { url: 'x' }, cfg(), new Set()).action).toBe('allow');
+    expect(decide('mcp__cox__browser_click', {}, cfg(), new Set())).toMatchObject({ action: 'ask', group: 'Browser' });
+    expect(decide('mcp__cox__browser_type', {}, cfg(), new Set(['Browser'])).action).toBe('allow');
   });
   it('ask-all asks for reads', () => {
     expect(decide('Read', {}, cfg({ permissionMode: 'ask-all' }), new Set()).action).toBe('ask');

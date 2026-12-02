@@ -8,7 +8,7 @@ import { EffortLevel, SkillScope, TaskStatus } from '../src/shared/enums.js';
 let root: string;
 let p: Project;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-'));
   p = new Project(root);
   p.init();
 });
@@ -19,7 +19,7 @@ describe('Project', () => {
     expect(p.library.list().map((s) => s.name)).toContain('git-workflow');
     expect(p.library.list()[0].scope).toBe(SkillScope.Library);
     expect(fs.existsSync(path.join(p.paths.dir, '.claude-plugin', 'plugin.json'))).toBe(true);
-    expect(fs.readFileSync(path.join(root, '.gitignore'), 'utf8')).toContain('.agentroom/runs/');
+    expect(fs.readFileSync(path.join(root, '.gitignore'), 'utf8')).toContain('.cox/runs/');
   });
 
   it('init is idempotent and does not clobber edits', () => {
@@ -92,7 +92,7 @@ describe('bot-local skills', () => {
     expect(s).toMatchObject({ name: 'e2e-check', scope: SkillScope.Bot, botId: 'qa' });
     expect(fs.existsSync(path.join(p.paths.botSkills('04-qa'), 'e2e-check', 'SKILL.md'))).toBe(true);
     const manifest = JSON.parse(fs.readFileSync(p.paths.botPluginManifest('04-qa'), 'utf8'));
-    expect(manifest.name).toBe('agentroom-bot-qa');
+    expect(manifest.name).toBe('cox-bot-qa');
 
     const qa = new Project(root).bots.get('qa')!;
     expect(qa.localSkills.map((x) => x.name)).toEqual(['e2e-check']);

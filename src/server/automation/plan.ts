@@ -1,7 +1,7 @@
 import type { Schedule, Trigger } from '../../shared/types/index.js';
 import { nextCronRun } from './time-parse.js';
 
-/** A one-off (or a repeat that was due while AgentRoom was off) older than this is skipped as missed. */
+/** A one-off (or a repeat that was due while Cox was off) older than this is skipped as missed. */
 export const MISSED_AFTER_MS = 12 * 60 * 60 * 1000;
 
 export interface ScheduleState {
@@ -23,7 +23,7 @@ export function firstRun(s: Schedule, now: Date): string | null {
 }
 
 /**
- * What to do with a schedule at `now`: wait, fire, or record a miss (AgentRoom was off for too long).
+ * What to do with a schedule at `now`: wait, fire, or record a miss (Cox was off for too long).
  * Pure: the caller persists `nextRunAt` and history.
  */
 export function decide(s: Schedule, state: ScheduleState, now: Date): Decision {

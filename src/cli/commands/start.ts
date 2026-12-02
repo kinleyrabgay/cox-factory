@@ -11,18 +11,18 @@ import { formatAddress, loadProject, prepareMember, primaryOf } from '../../core
 export function registerStart(program: Command) {
   program
     .command('start')
-    .description('start the AgentRoom UI for this project')
+    .description('start the Cox UI for this project')
     .option('-p, --provider <name>', 'agent provider', ProviderId.Claude)
     .option('-m, --model <id>', 'default model for bots')
     .option('--port <n>', 'port (default from config)')
     .option('--no-open', 'do not open the browser')
-    .option('--private', 'when setting up, keep .agentroom/ out of git for you only')
-    .option('--project <ref>', 'open a saved project, <workspace>/<name> (see `agentroom project`), instead of this folder')
+    .option('--private', 'when setting up, keep .cox/ out of git for you only')
+    .option('--project <ref>', 'open a saved project, <workspace>/<name> (see `cox project`), instead of this folder')
     .addOption(new Option('--workspace <name>', 'old name of --project').hideHelp())
     .action(async (opts) => {
       if (opts.workspace && !opts.project) console.log('  Note: --workspace is now --project (workspaces hold projects). Using it as --project.');
       const ref = opts.project ?? opts.workspace;
-      // A saved project runs from its primary repo; the other repos get a gitignored .agentroom/runs/ for their maps.
+      // A saved project runs from its primary repo; the other repos get a gitignored .cox/runs/ for their maps.
       const saved = ref ? loadProject(String(ref)) : null;
       const label = saved ? formatAddress({ workspace: saved.workspace, project: saved.name }) : null;
       const project = saved ? new Project(primaryOf(saved).path) : currentProject();
@@ -32,18 +32,18 @@ export function registerStart(program: Command) {
       // Already running for this repo (e.g. background mode)? Open that instead of starting another.
       const live = await liveSession(project.paths.sessionFile);
       if (live && (!opts.port || live.port === port)) {
-        console.log(`\n  AgentRoom is already running for ${project.info().name}${saved ? ' (stop it to open the project)' : ''}`);
+        console.log(`\n  Cox is already running for ${project.info().name}${saved ? ' (stop it to open the project)' : ''}`);
         console.log(`  ${live.url}\n`);
         if (opts.open) await open(live.url).catch(() => {});
         process.exit(0);
       }
       try {
         const { url, close } = await startServer({ root: project.root, port, provider: opts.provider, model: opts.model, ...(label ? { project: label } : {}) });
-        console.log(`\n  AgentRoom running for ${saved ? `project ${label} (${saved.repos.map((r) => r.id).join(', ')})` : project.info().name}`);
-        if (process.env.AGENTROOM_DAEMON === '1') {
+        console.log(`\n  Cox running for ${saved ? `project ${label} (${saved.repos.map((r) => r.id).join(', ')})` : project.info().name}`);
+        if (process.env.COX_DAEMON === '1') {
           // Background mode writes stdout to a log file: never put the session token there.
-          // `agentroom start` (or `agentroom open`) reads it from runs/session.json instead.
-          console.log(`  ${url.split('?')[0]}  (background mode; run \`agentroom start\` to open it)\n`);
+          // `cox start` (or `cox open`) reads it from runs/session.json instead.
+          console.log(`  ${url.split('?')[0]}  (background mode; run \`cox start\` to open it)\n`);
         } else {
           console.log(`  ${url}\n`);
           console.log('  The URL contains a session token — do not share it. Ctrl+C to stop.\n');

@@ -18,7 +18,7 @@ import { setSentry, useSentryStore } from "../lib/sentry-store"
 
 /**
  * Connect Sentry in two steps: a token (stored only on this machine), then the org and projects
- * the page shows (saved for the team in `.agentroom/sentry.json`).
+ * the page shows (saved for the team in `.cox/sentry.json`).
  */
 export function ConnectSentry({ startAt }: { startAt: "token" | "config" }) {
   const [step, setStep] = useState(startAt)
@@ -143,7 +143,7 @@ function TokenStep({ onDone }: { onDone: (orgs: SentryOrg[]) => void }) {
       </Collapsible>
 
       <div className="rounded-xl bg-sunken px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-        Stored only on this machine (<code className="font-mono">.agentroom/runs/secrets.json</code>, never committed). The same token also powers the
+        Stored only on this machine (<code className="font-mono">.cox/runs/secrets.json</code>, never committed). The same token also powers the
         Sentry MCP server in Settings → Integrations.
       </div>
 
@@ -286,7 +286,7 @@ function ConfigStep({ initialOrgs, onChangeToken }: { initialOrgs: SentryOrg[] |
         <Button variant="ghost" size="sm" onClick={onChangeToken}>
           <KeyRoundIcon data-icon="inline-start" /> Change token
         </Button>
-        <span className="ml-auto text-xs text-muted-foreground">Saved for the team in .agentroom/sentry.json</span>
+        <span className="ml-auto text-xs text-muted-foreground">Saved for the team in .cox/sentry.json</span>
       </div>
     </div>
   )

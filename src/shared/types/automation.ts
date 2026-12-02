@@ -20,8 +20,8 @@ export type AutomationAction =
 export type AutomationRunner = 'local' | 'cloud';
 
 /**
- * personal: `.agentroom/runs/*.json`, only on this machine.
- * team: `.agentroom/*.json` (committed); runs only on its owner's machine (later: the cloud runner).
+ * personal: `.cox/runs/*.json`, only on this machine.
+ * team: `.cox/*.json` (committed); runs only on its owner's machine (later: the cloud runner).
  */
 export type AutomationScope = 'personal' | 'team';
 

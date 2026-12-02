@@ -178,7 +178,7 @@ describe('quality checks', () => {
   });
 
   it('reads coverage summaries and lcov, and sums build output', () => {
-    const dir = tmp('agentroom-cov-');
+    const dir = tmp('cox-cov-');
     fs.mkdirSync(path.join(dir, 'coverage'));
     fs.writeFileSync(path.join(dir, 'coverage/lcov.info'), 'SF:a\nLF:10\nLH:7\nend_of_record\nSF:b\nLF:10\nLH:10\n');
     expect(readCoverage(dir)).toBe(85);
@@ -216,7 +216,7 @@ describe('quality checks', () => {
 
 describe('dev server detection', () => {
   it('finds the dev script and the framework port flag', () => {
-    const dir = tmp('agentroom-app-');
+    const dir = tmp('cox-app-');
     expect(detectApp(dir)).toBeNull();
     fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({ scripts: { dev: 'vite' }, devDependencies: { vite: '^6' } }));
     fs.writeFileSync(path.join(dir, 'pnpm-lock.yaml'), '');
@@ -230,8 +230,8 @@ describe('dev server detection', () => {
 
 describe('proof branch publishing', () => {
   it('commits proof files onto an orphan branch without touching the working copy, and pushes', () => {
-    const repo = tmp('agentroom-pub-');
-    const remote = tmp('agentroom-remote-');
+    const repo = tmp('cox-pub-');
+    const remote = tmp('cox-remote-');
     const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
     git(remote, 'init', '--bare', '-q');
     git(repo, 'init', '-q', '-b', 'main');
@@ -241,7 +241,7 @@ describe('proof branch publishing', () => {
     git(repo, 'add', '.');
     git(repo, 'commit', '-qm', 'init');
     git(repo, 'remote', 'add', 'origin', remote);
-    const files = path.join(tmp('agentroom-files-'), 'a.gif');
+    const files = path.join(tmp('cox-files-'), 'a.gif');
     fs.writeFileSync(files, 'GIF89a');
 
     return (async () => {
@@ -260,9 +260,9 @@ describe('proof branch publishing', () => {
 
 describe('ProofService', () => {
   it('stores scenarios, serves only its own files and writes the PR section', () => {
-    const runs = tmp('agentroom-runs-');
+    const runs = tmp('cox-runs-');
     const settings = SettingsSchema.parse({});
-    const proof = new ProofService({ root: runs, runsDir: runs, settings: () => settings, scratchDir: tmp('agentroom-scratch-') });
+    const proof = new ProofService({ root: runs, runsDir: runs, settings: () => settings, scratchDir: tmp('cox-scratch-') });
     expect(() => proof.setScenarios('G-1', [{ path: 'https://evil.example' }])).toThrow();
     expect(proof.setScenarios('G-1', [{ name: 'Home', path: '/', steps: [{ action: 'expect', value: 'Welcome' }] }])).toHaveLength(1);
     expect(proof.scenarios('G-1')[0].name).toBe('Home');
@@ -307,6 +307,6 @@ describe('ProofService', () => {
   it('puts extra sections into the PR body before the footer', () => {
     const goal = { id: 'G-1', summary: 'Did it', plan: '', brief: '', sources: [] } as unknown as Parameters<typeof buildPrBody>[0];
     const body = buildPrBody(goal, [], 0, undefined, ['### Proof\n\nok']);
-    expect(body.indexOf('### Proof')).toBeLessThan(body.indexOf('Made with AgentRoom'));
+    expect(body.indexOf('### Proof')).toBeLessThan(body.indexOf('Made with Cox'));
   });
 });

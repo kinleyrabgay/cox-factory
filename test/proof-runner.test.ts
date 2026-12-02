@@ -40,7 +40,7 @@ class FakeProvider implements Provider {
 }
 
 function setup(scripts: Record<string, Script>, proof?: ProofService) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-goal-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-goal-'));
   const project = new Project(root);
   project.init();
   // Make every tool call allowed without asking.

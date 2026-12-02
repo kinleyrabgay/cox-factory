@@ -46,7 +46,7 @@ export function GithubConnectionSettings() {
             )}
           </p>
           <p className="text-[13px] text-muted-foreground">
-            Uses your <code className="font-mono">gh</code> login. Saved for the team in <code className="font-mono">.agentroom/github/project.json</code>.
+            Uses your <code className="font-mono">gh</code> login. Saved for the team in <code className="font-mono">.cox/github/project.json</code>.
           </p>
         </div>
       </div>
@@ -90,7 +90,7 @@ export function GithubConnectionSettings() {
             <div className="ml-auto">
               <ConfirmDelete
                 title="Disconnect this board?"
-                description="Removes .agentroom/github/project.json for everyone on the team once committed. Nothing changes on GitHub."
+                description="Removes .cox/github/project.json for everyone on the team once committed. Nothing changes on GitHub."
                 label="Disconnect"
                 onConfirm={disconnectBoard}
               />

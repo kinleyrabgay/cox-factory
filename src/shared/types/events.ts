@@ -4,7 +4,7 @@ import type { Attachment } from './attachment.js';
 import type { SecurityFinding } from './security.js';
 import type { TurnChanges } from './changes-turn.js';
 
-/** Things that happen during runs. Broadcast to the UI and appended to `.agentroom/runs/*.jsonl`. */
+/** Things that happen during runs. Broadcast to the UI and appended to `.cox/runs/*.jsonl`. */
 export type AgentEvent =
   | { type: typeof AgentEventType.BotStatus; botId: string; status: BotStatus; activity?: string }
   | { type: typeof AgentEventType.UserMessage; botId: string; text: string; from: string; attachments?: Attachment[] }

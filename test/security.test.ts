@@ -356,7 +356,7 @@ describe('commit / push / PR gate', () => {
 
   it('tells the bot what to fix when the human blocks it, and never session-allows a hold', async () => {
     const { g, requests, signal } = gate(fakeGit('', '', modDiff('src/c.ts', [`const t = '${GH_TOKEN}';`])));
-    const pending = g.ask('developer', ToolName.Bash, { command: 'git push origin agentroom/g-1' }, signal);
+    const pending = g.ask('developer', ToolName.Bash, { command: 'git push origin cox/g-1' }, signal);
     await new Promise((r) => setTimeout(r, 10));
     g.resolve(requests[0].requestId, false, true);
     const answer = await pending;
@@ -364,8 +364,8 @@ describe('commit / push / PR gate', () => {
     expect((answer as { message: string }).message).toMatch(/security findings[\s\S]*GitHub token in src\/c\.ts:2/);
   });
 
-  it('ignores AgentRoom\'s own files in the published diff', async () => {
-    const { g, requests, signal } = gate(fakeGit('', modDiff('.agentroom/tasks/board.json', [`"token": "${GH_TOKEN}"`])));
+  it('ignores Cox\'s own files in the published diff', async () => {
+    const { g, requests, signal } = gate(fakeGit('', modDiff('.cox/tasks/board.json', [`"token": "${GH_TOKEN}"`])));
     expect(await g.ask('developer', ToolName.Bash, { command: 'git commit -m x' }, signal)).toEqual({ allow: true });
     expect(requests).toHaveLength(0);
   });

@@ -33,7 +33,7 @@ function show(p: ProjectConfig) {
   for (const r of p.repos) console.log(`  ${r.id === primary.id ? '●' : '○'} ${r.id.padEnd(16)} ${r.path}${r.id === primary.id ? '   primary: team, board, settings' : ''}`);
   const shared = [...new Set(p.repos.flatMap((r) => projectsWithRepo(r.path, addressOf(p)).map(formatAddress)))];
   if (shared.length) console.log(`\n  Note: some repos are also in ${shared.join(', ')}; those projects share their context maps.`);
-  console.log(`\n  Start it with: agentroom start --project ${ref}\n`);
+  console.log(`\n  Start it with: cox start --project ${ref}\n`);
 }
 
 /** Map each repo (facts only, seconds, no model calls) so the project map and cross-repo edges show up. */
@@ -48,7 +48,7 @@ function mapRepos(p: ProjectConfig) {
   }
 }
 
-/** Every repo that isn't primary gets a gitignored `.agentroom/runs/` (no bots or settings copied there). */
+/** Every repo that isn't primary gets a gitignored `.cox/runs/` (no bots or settings copied there). */
 function prepare(p: ProjectConfig) {
   const primary = primaryOf(p);
   for (const r of p.repos) if (r.id !== primary.id) prepareMember(r.path, (root) => sharingMode(root) === 'private');
@@ -72,16 +72,16 @@ const actions = {
     const before = primaryOf(loadProject(ref));
     const p = removeRepo(ref, repo);
     const after = primaryOf(p);
-    if (before.id !== after.id) console.log(`  Note: ${after.id} is the primary repo now; the team and board come from ${path.join(after.path, '.agentroom')}.`);
+    if (before.id !== after.id) console.log(`  Note: ${after.id} is the primary repo now; the team and board come from ${path.join(after.path, '.cox')}.`);
     show(p);
   },
   primary: (ref: string, repo: string) => show(setPrimary(ref, repo)),
   map: (ref: string) => mapRepos(loadProject(ref)),
 };
 
-const deprecated = (old: string, now: string) => console.log(`  Note: \`agentroom workspace ${old}\` is now \`agentroom project ${now}\` (workspaces hold projects).`);
+const deprecated = (old: string, now: string) => console.log(`  Note: \`cox workspace ${old}\` is now \`cox project ${now}\` (workspaces hold projects).`);
 
-/** `agentroom project …`: several repos worked on as one (frontend + backend), inside a workspace. */
+/** `cox project …`: several repos worked on as one (frontend + backend), inside a workspace. */
 export function registerProject(program: Command) {
   const project = program.command('project').description('work on several repos as one project (one team, one board, one map); <ref> is <workspace>/<name> or a unique name');
 
@@ -105,7 +105,7 @@ export function registerProject(program: Command) {
     .option('-w, --workspace <name>', 'only this workspace')
     .action((opts: { workspace?: string }) => {
       const projects = listProjects(opts.workspace);
-      if (!projects.length) return console.log('\n  No projects yet. Create one: agentroom project create <name> <path...>\n');
+      if (!projects.length) return console.log('\n  No projects yet. Create one: cox project create <name> <path...>\n');
       console.log('');
       for (const p of projects) console.log(`  ${formatAddress(addressOf(p)).padEnd(32)} ${p.repos.map((x) => x.id).join(', ')}`);
       console.log('');
@@ -118,7 +118,7 @@ export function registerProject(program: Command) {
 
   project
     .command('delete <ref>')
-    .description('delete a project (repos and their .agentroom/ folders stay)')
+    .description('delete a project (repos and their .cox/ folders stay)')
     .action((ref: string) => {
       const addr = resolveProjectAddress(ref);
       deleteProject(addr);
@@ -126,9 +126,9 @@ export function registerProject(program: Command) {
     });
 }
 
-/** `agentroom workspace …`: a workspace holds projects. Old repo-level subcommands still work and point to `project`. */
+/** `cox workspace …`: a workspace holds projects. Old repo-level subcommands still work and point to `project`. */
 export function registerWorkspace(program: Command) {
-  const workspace = program.command('workspace').description('workspaces hold projects (see `agentroom project` for repos)');
+  const workspace = program.command('workspace').description('workspaces hold projects (see `cox project` for repos)');
 
   workspace
     .command('create <name> [paths...]')
@@ -142,7 +142,7 @@ export function registerWorkspace(program: Command) {
         return actions.create(name, paths, opts);
       }
       createWorkspace(name);
-      console.log(`\n  Created workspace ${name}. Add a project: agentroom project create ${name}/<project> <path...>\n`);
+      console.log(`\n  Created workspace ${name}. Add a project: cox project create ${name}/<project> <path...>\n`);
     });
 
   workspace
@@ -150,7 +150,7 @@ export function registerWorkspace(program: Command) {
     .description('list workspaces and their projects')
     .action(() => {
       const all = listWorkspaces();
-      if (!all.length) return console.log('\n  No workspaces yet. Create a project (it goes in "default"): agentroom project create <name> <path...>\n');
+      if (!all.length) return console.log('\n  No workspaces yet. Create a project (it goes in "default"): cox project create <name> <path...>\n');
       console.log('');
       for (const w of all) {
         console.log(`  ${w.name}`);

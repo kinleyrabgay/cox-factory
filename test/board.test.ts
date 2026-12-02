@@ -8,7 +8,7 @@ import { TaskKind, TaskStatus } from '../src/shared/enums.js';
 let root: string;
 let p: Project;
 beforeEach(() => {
-  root = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-board-'));
+  root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-board-'));
   p = new Project(root);
   p.init();
 });

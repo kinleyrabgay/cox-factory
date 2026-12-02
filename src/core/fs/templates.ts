@@ -10,7 +10,7 @@ export function templatesDir(): string {
     if (fs.existsSync(path.join(candidate, 'config.json'))) return candidate;
     dir = path.dirname(dir);
   }
-  throw new Error('agentroom templates not found');
+  throw new Error('cox templates not found');
 }
 
 /** Copy a tree, skipping files that already exist. Returns the paths created. `skip`: top-level names to leave out. */

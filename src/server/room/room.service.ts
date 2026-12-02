@@ -81,7 +81,7 @@ export class RoomError extends Error {
 }
 
 /**
- * Shared team room. Opt-in: teammates join this AgentRoom with a personal, signed, expiring link
+ * Shared team room. Opt-in: teammates join this Cox with a personal, signed, expiring link
  * over the LAN (an extra listener, only while you turn it on) or a Cloudflare tunnel.
  * Roles are enforced on the server (see access.ts); this machine executes everything.
  */

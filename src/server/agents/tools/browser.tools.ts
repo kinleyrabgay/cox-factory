@@ -71,7 +71,7 @@ export function browserTools(
         await yieldToHuman();
         const loaded = previews.waitReady(bot.id, PAGE_LOAD_TIMEOUT_MS);
         await previews.open(bot.id, url);
-        if (!(await loaded)) throw new Error('The page did not finish loading. Is the server running? Is the AgentRoom UI open?');
+        if (!(await loaded)) throw new Error('The page did not finish loading. Is the server running? Is the Cox UI open?');
         return snapshot();
       },
     },

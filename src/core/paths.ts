@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { PROJECT_DIR } from '../shared/constants.js';
 
-/** Every on-disk location AgentRoom uses inside a project. */
+/** Every on-disk location Cox uses inside a project. */
 export class ProjectPaths {
   readonly root: string;
   readonly dir: string;
@@ -33,7 +33,7 @@ export class ProjectPaths {
   get uploads() { return path.join(this.runs, 'uploads'); }
   /** Personal alert preferences (OS notifications, sound, voice). */
   get alertsFile() { return path.join(this.runs, 'alerts.json'); }
-  /** `.agentroom/github/` — committed GitHub board setup. */
+  /** `.cox/github/` — committed GitHub board setup. */
   get githubDir() { return path.join(this.dir, 'github'); }
   get githubProjectFile() { return path.join(this.githubDir, 'project.json'); }
   /** Local cache of the GitHub board's cards. */
@@ -68,7 +68,7 @@ export class ProjectPaths {
   get automationStateFile() { return path.join(this.runs, 'automation-state.json'); }
   /** One row per automation run (local). */
   get automationHistoryFile() { return path.join(this.runs, 'automation.jsonl'); }
-  /** Port and token of the running server, so `agentroom start` can reuse it (local, 0600). */
+  /** Port and token of the running server, so `cox start` can reuse it (local, 0600). */
   get sessionFile() { return path.join(this.runs, 'session.json'); }
   /** Background-mode server output. */
   get daemonLog() { return path.join(this.runs, 'daemon.log'); }

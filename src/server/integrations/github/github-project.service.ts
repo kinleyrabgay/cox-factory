@@ -16,9 +16,9 @@ import {
 import { parseProjectUrl } from './url.js';
 
 export interface GithubProjectPaths {
-  /** `.agentroom/github/project.json` — committed. */
+  /** `.cox/github/project.json` — committed. */
   projectFile: string;
-  /** `.agentroom/runs/github-items.json` — local cache. */
+  /** `.cox/runs/github-items.json` — local cache. */
   itemsCache: string;
 }
 

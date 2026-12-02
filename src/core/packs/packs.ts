@@ -9,7 +9,7 @@ import type { Project } from '../project.js';
 import { merge3 } from './merge3.js';
 
 /**
- * Team packs: bots, skills, goal templates and settings for a stack, installed into `.agentroom/`.
+ * Team packs: bots, skills, goal templates and settings for a stack, installed into `.cox/`.
  * `runs/packs.lock.json` remembers what each pack installed (hashes), and `runs/packs/<name>/`
  * keeps those exact files as the base for a three-way merge, so updates never clobber your edits.
  */

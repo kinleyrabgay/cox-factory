@@ -40,11 +40,11 @@ export function buildPrBody(goal: Goal, tasks: Task[], openFindings: number, prR
   const closing = closingLines(goal, prRepo);
   if (closing.length) parts.push(closing.join('\n'));
   const checks = [
-    `Security: ${openFindings ? `${openFindings} open ${openFindings === 1 ? 'finding' : 'findings'} (see AgentRoom → Security)` : 'no open findings'}`,
+    `Security: ${openFindings ? `${openFindings} open ${openFindings === 1 ? 'finding' : 'findings'} (see Cox → Security)` : 'no open findings'}`,
     testsLine(tasks) ? `Tests: ${testsLine(tasks)}` : '',
   ].filter(Boolean);
   parts.push(checks.join('\n'));
   parts.push(...sections.filter(Boolean));
-  parts.push(`_Made with AgentRoom (${goal.id})._`);
+  parts.push(`_Made with Cox (${goal.id})._`);
   return parts.join('\n\n');
 }

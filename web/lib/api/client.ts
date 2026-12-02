@@ -16,10 +16,10 @@ export function setContextRepo(repo: string | null) {
   contextRepo = repo
 }
 
-/** JSON fetch against the AgentRoom server, authenticated with the session token. */
+/** JSON fetch against the Cox server, authenticated with the session token. */
 export async function request<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
   // Once the token was refused, don't send it again (each refusal counts against this machine).
-  if (useAppStore.getState().sessionEnded) throw new ApiError("This tab's session ended. Open the new link from `agentroom start`.", 401)
+  if (useAppStore.getState().sessionEnded) throw new ApiError("This tab's session ended. Open the new link from `cox start`.", 401)
   const res = await fetch(`${API_BASE}${API_PREFIX}${path}`, {
     method,
     headers: {
@@ -36,6 +36,6 @@ export async function request<T = unknown>(method: string, path: string, body?: 
   // Members have their own "access ended" screen (pushed over the socket); the owner's token is just stale.
   if (res.status === 401 && !isMember(useRoomStore.getState().me)) endSession()
   if (!res.ok) throw new ApiError((data as { error?: string } | undefined)?.error ?? res.statusText, res.status)
-  if (data === undefined) throw new ApiError("This AgentRoom server doesn't support that yet. Restart `agentroom start` to update it.", 404)
+  if (data === undefined) throw new ApiError("This Cox server doesn't support that yet. Restart `cox start` to update it.", 404)
   return data as T
 }

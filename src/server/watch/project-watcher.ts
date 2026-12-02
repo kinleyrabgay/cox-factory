@@ -13,7 +13,7 @@ export function pushProjectState(project: Project, hub: Hub) {
     hub.state({ type: StateType.Config, config: project.config.get() });
     hub.state({ type: StateType.Settings, settings: { ...project.settings.get(), overrides: project.settings.overrides() } });
   } catch (err) {
-    console.warn('[agentroom] reload failed:', (err as Error).message);
+    console.warn('[cox] reload failed:', (err as Error).message);
   }
 }
 
@@ -23,7 +23,7 @@ export function pushBoard(project: Project, hub: Hub) {
   hub.state({ type: StateType.Tasks, tasks: project.tasks.list() });
 }
 
-/** Re-push state whenever anything under `.agentroom/` (except runs/) changes: UI edits, hand edits, git checkouts. */
+/** Re-push state whenever anything under `.cox/` (except runs/) changes: UI edits, hand edits, git checkouts. */
 export function watchProject(project: Project, hub: Hub, onMcpChange?: () => void, onContextChange?: () => void): () => Promise<void> {
   let timer: NodeJS.Timeout | undefined;
   const runs = project.paths.runs;

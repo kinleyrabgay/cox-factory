@@ -1,7 +1,7 @@
 # Intake: Microsoft Teams, Linear, Jira, PR review from a link
 
 Milestone 0.2 of the [platform plan](../platform-plan.md). Work now arrives from where the team already
-is, and every write outside AgentRoom is either clicked by a human or allowed by a rule they turned on.
+is, and every write outside Cox is either clicked by a human or allowed by a rule they turned on.
 
 ## Microsoft Teams (A1)
 
@@ -9,11 +9,11 @@ Built without an Azure bot registration:
 
 | Direction | Mechanism | Auth |
 |---|---|---|
-| In | A channel's **outgoing webhook**: `@AgentRoom …` → `POST /teams/inbound` | HMAC-SHA256 of the raw body with the webhook's security token (`Authorization: HMAC …`), plus an allow-list of Azure AD object ids |
+| In | A channel's **outgoing webhook**: `@Cox …` → `POST /teams/inbound` | HMAC-SHA256 of the raw body with the webhook's security token (`Authorization: HMAC …`), plus an allow-list of Azure AD object ids |
 | Back (same message) | Synchronous reply (Adaptive Card) within Teams' 5 s limit | — |
 | Out (later updates) | A **Workflows** webhook ("Post to a channel when a webhook request is received") with Adaptive Cards | URL stored in local secrets (`teamsWebhook`, also used by digests) |
 
-What people can type (after `@AgentRoom`):
+What people can type (after `@Cox`):
 
 | Message | Who | Effect |
 |---|---|---|
@@ -21,7 +21,7 @@ What people can type (after `@AgentRoom`):
 | text with `ENG-123`, `WEB-4X` or `#45` | members, approvers | Resolves the reference through the connected sources (Linear, Jira, Sentry, GitHub board) and hands it off; the result is posted when ready |
 | `status` / `pending` / `help` | members, approvers | Open goals / what's waiting (plans, permission requests with short codes) |
 | `approve G-12`, `changes G-12 <feedback>` | approvers | Approve or re-plan a goal |
-| `allow <code>`, `deny <code>` | approvers | Answer a permission request (security-held ones still need AgentRoom) |
+| `allow <code>`, `deny <code>` | approvers | Answer a permission request (security-held ones still need Cox) |
 
 Updates posted for Teams-started goals (or all goals with *Post updates for every goal*): plan ready
 (with the commands to approve), building/testing, paused, PR ready, done, failed. At most one card per
@@ -45,10 +45,10 @@ adapter only has to verify the sender and render cards.
 
 ### Setup (Settings → Integrations → Microsoft Teams)
 
-1. **Public address.** Teams needs HTTPS. Use a tunnel with a fixed name forwarding to AgentRoom's port
+1. **Public address.** Teams needs HTTPS. Use a tunnel with a fixed name forwarding to Cox's port
    (named `cloudflared` tunnel, reserved ngrok domain, reverse proxy) and paste its base URL. Without it,
    the phone-approvals quick tunnel works too, but its URL changes on every start.
-2. **Outgoing webhook.** Team → ⋯ → Manage team → Apps → *Create an outgoing webhook*. Name it AgentRoom,
+2. **Outgoing webhook.** Team → ⋯ → Manage team → Apps → *Create an outgoing webhook*. Name it Cox,
    paste the callback URL shown in step 1, create, and paste the security token Teams shows once.
 3. **Workflow webhook.** Channel → ⋯ → Workflows → *Post to a channel when a webhook request is
    received* → pick the channel → paste the URL. *Send a test card* posts only when clicked.
@@ -57,7 +57,7 @@ adapter only has to verify the sender and render cards.
 5. **Behaviour.** *Stop after the plan* (default on) and *Post updates for every goal* (default off).
    Then switch Teams on.
 
-Files: `.agentroom/integrations/teams.json` (committed: enabled, people and roles, behaviour, public
+Files: `.cox/integrations/teams.json` (committed: enabled, people and roles, behaviour, public
 URL); `runs/secrets.json` (`teamsOutgoingSecret`, `teamsWebhook`); `runs/teams.json` (goal ↔ requester,
 seen activity ids, unknown senders).
 
@@ -79,14 +79,14 @@ seen activity ids, unknown senders).
   records the snapshot), with the same actions and limits as GitHub/Sentry triggers.
 - **Auth:** Linear personal API key; Jira Cloud email + API token (REST v3, `search/jql`). Credentials in
   `runs/secrets.json`; team/project, site, JQL filter and sync rules in
-  `.agentroom/integrations/{linear,jira}.json`.
+  `.cox/integrations/{linear,jira}.json`.
 
 ## PR review from a link (A3)
 
 Sources → **PR reviews** (or ⌘K *Review a pull request…*):
 
 1. Paste a PR link (`https://github.com/o/r/pull/n`, `o/r#n` or `#n`). Only PRs of this project's repo.
-2. AgentRoom checks it out in its own folder (`~/.agentroom/worktrees/<repo>-<hash>/pr-<n>`, via
+2. Cox checks it out in its own folder (`~/.cox/worktrees/<repo>-<hash>/pr-<n>`, via
    `git worktree add --detach` + `gh pr checkout --detach`) and saves `gh pr diff`.
 3. The Reviewer bot (role `reviewer`, or pick another) reads the description and diff (both wrapped as
    untrusted), can use the `context_*` tools, and answers with JSON: summary, suggested event, inline
@@ -114,5 +114,5 @@ Files: `runs/reviews.json`, `runs/reviews/<id>.diff`. *Remove the checkout folde
 - Slack (dropped in favour of Teams) and a full Bot Framework bot: both fit behind `IntakeService`.
 - Replies in the same Teams thread for later updates (Workflows posts new channel messages).
 - Webhooks from Linear/Jira (polling now); they need the cloud relay or a public URL.
-- PR-review trigger ("when a PR gets label `agentroom-review`").
+- PR-review trigger ("when a PR gets label `cox-review`").
 - PRs from other repos than the project's.

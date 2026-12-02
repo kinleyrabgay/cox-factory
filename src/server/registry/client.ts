@@ -7,7 +7,7 @@ import { type SkillBundle, sha256 } from './bundle.js';
 export type Fetcher = (url: string, init?: { headers?: Record<string, string> }) => Promise<Response>;
 
 const TIMEOUT_MS = 15_000;
-const UA = { 'user-agent': 'agentroom-registry' };
+const UA = { 'user-agent': 'cox-registry' };
 
 export async function fetchBytes(fetcher: Fetcher, url: string, headers: Record<string, string> = {}): Promise<Buffer> {
   if (!/^https:\/\//.test(url) && !/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(url)) throw new Error(`only https URLs are allowed (${url})`);
@@ -31,9 +31,9 @@ async function fetchJson<T>(fetcher: Fetcher, url: string, headers?: Record<stri
 
 export const defaultFetcher: Fetcher = (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS), redirect: 'follow' });
 
-// ---------- AgentRoom index format ----------
+// ---------- Cox index format ----------
 
-/** `index.json` of an AgentRoom-format registry. */
+/** `index.json` of a Cox-format registry. */
 export interface RegistryIndex {
   version: 1;
   name?: string;

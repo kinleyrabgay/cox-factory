@@ -109,9 +109,9 @@ function CurrentWorkspace({ live, onChanged }: { live: WorkspaceView; onChanged:
     <div className="space-y-5">
       {live.restartNeeded && (
         <Callout tone="warning" title="Restart to apply">
-          <p>The project&apos;s repos changed since AgentRoom started. Stop it and run:</p>
+          <p>The project&apos;s repos changed since Cox started. Stop it and run:</p>
           <div className="mt-2">
-            <Command text={`agentroom start --project ${live.workspace}/${live.name}`} />
+            <Command text={`cox start --project ${live.workspace}/${live.name}`} />
           </div>
         </Callout>
       )}
@@ -313,7 +313,7 @@ function CreateProject({ projectRoot, workspaces, onCreated }: { projectRoot: st
   if (start) {
     return (
       <Callout tone="success" title="Project created">
-        <p>Stop AgentRoom and start it on the project:</p>
+        <p>Stop Cox and start it on the project:</p>
         <div className="mt-2">
           <Command text={start} />
         </div>

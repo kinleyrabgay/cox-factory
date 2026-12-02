@@ -56,7 +56,7 @@ export function trackerRoutes(api: Hono, trackers: Record<TrackerId, TrackerServ
     const { state } = await body<{ state?: string }>(c);
     return respond(c, async () => {
       if (!state) throw new TrackerError('Pick a state.');
-      await pick(c.req.param('id')).moveTo(c.req.param('issue'), state, 'clicked in AgentRoom');
+      await pick(c.req.param('id')).moveTo(c.req.param('issue'), state, 'clicked in Cox');
     });
   });
 }

@@ -208,7 +208,7 @@ export interface PublishOutput {
 }
 
 /**
- * Pack a skill for an AgentRoom-format registry: `<name>-<version>.tgz` plus the index entry to
+ * Pack a skill for a Cox-format registry: `<name>-<version>.tgz` plus the index entry to
  * add to the registry's index.json. Nothing is uploaded.
  */
 export function packSkill(dir: string, outDir: string, opts: { version?: string; author?: string; baseUrl?: string } = {}): PublishOutput {

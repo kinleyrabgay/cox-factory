@@ -31,8 +31,8 @@ const FrontmatterSchema = z.object({
 });
 
 /**
- * Goal templates: `.agentroom/goal-templates/<id>.md` (committed). Frontmatter describes the form,
- * the body is guidance for the Planner. Projects without the folder get AgentRoom's built-in set.
+ * Goal templates: `.cox/goal-templates/<id>.md` (committed). Frontmatter describes the form,
+ * the body is guidance for the Planner. Projects without the folder get Cox's built-in set.
  */
 export class GoalTemplateRepository {
   constructor(
@@ -62,7 +62,7 @@ function readDir(dir: string): GoalTemplate[] {
     try {
       out.push(parseTemplate(file.replace(/\.md$/, ''), fs.readFileSync(path.join(dir, file), 'utf8')));
     } catch (err) {
-      console.warn(`[agentroom] skipping goal template ${file}: ${(err as Error).message}`);
+      console.warn(`[cox] skipping goal template ${file}: ${(err as Error).message}`);
     }
   }
   return out.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));

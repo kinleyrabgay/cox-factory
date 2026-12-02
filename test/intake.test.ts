@@ -107,7 +107,7 @@ function teamsHarness(over: Partial<IntakeDeps> = {}) {
     'Tester',
   );
   const send = (from: string, text: string, id = String(Math.random())) => {
-    const body = JSON.stringify({ type: 'message', id, text: `<at>AgentRoom</at>&nbsp;${text}`, from: { id: `29:${from}`, name: from, aadObjectId: from } });
+    const body = JSON.stringify({ type: 'message', id, text: `<at>Cox</at>&nbsp;${text}`, from: { id: `29:${from}`, name: from, aadObjectId: from } });
     return teams.inbound(Buffer.from(body), sign(body));
   };
   const cardText = (r: { body: Record<string, unknown> }) => JSON.stringify(r.body);
@@ -124,7 +124,7 @@ describe('Teams outgoing webhook', () => {
   });
 
   it('cleans mentions, markup and entities', () => {
-    expect(cleanTeamsText('<at>AgentRoom</at>&nbsp;fix <b>ENG-12</b> &amp; tests<br>please')).toBe('fix ENG-12 & tests\nplease');
+    expect(cleanTeamsText('<at>Cox</at>&nbsp;fix <b>ENG-12</b> &amp; tests<br>please')).toBe('fix ENG-12 & tests\nplease');
   });
 
   it('rejects bad signatures and stays invisible while disabled', () => {
@@ -256,8 +256,8 @@ describe('Teams outgoing webhook', () => {
     const committed = fs.readFileSync(path.join(h.dir, 'integrations', 'teams.json'), 'utf8');
     expect(committed).not.toContain(SECRET);
     expect(h.teams.status()).toMatchObject({ hasSecret: true, hasWorkflow: true, callbackUrl: null, publicUrlSource: 'none' });
-    h.teams.updateConfig({ publicUrl: 'https://agentroom.example.com' }, 'Tester');
-    expect(h.teams.status().callbackUrl).toBe('https://agentroom.example.com/teams/inbound');
+    h.teams.updateConfig({ publicUrl: 'https://cox.example.com' }, 'Tester');
+    expect(h.teams.status().callbackUrl).toBe('https://cox.example.com/teams/inbound');
     expect(() => h.teams.updateConfig({ publicUrl: 'http://plain' }, 'Tester')).toThrow(/https/);
   });
 });
@@ -425,7 +425,7 @@ describe('TrackerService', () => {
     h.svc.saveConfig({ sync: { onStart: 'In Progress', onPr: 'In Review', commentPr: true } });
     await h.svc.onGoalEvent(g, 'started');
     await h.svc.onGoalEvent(g, 'pr');
-    expect(h.writes).toEqual(['move id-1 In Progress', 'comment id-1 AgentRoom opened a pull request for this: https://github.com/o/r/pull/3', 'move id-1 In Review']);
+    expect(h.writes).toEqual(['move id-1 In Progress', 'comment id-1 Cox opened a pull request for this: https://github.com/o/r/pull/3', 'move id-1 In Review']);
   });
 
   it('resolves its own keys as an issue source', async () => {

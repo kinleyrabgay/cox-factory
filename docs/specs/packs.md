@@ -9,10 +9,10 @@ A pack is a folder:
 ```text
 <pack>/
 ├── pack.json               # name, title, description, version, stacks[], detect{files, packageDeps, pubspecDeps}
-├── bots/<NN>-<id>/bot.md   # copied to .agentroom/bots/
-├── skills/<name>/SKILL.md  # copied to .agentroom/skills/ (plus any extra files)
-├── goal-templates/*.md     # copied to .agentroom/goal-templates/
-└── settings.partial.json   # merged into .agentroom/settings.json (two levels: section.key)
+├── bots/<NN>-<id>/bot.md   # copied to .cox/bots/
+├── skills/<name>/SKILL.md  # copied to .cox/skills/ (plus any extra files)
+├── goal-templates/*.md     # copied to .cox/goal-templates/
+└── settings.partial.json   # merged into .cox/settings.json (two levels: section.key)
 ```
 
 Built in (`templates/packs/`, never copied by `init`):
@@ -27,11 +27,11 @@ Detection: `nextjs-saas` when `next.config.*` exists or package.json depends on 
 ### CLI
 
 ```bash
-agentroom init --pack nextjs-saas   # scaffold + install; plain init prints a tip when a pack fits
-agentroom pack list                 # built-ins, which fit this repo, what's installed (and edited)
-agentroom pack add <name|folder>
-agentroom pack update [name]        # all installed packs when no name
-agentroom pack remove <name>
+cox init --pack nextjs-saas   # scaffold + install; plain init prints a tip when a pack fits
+cox pack list                 # built-ins, which fit this repo, what's installed (and edited)
+cox pack add <name|folder>
+cox pack update [name]        # all installed packs when no name
+cox pack remove <name>
 ```
 
 ### Updates never clobber edits
@@ -57,18 +57,18 @@ Settings → **Packs**: one card per pack (Fits this repo, Installed x.y, N edit
 
 | Kind | How it works |
 |---|---|
-| `index` | An AgentRoom-format `index.json` over HTTPS: `{ version: 1, skills: [{ name, description, version, author?, tags?, url, sha256 }] }`. Tarball URL may be relative to the index. Private registry = another index URL. |
+| `index` | A Cox-format `index.json` over HTTPS: `{ version: 1, skills: [{ name, description, version, author?, tags?, url, sha256 }] }`. Tarball URL may be relative to the index. Private registry = another index URL. |
 | `skills-sh` | Search via `https://skills.sh/api/search?q=` (undocumented but public; returns `source` owner/repo + `skillId`). Files come from GitHub: commit pinned via the API, tree listed, skill folder found by folder name or frontmatter `name`, files fetched from raw.githubusercontent.com at that commit. `GITHUB_TOKEN` is used if set (rate limits). |
 
-Defaults: AgentRoom index (placeholder `kinleyrabgay/agentroom-registry`, **disabled** until published) and skills.sh (enabled).
+Defaults: Cox index (placeholder `kinleyrabgay/coxswain-registry`, **disabled** until published) and skills.sh (enabled).
 
-Agensi: no public API found, so it isn't a source. Skills bought there (or anywhere) are imported as a downloaded `SKILL.md`, `.zip` or `.tgz` (Browse → Import, or `agentroom skill install ./file.zip`).
+Agensi: no public API found, so it isn't a source. Skills bought there (or anywhere) are imported as a downloaded `SKILL.md`, `.zip` or `.tgz` (Browse → Import, or `cox skill install ./file.zip`).
 
 ### Install = preview, then install that preview
 
 1. `preview(ref)` / upload / local path fetches and unpacks into memory. Nothing is written. Archives are read without dependencies (`src/server/registry/archive.ts`): tar/tar.gz (links and devices refused) and zip (symlinks refused); path traversal and absolute paths refused; ≤200 files, ≤1 MB each, ≤5 MB total; https only.
 2. The preview shows the full SKILL.md, every text file (scripts expanded by default), sizes, the sha256 (and whether it matched the registry index), prompt-injection matches from the existing scanner, a "N scripts included" warning, binary files, and whether it replaces an existing skill (and if that one has local edits).
-3. `install(previewId)` writes exactly what was previewed to `.agentroom/skills/<name>/` with mode 0644 (nothing executable, nothing run). Replacing needs explicit overwrite. Previews expire after 30 minutes and install once.
+3. `install(previewId)` writes exactly what was previewed to `.cox/skills/<name>/` with mode 0644 (nothing executable, nothing run). Replacing needs explicit overwrite. Previews expire after 30 minutes and install once.
 4. Provenance in the SKILL.md frontmatter: `source` (e.g. `skills.sh:owner/repo/skill@<sha12>`, `acme:lint-fix`, `https://…`, `file:x.zip`), `version` (unless the skill declares its own) and `sha256` of the installed files, so later edits show as **Edited here**. Editing a skill in the UI keeps these keys.
 5. Index registries: a hash mismatch between download and index aborts ("Not installed").
 
@@ -76,13 +76,13 @@ Every install is in the audit log (kind `settings`) with the source and hash.
 
 ### Update
 
-`agentroom skill update <name>` or **Check for update** in the skill editor: re-resolves from `source`, compares content, and opens the same preview to replace.
+`cox skill update <name>` or **Check for update** in the skill editor: re-resolves from `source`, compares content, and opens the same preview to replace.
 
 ### Publish (no network)
 
 ```bash
-agentroom skill validate <name|folder>
-agentroom skill publish <name|folder> --release 1.0.0 --out dist-skills --base-url https://skills.example.dev [--author "Name"]
+cox skill validate <name|folder>
+cox skill publish <name|folder> --release 1.0.0 --out dist-skills --base-url https://skills.example.dev [--author "Name"]
 ```
 
 Validation: `name` lowercase slug, description 20–1024 chars, non-empty body, no secret-looking files, injection matches as warnings. Publishing writes a deterministic `<name>-<version>.tgz` and `<name>-<version>.index-entry.json` (with sha256) to add to a registry's index.json. Install provenance keys are stripped from the published copy. The folder itself is what skills.sh (via a GitHub repo) and marketplaces like Agensi accept.

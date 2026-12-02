@@ -66,10 +66,10 @@ export class ClaudeProvider implements Provider {
         tools: skillOptions.tools,
         plugins: skillOptions.plugins,
         skills: skillOptions.skills,
-        // Only AgentRoom's host tools and the servers added in AgentRoom; never everything set up in Claude Code.
+        // Only Cox's host tools and the servers added in Cox; never everything set up in Claude Code.
         mcpServers: { ...((req.mcpServers ?? {}) as Record<string, McpServerConfig>), [HOST_MCP_SERVER]: hostToolServer(req.hostTools) },
         strictMcpConfig: true,
-        // Isolate from user/project settings so AgentRoom's approval gate is authoritative.
+        // Isolate from user/project settings so Cox's approval gate is authoritative.
         settingSources: [],
         systemPrompt: { type: 'preset', preset: 'claude_code', append: `${bot.prompt}\n\n${req.context}` },
         permissionMode: 'default',
@@ -121,7 +121,7 @@ export class ClaudeProvider implements Provider {
   }
 }
 
-/** Tools whose output comes from outside the repo: the open web and external MCP servers (not AgentRoom's own). */
+/** Tools whose output comes from outside the repo: the open web and external MCP servers (not Cox's own). */
 const WEB_TOOLS = `WebFetch|WebSearch|mcp__(?!${HOST_MCP_SERVER}__).*`;
 
 /** A user message for the prompt stream. */
@@ -172,7 +172,7 @@ function webOutputHook(inspect: NonNullable<RunRequest['inspectToolOutput']>) {
   };
 }
 
-/** Expose AgentRoom's host tools to Claude as an in-process MCP server. */
+/** Expose Cox's host tools to Claude as an in-process MCP server. */
 function hostToolServer(tools: HostToolDef[]) {
   return createSdkMcpServer({
     name: HOST_MCP_SERVER,

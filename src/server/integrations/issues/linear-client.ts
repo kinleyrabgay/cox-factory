@@ -1,8 +1,8 @@
 import type { TrackerIssue, TrackerIssueDetail, TrackerIssueFilters, TrackerScope, TrackerState } from '../../../shared/types/index.js';
 import { TrackerError, type FetchLike, type TrackerClient } from './tracker-client.js';
 
-/** `AGENTROOM_LINEAR_API` points at a local mock (tests, screenshots); never set in normal use. */
-const ENDPOINT = process.env.AGENTROOM_LINEAR_API || 'https://api.linear.app/graphql';
+/** `COX_LINEAR_API` points at a local mock (tests, screenshots); never set in normal use. */
+const ENDPOINT = process.env.COX_LINEAR_API || 'https://api.linear.app/graphql';
 const PAGE = 100;
 
 /** Linear state types → our categories. */

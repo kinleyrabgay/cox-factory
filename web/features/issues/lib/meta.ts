@@ -22,15 +22,15 @@ export const TRACKER_META: Record<TrackerId, TrackerMeta> = {
     scope: "team",
     tokenHelp: "A personal API key from Linear → Settings → Security & access. It can read issues and, only if you turn on sync, move them and comment.",
     tokenUrl: "https://linear.app/settings/account/security",
-    file: ".agentroom/integrations/linear.json",
+    file: ".cox/integrations/linear.json",
   },
   jira: {
     label: "Jira",
     icon: JiraMark,
     scope: "project",
-    tokenHelp: "Your Atlassian email and an API token from id.atlassian.com → Security → API tokens. AgentRoom uses Jira Cloud's REST API.",
+    tokenHelp: "Your Atlassian email and an API token from id.atlassian.com → Security → API tokens. Cox uses Jira Cloud's REST API.",
     tokenUrl: "https://id.atlassian.com/manage-profile/security/api-tokens",
-    file: ".agentroom/integrations/jira.json",
+    file: ".cox/integrations/jira.json",
   },
 }
 

@@ -61,7 +61,7 @@ export function RoomPresence() {
               ? me.role === "viewer"
                 ? "You can follow along. Approvals and changes are up to approvers and the owner."
                 : "You can approve, answer questions, comment and start goals. Everything runs on the owner's machine."
-              : "People connected to your AgentRoom right now."}
+              : "People connected to your Cox right now."}
           </p>
         </div>
         <ul className="max-h-72 overflow-y-auto py-1.5">

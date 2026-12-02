@@ -6,7 +6,7 @@ import { tokenMatches } from '../http/auth.js';
 import type { HostToolDef } from './provider.js';
 
 /** Path the bridge is served on (local only: the tunnel guard 404s it). */
-export const HOST_BRIDGE_PATH = '/__agentroom/mcp';
+export const HOST_BRIDGE_PATH = '/__cox/mcp';
 
 type JsonRpcId = string | number | null;
 interface JsonRpcRequest {
@@ -19,7 +19,7 @@ interface JsonRpcRequest {
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
 /**
- * AgentRoom's host tools (tasks, delegation, ask_human, context…) as a tiny MCP server over
+ * Cox's host tools (tasks, delegation, ask_human, context…) as a tiny MCP server over
  * streamable HTTP, so providers that run their own agent loop out of process (Codex, Gemini CLI)
  * can call them. Each run registers its tools under a random token that dies with the run.
  * Stateless JSON responses only: no SSE, no sessions, no resources.

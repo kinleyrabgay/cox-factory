@@ -1,12 +1,12 @@
 # Shared team room (D3): spec
 
-Teammates join the owner's AgentRoom from their own browser to watch, approve, comment and start goals. **The owner's machine executes everything**: bots, git, tokens and secrets never leave it. Sharing is opt-in and off by default; LAN and tunnel exposure are separate, explicit switches that reset to off on every restart.
+Teammates join the owner's Cox from their own browser to watch, approve, comment and start goals. **The owner's machine executes everything**: bots, git, tokens and secrets never leave it. Sharing is opt-in and off by default; LAN and tunnel exposure are separate, explicit switches that reset to off on every restart.
 
 ## Roles
 
 | Role | Can |
 |---|---|
-| **Owner** | Everything. The person running `agentroom start`; identified by the session token, accepted **only from this machine**. |
+| **Owner** | Everything. The person running `cox start`; identified by the session token, accepted **only from this machine**. |
 | **Approver** | Read the room. Approve/deny permission requests, answer bot questions, approve/re-plan plans, request changes, resume gates, override proof checks, resolve security findings, start goals, message bots, Stop, comment, ask the codebase. Pause/cancel **only goals they started**. |
 | **Viewer** | Read only: goals, tasks, changes, timeline, proof, context map, insights, audit, security findings, comments. May run impact analysis and track their own tour progress. |
 
@@ -20,7 +20,7 @@ Enforcement is **server-side, default deny** (`src/server/room/access.ts`):
 
 ## Identity and links
 
-- Invite = name + git email + role + lifetime (1, 7, 30 or 90 days). Stored locally in `.agentroom/runs/room.json` (0600, never committed).
+- Invite = name + git email + role + lifetime (1, 7, 30 or 90 days). Stored locally in `.cox/runs/room.json` (0600, never committed).
 - Link token: `arm1.<claims>.<HMAC-SHA256>` with claims `{ m: memberId, j: linkId, e: expiry }`, signed with `roomSecret` in `runs/secrets.json` (generated on first use, 32 random bytes). The token itself is never stored; it's shown once.
 - A token is valid only if: the room is on, the signature checks, it hasn't expired, the member exists, isn't removed, isn't expired, and `j` equals their current link id.
 - **New link** replaces the old one (old link and its open sockets stop immediately). **Remove** revokes (sockets close with code 4403). **Reset all links** rotates the signing key.

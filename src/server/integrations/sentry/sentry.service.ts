@@ -31,7 +31,7 @@ const ConfigSchema = z.object({
 });
 
 /**
- * The Sentry page: which org/projects (`.agentroom/sentry.json`, committed), issues and their latest event.
+ * The Sentry page: which org/projects (`.cox/sentry.json`, committed), issues and their latest event.
  * Read-only: nothing is written to Sentry.
  */
 export class SentryService {

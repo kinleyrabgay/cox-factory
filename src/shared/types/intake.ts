@@ -1,5 +1,5 @@
 /**
- * Intake: work that arrives from outside AgentRoom — issue trackers (Linear, Jira), Microsoft Teams,
+ * Intake: work that arrives from outside Cox — issue trackers (Linear, Jira), Microsoft Teams,
  * and pull requests to review. Everything a tracker or chat sends is untrusted text.
  */
 
@@ -57,7 +57,7 @@ export interface TrackerSync {
   commentPr: boolean;
 }
 
-/** Committed tracker setup: `.agentroom/integrations/<tracker>.json`. Credentials are local secrets. */
+/** Committed tracker setup: `.cox/integrations/<tracker>.json`. Credentials are local secrets. */
 export interface TrackerConfig {
   tracker: TrackerId;
   /** Linear team id / Jira project key. */
@@ -125,7 +125,7 @@ export interface TeamsUser {
   role: TeamsRole;
 }
 
-/** Committed Teams setup: `.agentroom/integrations/teams.json`. Secrets (HMAC key, workflow URL) are local. */
+/** Committed Teams setup: `.cox/integrations/teams.json`. Secrets (HMAC key, workflow URL) are local. */
 export interface TeamsConfig {
   enabled: boolean;
   users: TeamsUser[];

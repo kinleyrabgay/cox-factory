@@ -142,7 +142,7 @@ export function createApp(deps: AppDeps) {
   if (deps.hostBridge) hostBridgeRoutes(app, deps.hostBridge);
 
   const api = new Hono();
-  const cors = devCors(process.env.AGENTROOM_DEV_ORIGIN);
+  const cors = devCors(process.env.COX_DEV_ORIGIN);
   if (cors) api.use('*', cors);
   api.use('*', deps.room ? requireRoomAuth(deps.token, deps.room) : requireToken(deps.token));
   infoRoutes(api, deps.project, deps.models);

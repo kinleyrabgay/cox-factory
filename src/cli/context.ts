@@ -3,7 +3,7 @@ import { Project } from '../core/project.js';
 
 export const currentProject = () => new Project(process.cwd());
 
-/** Scaffold `.agentroom/` on first use so every command just works. */
+/** Scaffold `.cox/` on first use so every command just works. */
 export function ensureInitialized(project: Project, opts: { private?: boolean } = {}) {
   if (project.exists()) return;
   const created = project.init(opts);

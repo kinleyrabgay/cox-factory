@@ -34,7 +34,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     this.setState({ componentStack: info.componentStack ?? "" })
-    console.error(`[AgentRoom] ${this.props.label ?? "Section"} crashed:`, error, info.componentStack)
+    console.error(`[Cox] ${this.props.label ?? "Section"} crashed:`, error, info.componentStack)
   }
 
   private retry = () => this.setState({ error: null, componentStack: "" })
@@ -107,7 +107,7 @@ function ErrorScreen({
           <div className="min-w-0">
             <h2 className="font-semibold">{label ? `${label} couldn't load` : "This section couldn't load"}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Something went wrong while showing this page. The rest of AgentRoom keeps working.
+              Something went wrong while showing this page. The rest of Cox keeps working.
             </p>
           </div>
         </div>
@@ -115,7 +115,7 @@ function ErrorScreen({
         <p className="mt-4 rounded-lg border bg-sunken px-3 py-2 font-mono text-xs break-words">{error.message || error.name}</p>
 
         <p className="mt-3 text-xs text-muted-foreground">
-          Just updated AgentRoom? Restart <code className="font-mono">agentroom start</code> so the server and the page match, then reload.
+          Just updated Cox? Restart <code className="font-mono">cox start</code> so the server and the page match, then reload.
         </p>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">

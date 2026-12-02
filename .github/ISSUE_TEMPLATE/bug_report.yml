@@ -14,19 +14,19 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. agentroom start
+        1. cox start
         2. ...
     validations:
       required: true
   - type: textarea
     id: doctor
     attributes:
-      label: agentroom doctor output
+      label: cox doctor output
       render: text
   - type: input
     id: version
     attributes:
-      label: AgentRoom version or commit
+      label: Cox version or commit
     validations:
       required: true
   - type: input

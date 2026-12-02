@@ -38,7 +38,7 @@ export function ProofSection() {
           <Switch id="proof-enabled" checked={value.enabled} onCheckedChange={(enabled) => update({ enabled })} />
         </Row>
         <Separator />
-        <Row id="proof-publish" label="Images in the PR" hint="Push them to the agentroom/proof branch so the PR shows them, or keep them on this machine (the PR gets the check table only).">
+        <Row id="proof-publish" label="Images in the PR" hint="Push them to the cox/proof branch so the PR shows them, or keep them on this machine (the PR gets the check table only).">
           <Segmented<"branch" | "local">
             aria-label="Where proof images go"
             value={value.publish}
@@ -121,7 +121,7 @@ export function AutopilotSettingsSection() {
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
           Add a Sentry trigger with <span className="font-medium text-foreground">run autopilot</span> (Automation), or press Run autopilot on an issue. The team reproduces the error and writes a
-          failing test; AgentRoom checks it fails before and passes after the fix, then scores its confidence.
+          failing test; Cox checks it fails before and passes after the fix, then scores its confidence.
         </p>
         <Row id="ap-auto" label="Allow PRs without me" hint="Off: every autopilot fix waits for you to review and open the PR. On: triggers set to “open the PR when confident” may open it on their own.">
           <Switch id="ap-auto" checked={value.allowAutoPr} onCheckedChange={(allowAutoPr) => update({ allowAutoPr })} />

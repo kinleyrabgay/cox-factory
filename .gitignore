@@ -5,7 +5,8 @@ dist/
 web/.next/
 web/out/
 web/node_modules/
-# AgentRoom running on its own repo (local dogfooding, never shipped)
+# Cox running on its own repo (local dogfooding, never shipped)
+.cox/
 .agentroom/
 # Claude Code local worktrees
 .claude/worktrees/

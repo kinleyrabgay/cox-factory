@@ -42,7 +42,7 @@ const detail = (id: string) =>
   }) as unknown as SentryIssueDetail;
 
 function setup(scripts: Record<string, Script>, verify?: ConstructorParameters<typeof AutopilotService>[0]['verify']) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-autopilot-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-autopilot-'));
   const project = new Project(root);
   project.init();
   project.config.update({ permissionMode: 'auto' });
@@ -72,7 +72,7 @@ function setup(scripts: Record<string, Script>, verify?: ConstructorParameters<t
     settings: () => project.settings.get(),
     notify: (n) => void notifications.create(n),
     audit: () => {},
-    scratchDir: fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-autopilot-scratch-')),
+    scratchDir: fs.mkdtempSync(path.join(os.tmpdir(), 'cox-autopilot-scratch-')),
     ...(verify ? { verify } : {}),
   });
   const team = new Team({

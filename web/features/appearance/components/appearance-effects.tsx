@@ -12,7 +12,7 @@ export function AppearanceEffects() {
   useEffect(() => {
     load()
     const onStorage = (e: StorageEvent) => {
-      if (e.key === "agentroom.appearance") load()
+      if (e.key === "cox.appearance") load()
     }
     window.addEventListener("storage", onStorage)
     return () => window.removeEventListener("storage", onStorage)

@@ -7,13 +7,13 @@ import { slugify } from '../slug.js';
 /**
  * Workspaces and projects.
  *
- *   Workspace (e.g. "acme")            a folder in ~/.agentroom/workspaces/<ws>/ holding projects
- *    └─ Project (e.g. "shop")          ~/.agentroom/workspaces/<ws>/projects/<project>.json
+ *   Workspace (e.g. "acme")            a folder in ~/.cox/workspaces/<ws>/ holding projects
+ *    └─ Project (e.g. "shop")          ~/.cox/workspaces/<ws>/projects/<project>.json
  *        ├─ repo shop-web (primary)    hosts the project's team, board, settings and budgets
- *        └─ repo shop-api              keeps its own .agentroom/ for its context map
+ *        └─ repo shop-api              keeps its own .cox/ for its context map
  *
  * A project is what used to be called a workspace: up to 8 repos worked on as one (frontend + backend).
- * Older `~/.agentroom/workspaces/<name>.json` files move into the `default` workspace on first use.
+ * Older `~/.cox/workspaces/<name>.json` files move into the `default` workspace on first use.
  */
 
 const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -63,13 +63,13 @@ export interface ProjectAddress {
   project: string;
 }
 
-/** `~/.agentroom` (or `$AGENTROOM_HOME`, used by tests). */
-export function agentroomHome(): string {
-  return process.env.AGENTROOM_HOME ? path.resolve(process.env.AGENTROOM_HOME) : path.join(os.homedir(), '.agentroom');
+/** `~/.cox` (or `$COX_HOME`, used by tests). */
+export function coxHome(): string {
+  return process.env.COX_HOME ? path.resolve(process.env.COX_HOME) : path.join(os.homedir(), '.cox');
 }
 
 export function workspacesDir(): string {
-  return path.join(agentroomHome(), 'workspaces');
+  return path.join(coxHome(), 'workspaces');
 }
 
 function assertName(name: string, kind: 'Workspace' | 'Project'): string {
@@ -100,7 +100,7 @@ function writeAtomic(file: string, data: unknown) {
 // ── Migration ──────────────────────────────────────────────────────────
 
 /**
- * Move pre-project configs (`~/.agentroom/workspaces/<name>.json`, one multi-repo "workspace" each) into
+ * Move pre-project configs (`~/.cox/workspaces/<name>.json`, one multi-repo "workspace" each) into
  * the default workspace as projects. Idempotent; a name already taken there keeps the old file
  * (renamed `<name>.json.unmigrated`) so nothing is lost. Returns the migrated project names.
  */
@@ -176,7 +176,7 @@ export function loadWorkspace(name: string): WorkspaceConfig {
   ready();
   if (!workspaceExists(name)) {
     const known = listWorkspaces().map((w) => w.name);
-    throw new Error(`No workspace "${name}".${known.length ? ` Workspaces: ${known.join(', ')}.` : ' Create one with `agentroom workspace create <name>`.'}`);
+    throw new Error(`No workspace "${name}".${known.length ? ` Workspaces: ${known.join(', ')}.` : ' Create one with `cox workspace create <name>`.'}`);
   }
   return { ...loadMeta(name), projects: listProjects(name) };
 }
@@ -192,7 +192,7 @@ export function listWorkspaces(): WorkspaceConfig[] {
     .map((name) => ({ ...loadMeta(name), projects: listProjects(name) }));
 }
 
-/** Delete a workspace. Its projects go too only with `force`; repos and their .agentroom/ are never touched. */
+/** Delete a workspace. Its projects go too only with `force`; repos and their .cox/ are never touched. */
 export function deleteWorkspace(name: string, opts: { force?: boolean } = {}): void {
   const ws = loadWorkspace(name);
   if (ws.projects.length && !opts.force) {
@@ -234,7 +234,7 @@ export function loadProject(ref: string | ProjectAddress): ProjectConfig {
   if (!fs.existsSync(file)) {
     const known = listProjects(addr.workspace).map((p) => p.name);
     throw new Error(
-      `No project "${formatAddress(addr)}".${known.length ? ` Projects in ${addr.workspace}: ${known.join(', ')}.` : ' Create one with `agentroom project create <name> <path...>`.'}`,
+      `No project "${formatAddress(addr)}".${known.length ? ` Projects in ${addr.workspace}: ${known.join(', ')}.` : ' Create one with `cox project create <name> <path...>`.'}`,
     );
   }
   let raw: unknown;
@@ -325,9 +325,9 @@ export function createProject(ref: string | ProjectAddress, paths: string[], opt
   const addr = typeof ref === 'string' ? resolveProjectAddress(ref, { forCreate: true }) : ref;
   assertName(addr.project, 'Project');
   if (addr.workspace !== DEFAULT_WORKSPACE && !workspaceExists(addr.workspace)) {
-    throw new Error(`No workspace "${addr.workspace}". Create it first: \`agentroom workspace create ${addr.workspace}\`.`);
+    throw new Error(`No workspace "${addr.workspace}". Create it first: \`cox workspace create ${addr.workspace}\`.`);
   }
-  if (projectExists(addr)) throw new Error(`Project "${formatAddress(addr)}" already exists. Add repos with \`agentroom project add ${formatAddress(addr)} <path>\`.`);
+  if (projectExists(addr)) throw new Error(`Project "${formatAddress(addr)}" already exists. Add repos with \`cox project add ${formatAddress(addr)} <path>\`.`);
   if (!paths.length) throw new Error('Give the project at least one repo folder.');
   ensureWorkspace(addr.workspace);
   const repos = withRepos([], paths);
@@ -355,7 +355,7 @@ export function removeRepo(ref: string | ProjectAddress, idOrPath: string): Proj
   const p = loadProject(ref);
   const repo = resolveRepo(p, idOrPath);
   const repos = p.repos.filter((r) => r.id !== repo.id);
-  if (!repos.length) throw new Error(`That's the last repo in "${formatAddress(addressOf(p))}". Delete the project instead: \`agentroom project delete ${formatAddress(addressOf(p))}\`.`);
+  if (!repos.length) throw new Error(`That's the last repo in "${formatAddress(addressOf(p))}". Delete the project instead: \`cox project delete ${formatAddress(addressOf(p))}\`.`);
   const primary = p.primary === repo.id ? repos[0]!.id : p.primary;
   return saveProject({ ...p, repos, ...(primary ? { primary } : {}) });
 }
@@ -418,12 +418,12 @@ export function projectsWithRepo(repoPath: string, except?: ProjectAddress): Pro
 }
 
 /**
- * Get one of a project's other repos ready without scaffolding a team there: its `.agentroom/runs/`
- * (context graph cache) exists and is gitignored, unless the repo keeps `.agentroom/` private.
+ * Get one of a project's other repos ready without scaffolding a team there: its `.cox/runs/`
+ * (context graph cache) exists and is gitignored, unless the repo keeps `.cox/` private.
  * Returns true when it changed something.
  */
 export function prepareMember(root: string, isPrivate: (root: string) => boolean): boolean {
-  const runs = path.join(root, '.agentroom', 'runs');
+  const runs = path.join(root, '.cox', 'runs');
   let changed = false;
   if (!fs.existsSync(runs)) {
     fs.mkdirSync(runs, { recursive: true });
@@ -431,10 +431,10 @@ export function prepareMember(root: string, isPrivate: (root: string) => boolean
   }
   if (isPrivate(root) || !fs.existsSync(path.join(root, '.git'))) return changed;
   const gitignore = path.join(root, '.gitignore');
-  const line = '.agentroom/runs/';
+  const line = '.cox/runs/';
   const current = fs.existsSync(gitignore) ? fs.readFileSync(gitignore, 'utf8') : '';
   const lines = current.split(/\r?\n/);
-  if (lines.includes(line) || lines.includes('.agentroom/') || lines.includes('.agentroom')) return changed;
+  if (lines.includes(line) || lines.includes('.cox/') || lines.includes('.cox')) return changed;
   fs.writeFileSync(gitignore, `${current}${current && !current.endsWith('\n') ? '\n' : ''}${line}\n`);
   return true;
 }

@@ -112,7 +112,7 @@ export const ActorType = {
   Remote: 'remote',
   /** A bot acting on its own. */
   Bot: 'bot',
-  /** AgentRoom itself (workflow engine, scheduler, guards). */
+  /** Cox itself (workflow engine, scheduler, guards). */
   System: 'system',
   /** Someone in an outside tool (a Teams user on the allow-list). */
   External: 'external',
@@ -219,7 +219,7 @@ export const ProviderId = {
   Codex: 'codex',
   /** Google Gemini CLI in headless stream-json mode. Experimental. */
   Gemini: 'gemini',
-  /** Any OpenAI-compatible chat endpoint (Ollama, LM Studio, vLLM…), with AgentRoom's own tool loop. Experimental. */
+  /** Any OpenAI-compatible chat endpoint (Ollama, LM Studio, vLLM…), with Cox's own tool loop. Experimental. */
   OpenAICompat: 'openai-compat',
 } as const;
 export type ProviderId = ValueOf<typeof ProviderId>;
@@ -241,7 +241,7 @@ export const SkillScope = {
 } as const;
 export type SkillScope = ValueOf<typeof SkillScope>;
 
-/** Built-in agent tools a bot can be given (plus `Browser`, AgentRoom's in-app browser). */
+/** Built-in agent tools a bot can be given (plus `Browser`, Cox's in-app browser). */
 export const ToolName = {
   Read: 'Read',
   Grep: 'Grep',
@@ -259,7 +259,7 @@ export const ToolName = {
 } as const;
 export type ToolName = ValueOf<typeof ToolName>;
 
-/** Tools AgentRoom itself provides to bots. */
+/** Tools Cox itself provides to bots. */
 export const HostTool = {
   TaskList: 'task_list',
   TaskCreate: 'task_create',
@@ -279,7 +279,7 @@ export const HostTool = {
   ContextFind: 'context_find',
   ContextDeps: 'context_deps',
   ContextImpact: 'context_impact',
-  /** Autopilot goals: reproduced?, failing test (AgentRoom verifies fail → pass). */
+  /** Autopilot goals: reproduced?, failing test (Cox verifies fail → pass). */
   AutopilotReport: 'autopilot_report',
   BrowserOpen: 'browser_open',
   BrowserSnapshot: 'browser_snapshot',
@@ -412,7 +412,7 @@ export const ClientMessageType = {
 } as const;
 export type ClientMessageType = ValueOf<typeof ClientMessageType>;
 
-/** Connection state of an external MCP server (the SDK's statuses plus AgentRoom's own checks). */
+/** Connection state of an external MCP server (the SDK's statuses plus Cox's own checks). */
 export const McpStatus = {
   Connected: 'connected',
   /** The server wants an OAuth sign-in. */
@@ -427,11 +427,11 @@ export const McpStatus = {
 } as const;
 export type McpStatus = ValueOf<typeof McpStatus>;
 
-/** Where an AgentRoom MCP server is defined. */
+/** Where a Cox MCP server is defined. */
 export const McpScope = {
-  /** `.agentroom/mcp.json`, committed: everyone on the team gets it. */
+  /** `.cox/mcp.json`, committed: everyone on the team gets it. */
   Team: 'team',
-  /** `.agentroom/runs/mcp.local.json`: only this machine (personal connectors, private servers). */
+  /** `.cox/runs/mcp.local.json`: only this machine (personal connectors, private servers). */
   Personal: 'personal',
 } as const;
 export type McpScope = ValueOf<typeof McpScope>;
@@ -444,7 +444,7 @@ export const QueueHoldReason = {
   Stopped: 'stopped',
   /** The provider's usage limit was reached. */
   Limited: 'limited',
-  /** AgentRoom restarted with messages still queued. */
+  /** Cox restarted with messages still queued. */
   Restart: 'restart',
 } as const;
 export type QueueHoldReason = ValueOf<typeof QueueHoldReason>;

@@ -1,5 +1,5 @@
 /**
- * Zod schemas for everything AgentRoom reads from disk. Domain types are inferred from these,
+ * Zod schemas for everything Cox reads from disk. Domain types are inferred from these,
  * so the files on disk and the TypeScript types can't drift apart.
  */
 import { z } from 'zod';
@@ -19,7 +19,7 @@ export const BotFrontmatterSchema = z.object({
   effort: z.enum(values(EffortLevel)).optional(),
   reportsTo: z.string().optional(),
   tools: z.array(z.string()).default([ToolName.Read, ToolName.Grep, ToolName.Glob]),
-  /** Library skills assigned to this bot (names in `.agentroom/skills/`). */
+  /** Library skills assigned to this bot (names in `.cox/skills/`). */
   skills: z.array(z.string()).default([]),
 });
 
@@ -84,7 +84,7 @@ export const GoalAutopilotSchema = z.object({
   how: z.string().optional(),
   /** `repo`: workspaces, the repo the test is in (unset = the primary repo). */
   test: z.object({ file: z.string(), command: z.string(), repo: z.string().optional() }).optional(),
-  /** Measured by AgentRoom: the test fails on the starting commit and passes on the goal's branch. */
+  /** Measured by Cox: the test fails on the starting commit and passes on the goal's branch. */
   verification: z
     .object({
       failsOnBase: z.boolean().nullable(),
@@ -282,13 +282,13 @@ const PhaseModel = z.object({
   fallbacks: z.array(RouteStep).max(4).optional(),
 });
 
-/** Registries Browse skills searches out of the box. The AgentRoom index is off until it's published. */
+/** Registries Browse skills searches out of the box. The Cox index is off until it's published. */
 export const DEFAULT_REGISTRIES = [
-  { id: 'agentroom', name: 'AgentRoom', kind: 'index' as const, url: 'https://raw.githubusercontent.com/kinleyrabgay/agentroom-registry/main/index.json', enabled: false },
+  { id: 'cox', name: 'Cox', kind: 'index' as const, url: 'https://raw.githubusercontent.com/kinleyrabgay/coxswain-registry/main/index.json', enabled: false },
   { id: 'skills-sh', name: 'skills.sh', kind: 'skills-sh' as const, url: 'https://skills.sh', enabled: true },
 ];
 
-/** `.agentroom/settings.json` — team-wide, committed. Every field has a default so older files keep working. */
+/** `.cox/settings.json` — team-wide, committed. Every field has a default so older files keep working. */
 export const SettingsSchema = z.object({
   version: z.literal(1).default(1),
   /** Model/effort per workflow phase; unset = bot's own setting, then project default. */
@@ -352,7 +352,7 @@ export const SettingsSchema = z.object({
   proof: z
     .object({
       enabled: z.boolean().default(true),
-      /** "branch": push images to the agentroom/proof branch so the PR can show them; "local": keep them here. */
+      /** "branch": push images to the cox/proof branch so the PR can show them; "local": keep them here. */
       publish: z.enum(['branch', 'local']).default('branch'),
       /** Command that serves the app (default: detected from package.json, e.g. `npm run dev`). */
       devCommand: z.string().default(''),
@@ -426,7 +426,7 @@ export const SettingsSchema = z.object({
     .object({
       codex: z
         .object({
-          /** Codex's own sandbox for shell and file writes (AgentRoom can't approve single commands). */
+          /** Codex's own sandbox for shell and file writes (Cox can't approve single commands). */
           sandbox: z.enum(['read-only', 'workspace-write']).default('workspace-write'),
           network: z.boolean().default(false),
           /** USD per million tokens, to estimate spend (0 = sign-in plan, tokens only). */
@@ -485,7 +485,7 @@ export const SettingsSchema = z.object({
 export const MCP_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/;
 const stringMap = z.record(z.string(), z.string());
 
-/** One server in mcp.json: Claude Code's `.mcp.json` fields plus AgentRoom's (bots, enabled, description, preset). */
+/** One server in mcp.json: Claude Code's `.mcp.json` fields plus Cox's (bots, enabled, description, preset). */
 export const McpFileEntrySchema = z
   .object({
     type: z.enum(['stdio', 'http', 'sse', 'claudeai-proxy']).optional(),

@@ -86,7 +86,7 @@ export interface AutomationDeps {
   stateFile: string;
   historyFile: string;
   pushState: (snapshot: AutomationSnapshot) => void;
-  /** True while an AgentRoom tab is visible. */
+  /** True while a Cox tab is visible. */
   isActive: () => boolean;
   onPresence?: (fn: () => void) => void;
   startGoal: (a: Extract<AutomationAction, { type: 'goal' }>) => Goal;
@@ -449,7 +449,7 @@ export class AutomationService {
         continue;
       }
       if (d.action === 'missed') {
-        this.record({ kind: 'schedule', refId: s.id, name: s.name, outcome: 'skipped', reason: `Missed ${new Date(d.dueAt).toLocaleString()} (AgentRoom wasn't running)` });
+        this.record({ kind: 'schedule', refId: s.id, name: s.name, outcome: 'skipped', reason: `Missed ${new Date(d.dueAt).toLocaleString()} (Cox wasn't running)` });
         this.state.schedules[s.id] = { ...st, nextRunAt: d.nextRunAt ?? undefined, lastOutcome: 'skipped', ...(d.disable ? { lastRunAt: now.toISOString() } : {}) };
         if (d.disable) this.disable(s.id);
         continue;

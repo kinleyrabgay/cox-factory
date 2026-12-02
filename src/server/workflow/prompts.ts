@@ -52,8 +52,8 @@ export function buildPrompt(goal: Goal, task: Task, previousBlock?: string): str
     `- Tick acceptance criteria as you satisfy them with \`${T.TaskUpdate}\` acceptanceDone (0-based indexes).`,
     `- Add or update unit tests and run them (and the build/lint the project uses) before you finish.`,
     goal.worktree
-      ? `- You're in the goal's own folder on branch \`${goal.worktree.branch}\` (already checked out; don't switch branches). AgentRoom commits your changes as a checkpoint when the task ends. Do not push.`
-      : `- Commit your work on branch \`agentroom/${goal.id.toLowerCase()}\` (create it if needed) with a clear message. Do not push.`,
+      ? `- You're in the goal's own folder on branch \`${goal.worktree.branch}\` (already checked out; don't switch branches). Cox commits your changes as a checkpoint when the task ends. Do not push.`
+      : `- Commit your work on branch \`cox/${goal.id.toLowerCase()}\` (create it if needed) with a clear message. Do not push.`,
     `- When done, set status "review" with \`${T.TaskUpdate}\`.`,
     `- If you are blocked (missing access, a decision only the human can make, broken environment): set \`blockedReason\` with \`${T.TaskUpdate}\` and ask with \`${T.AskHuman}\`. If the answer unblocks you, clear blockedReason (null) and continue.`,
     `Finish with a short summary: files changed, tests run and results.`,
@@ -146,7 +146,7 @@ function pick(t: Task) {
 export function verifyPrompt(goal: Goal, tasks: Task[], previous: { scenarios: unknown; error?: string } | null): string {
   return [
     `# Proof of work for goal ${goal.id}: ${goal.title}`,
-    `Tests passed. Now AgentRoom will start the app from the goal's folder, run your scenario in a headless browser, record it as a GIF for the pull request, and run accessibility, performance and visual checks.`,
+    `Tests passed. Now Cox will start the app from the goal's folder, run your scenario in a headless browser, record it as a GIF for the pull request, and run accessibility, performance and visual checks.`,
     `Write 1–2 short scenarios that show the change working the way a user would see it. Read the code to get real paths, labels and selectors. Prefer visible text (\`text=Export\`) over brittle CSS.`,
     `## Tasks`,
     tasks.map((t) => `- ${taskLine(t)}`).join('\n'),

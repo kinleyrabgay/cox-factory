@@ -71,7 +71,7 @@ export function SentryConnectionSettings() {
             )}
           </p>
           <p className="text-[13px] text-muted-foreground">
-            Org and projects are saved for the team in <code className="font-mono">.agentroom/sentry.json</code>. The token stays on this machine.
+            Org and projects are saved for the team in <code className="font-mono">.cox/sentry.json</code>. The token stays on this machine.
           </p>
         </div>
       </div>
@@ -98,7 +98,7 @@ export function SentryConnectionSettings() {
             <div className="ml-auto">
               <ConfirmDelete
                 title="Disconnect Sentry?"
-                description="Removes .agentroom/sentry.json for everyone on the team once committed. Your token stays in local secrets; nothing changes in Sentry."
+                description="Removes .cox/sentry.json for everyone on the team once committed. Your token stays in local secrets; nothing changes in Sentry."
                 label="Disconnect"
                 onConfirm={disconnect}
               />

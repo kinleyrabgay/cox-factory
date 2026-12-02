@@ -88,7 +88,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   const providerDeps = { engine: () => project.settings.get().engine, secret: (id: string) => secretsRef?.providerKey(id), bridge: hostBridge };
   const provider = createProvider(opts.provider, providerDeps);
   const providers = new ProviderPool(provider, providerDeps);
-  // A plain folder is a one-repo registry; a saved project adds its other repos (each keeps its own .agentroom/).
+  // A plain folder is a one-repo registry; a saved project adds its other repos (each keeps its own .cox/).
   const registry = opts.project ? ProjectRegistry.fromProject(loadProject(opts.project), project) : ProjectRegistry.single(project);
   const config = project.config.get();
   if (opts.model || opts.provider !== config.provider) {
@@ -151,13 +151,13 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
         .filter((r) => !r.primary)
         .map((r) => ({
           repo: r.id,
-          servers: new McpRepository({ [McpScope.Team]: path.join(r.root, '.agentroom', 'mcp.json'), [McpScope.Personal]: path.join(r.root, '.agentroom', 'runs', '.none.json') })
+          servers: new McpRepository({ [McpScope.Team]: path.join(r.root, '.cox', 'mcp.json'), [McpScope.Personal]: path.join(r.root, '.cox', 'runs', '.none.json') })
             .list()
             .filter((e) => e.scope === McpScope.Team),
         })),
   });
   permissions.useMcp(mcp);
-  // Goal-level events (status moved, PR opened) for integrations that report outside AgentRoom.
+  // Goal-level events (status moved, PR opened) for integrations that report outside Cox.
   const goalWatch = new GoalWatch();
   const boardChanged = () => {
     pushBoard(project, hub);
@@ -280,7 +280,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
       .list()
       .filter((r) => !r.primary)
       .map((r) => {
-        const cfg = readJson<{ org?: string; projects?: string[] } | null>(path.join(r.root, '.agentroom', 'sentry.json'), null);
+        const cfg = readJson<{ org?: string; projects?: string[] } | null>(path.join(r.root, '.cox', 'sentry.json'), null);
         return { repo: r.id, config: cfg && typeof cfg === 'object' ? { ...(typeof cfg.org === 'string' ? { org: cfg.org } : {}), ...(Array.isArray(cfg.projects) ? { projects: cfg.projects.filter((p: unknown): p is string => typeof p === 'string') } : {}) } : null };
       }),
   );

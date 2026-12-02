@@ -363,14 +363,14 @@ function CrossEdgesPanel({
             guessed
           </span>
         </span>
-        <Button size="icon-xs" variant={adding ? "secondary" : "ghost"} aria-label={adding ? "Close" : "Add a link"} title={adding ? "Close" : "Add a link AgentRoom missed"} onClick={() => setAdding((v) => !v)}>
+        <Button size="icon-xs" variant={adding ? "secondary" : "ghost"} aria-label={adding ? "Close" : "Add a link"} title={adding ? "Close" : "Add a link Cox missed"} onClick={() => setAdding((v) => !v)}>
           {adding ? <XIcon /> : <PlusIcon />}
         </Button>
       </div>
       {adding && <AddLinkForm repos={repos} onDone={() => (setAdding(false), onChanged())} />}
       {!visible.length && !adding ? (
         <p className="px-4 py-4 text-sm text-muted-foreground">
-          No links found yet. AgentRoom matches API routes and OpenAPI specs to the paths clients call, GraphQL and tRPC operations, and shared packages. Add one with +.
+          No links found yet. Cox matches API routes and OpenAPI specs to the paths clients call, GraphQL and tRPC operations, and shared packages. Add one with +.
         </p>
       ) : (
         <ul className="min-h-0 flex-1 overflow-y-auto py-1">{visible.map(row)}</ul>
@@ -388,7 +388,7 @@ function CrossEdgesPanel({
   )
 }
 
-/** A link AgentRoom missed: pick a module in one repo that uses a module in another. */
+/** A link Cox missed: pick a module in one repo that uses a module in another. */
 function AddLinkForm({ repos, onDone }: { repos: WorkspaceGraphView["repos"]; onDone: () => void }) {
   const [fromRepo, setFromRepo] = useState(repos[0]?.id ?? "")
   const [toRepo, setToRepo] = useState(repos[1]?.id ?? "")

@@ -16,9 +16,9 @@ Workspace "acme"
 ## Using it
 
 ```bash
-agentroom workspace create acme
-agentroom project create acme/shop ~/code/shop-web ~/code/shop-api   # first repo is primary (or --primary <id>)
-agentroom start --project acme/shop
+cox workspace create acme
+cox project create acme/shop ~/code/shop-web ~/code/shop-api   # first repo is primary (or --primary <id>)
+cox start --project acme/shop
 ```
 
 A bare project name (`shop`) means the `default` workspace when creating, and the one workspace
@@ -26,36 +26,36 @@ that has it otherwise (ambiguous names must be written `<workspace>/<name>`).
 
 | Command | What it does |
 |---|---|
-| `agentroom workspace create <name>` | Create an empty workspace |
-| `agentroom workspace list` / `show <name>` | Workspaces and their projects |
-| `agentroom workspace delete <name> [--force]` | Delete a workspace; refused while it has projects unless `--force` (repos are never touched) |
-| `agentroom project create <ref> <path...> [-w <ws>] [--primary <repo>] [--no-map]` | Create a project, prepare the other repos, map every repo (facts only) |
-| `agentroom project add <ref> <path...>` | Add repos |
-| `agentroom project remove <ref> <repo>` | Remove a repo (id or folder); its files are untouched |
-| `agentroom project primary <ref> <repo>` | Choose the repo that hosts the team and board |
-| `agentroom project list [-w <ws>]` / `show` / `map` / `move <ref> <ws>` / `delete` | List, inspect, re-map, move between workspaces, delete (repos stay) |
-| `agentroom start --project <ref>` | Open the project instead of the current folder |
+| `cox workspace create <name>` | Create an empty workspace |
+| `cox workspace list` / `show <name>` | Workspaces and their projects |
+| `cox workspace delete <name> [--force]` | Delete a workspace; refused while it has projects unless `--force` (repos are never touched) |
+| `cox project create <ref> <path...> [-w <ws>] [--primary <repo>] [--no-map]` | Create a project, prepare the other repos, map every repo (facts only) |
+| `cox project add <ref> <path...>` | Add repos |
+| `cox project remove <ref> <repo>` | Remove a repo (id or folder); its files are untouched |
+| `cox project primary <ref> <repo>` | Choose the repo that hosts the team and board |
+| `cox project list [-w <ws>]` / `show` / `map` / `move <ref> <ws>` / `delete` | List, inspect, re-map, move between workspaces, delete (repos stay) |
+| `cox start --project <ref>` | Open the project instead of the current folder |
 
 Old spellings still work and print a note: `start --workspace <name>`, `workspace create <name> <paths...>`,
 `workspace add|remove|primary|map <name> …`.
 
-Files (`$AGENTROOM_HOME` overrides `~/.agentroom`):
+Files (`$COX_HOME` overrides `~/.cox`):
 
 ```
-~/.agentroom/workspaces/<ws>/workspace.json             { "name": "acme", "createdAt": "…" }
-~/.agentroom/workspaces/<ws>/projects/<project>.json    { "name": "shop", "workspace": "acme", "repos": [{ "id": "shop-web", "path": "/abs/shop-web" }, …], "primary": "shop-web" }
+~/.cox/workspaces/<ws>/workspace.json             { "name": "acme", "createdAt": "…" }
+~/.cox/workspaces/<ws>/projects/<project>.json    { "name": "shop", "workspace": "acme", "repos": [{ "id": "shop-web", "path": "/abs/shop-web" }, …], "primary": "shop-web" }
 ```
 
 The workspace and project names come from the folders, not the file contents. Repo ids are slugs
 of the folder name (`-2` on clashes). Up to 8 repos per project; nested folders are refused (the outer
 repo would index the inner one twice).
 
-**Migration.** On first use, each old `~/.agentroom/workspaces/<name>.json` moves to
+**Migration.** On first use, each old `~/.cox/workspaces/<name>.json` moves to
 `default/projects/<name>.json`. A file that can't be read, or whose name is already taken in `default`,
 is renamed `<name>.json.unmigrated` and left for a person.
 
 **A repo in two projects** is allowed (each goal works in its own worktree), but both projects then
-share that repo's `.agentroom/` context map. `project create/show` and Settings say so.
+share that repo's `.cox/` context map. `project create/show` and Settings say so.
 
 **Workspace-level settings** (members, shared keys, a budget cap across projects, a combined inbox)
 aren't there yet; see Roadmap. Today a workspace only groups projects.
@@ -63,10 +63,10 @@ aren't there yet; see Roadmap. Today a workspace only groups projects.
 ## Model
 
 - **Primary repo** hosts the team, board, settings, budgets, approvals, schedules, ledger and audit
-  log (its `.agentroom/`, unchanged from single-repo mode). Budgets and approvals are therefore per
+  log (its `.cox/`, unchanged from single-repo mode). Budgets and approvals are therefore per
   workspace.
-- **Other repos** keep their own `.agentroom/` for their context map and cards. `workspace create` and
-  `start --workspace` only create a gitignored `.agentroom/runs/` there (no bots or settings copied);
+- **Other repos** keep their own `.cox/` for their context map and cards. `workspace create` and
+  `start --workspace` only create a gitignored `.cox/runs/` there (no bots or settings copied);
   private repos (`.git/info/exclude`) are left alone.
 - **`ProjectRegistry`** (`src/core/workspaces/registry.ts`) is the one abstraction: the primary `Project`
   plus repo refs (`id`, `root`, `primary`), opening other repos' `Project`s on demand. Single-project
@@ -79,8 +79,8 @@ aren't there yet; see Roadmap. Today a workspace only groups projects.
 - The Planner gets the repo list and a rule: pass `repo` to `task_create` for every task (omit for
   the primary), one repo per task, providers before consumers (`dependsOn`). Unknown repo ids are
   rejected by the tool.
-- Each repo a goal touches gets its own folder and branch (`agentroom/g-n`, same name in every repo)
-  in `~/.agentroom/worktrees/<repo>-<hash>/<G-n>`, created when the first task in that repo starts.
+- Each repo a goal touches gets its own folder and branch (`cox/g-n`, same name in every repo)
+  in `~/.cox/worktrees/<repo>-<hash>/<G-n>`, created when the first task in that repo starts.
 - A task runs with `cwd` = its repo's goal folder. Extra folders (`additionalDirectories` in the
   Agent SDK): planning and plain chats get the other repos' working copies (read); build/test only
   get the goal's own folders in the other repos, never the human's working copies.
@@ -94,7 +94,7 @@ aren't there yet; see Roadmap. Today a workspace only groups projects.
 
 - One `ContextService` per repo (`WorkspaceService.context(id)`); the primary's settings and daily budget
   apply to all. Status pushes are tagged with `repo`.
-- Context REST routes take the repo from the `x-agentroom-repo` header (or `?repo=`); unset = primary.
+- Context REST routes take the repo from the `x-cox-repo` header (or `?repo=`); unset = primary.
   Peeks only read files indexed in that repo.
 - `GET /api/workspace/graph`: every repo's modules and edges plus **cross-repo edges** inferred
   deterministically (`src/core/workspaces/cross-repo.ts`), consumer → provider:
@@ -126,7 +126,7 @@ Everything that guards a goal looks at **every repo the goal touched**, not just
   A human (or autopilot) opening a PR in a repo is refused while **that repo** has open findings at
   the team's `blockOn` threshold (rescanned first); approve or dismiss them on the Security page.
   PR drafts count each repo's own findings.
-- **Autopilot.** `autopilot_report` takes `repo`; AgentRoom runs the fail→pass check in that repo
+- **Autopilot.** `autopilot_report` takes `repo`; Cox runs the fail→pass check in that repo
   (its goal folder for the fix, its starting commit for the base). A fix spanning several repos never
   auto-opens PRs: each waits for a person.
 - **Tests and apps.** QA and build prompts say tests run in the task's repo with its own command, and
@@ -136,7 +136,7 @@ Everything that guards a goal looks at **every repo the goal touched**, not just
 ## Project settings (Settings → Projects)
 
 - On a plain folder: **Create project** (workspace + name + repo folders, first = primary) writes
-  `~/.agentroom/workspaces/<ws>/projects/<name>.json` and shows `agentroom start --project <ws>/<name>`.
+  `~/.cox/workspaces/<ws>/projects/<name>.json` and shows `cox start --project <ws>/<name>`.
 - In a project: repos with branch and folder, **Make primary**, **Remove**, **Add a repo** (must be a
   git checkout, not nested, not a duplicate — checked on the server), and per-repo **Dev command** /
   **App URL**. Repo list and primary changes apply after a restart (a callout shows the command);
@@ -148,7 +148,7 @@ Everything that guards a goal looks at **every repo the goal touched**, not just
 
 - Every inferred edge has a stable `key` (`kind|fromRepo|from|toRepo|to`) and a `status`: `guessed`,
   `confirmed`, or `manual`. Hidden links are left out unless `?hidden=1`.
-- People's decisions live in the primary repo's **`.agentroom/context/workspace-links.json`**
+- People's decisions live in the primary repo's **`.cox/context/workspace-links.json`**
   (committed, so the team shares them): `confirmed`, `hidden`, and `manual` links (both modules must
   exist; a short note; the author's name, never the email).
 - Map: confirmed and manual links are solid, guessed ones dashed. The "Between repos" panel has
@@ -163,7 +163,7 @@ Everything that guards a goal looks at **every repo the goal touched**, not just
   the Sentry page; issues are tagged with their repo (badge on the card) and a **Repo** filter appears.
   Another org would need its own token, so those are skipped. Handing such an issue to the team adds a
   "Where the code is" section telling the Planner to put the fix tasks in that repo.
-- **MCP.** The other repos' committed team servers (`.agentroom/mcp.json`) are listed under
+- **MCP.** The other repos' committed team servers (`.cox/mcp.json`) are listed under
   *Found in Claude Code and other repos* with the repo and, for stdio servers, the exact command. Nothing
   starts on its own: **Add** copies it as a Personal server (secret references stay references; set
   the values here).
@@ -194,7 +194,7 @@ Everything that guards a goal looks at **every repo the goal touched**, not just
 | `GET /api/workspace` | Workspace view or `null` |
 | `GET /api/workspace/graph` · `GET /api/workspace/edges` | Merged map · cross-repo edges |
 | `POST /api/workspace/sync {cards?}` | Sync every repo's map (facts only by default) |
-| `/api/context/*` + `x-agentroom-repo` | Any context route for one repo |
+| `/api/context/*` + `x-cox-repo` | Any context route for one repo |
 | `GET /api/goals/:id/changes?repo=` · `GET /pr-draft?repo=` · `POST /pr {repo}` · `POST /merge-local {repo}` | Per-repo goal work |
 | `POST/PATCH /api/tasks` `{repo}` | Workspace repo ids only; the primary is stored as unset |
 | `GET /api/workspaces` · `POST /api/workspaces {name}` | Every workspace with its projects · create a workspace (owner) |

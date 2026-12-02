@@ -13,7 +13,7 @@ const FILE_DIFF_LIMIT = 80_000;
 const UNTRACKED_LIMIT = 512 * 1024;
 /** Folders whose node_modules are linked into a goal's folder (monorepo layouts). */
 const NESTED_PARENTS = ['apps', 'packages', 'libs', 'services'];
-const EXCLUDE_MARK = '# agentroom: dependency links inside goal folders';
+const EXCLUDE_MARK = '# cox: dependency links inside goal folders';
 
 export class GitError extends Error {}
 
@@ -50,7 +50,7 @@ export async function head(cwd: string): Promise<string | null> {
   return (await tryGit(cwd, ['rev-parse', 'HEAD']))?.trim() || null;
 }
 
-export const goalBranch = (goalId: string) => `agentroom/${goalId.toLowerCase()}`;
+export const goalBranch = (goalId: string) => `cox/${goalId.toLowerCase()}`;
 
 /**
  * Create the goal's own folder on its own branch, starting at `base`. Re-uses the branch if it exists.
@@ -236,7 +236,7 @@ export async function createPr(cwd: string, input: { title: string; body: string
 
 /**
  * Merge the goal's branch into the branch checked out in the project root (`--no-ff`).
- * Refuses when the human has uncommitted changes there (AgentRoom's own files don't count).
+ * Refuses when the human has uncommitted changes there (Cox's own files don't count).
  */
 export async function mergeInto(root: string, branch: string, message: string): Promise<string> {
   const dirty = ((await tryGit(root, ['status', '--porcelain'])) ?? '')

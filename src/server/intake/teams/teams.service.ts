@@ -56,9 +56,9 @@ interface Activity {
 }
 
 export interface TeamsDeps {
-  /** `.agentroom/integrations/teams.json` (committed). */
+  /** `.cox/integrations/teams.json` (committed). */
   configFile: string;
-  /** `.agentroom/runs/teams.json` (local). */
+  /** `.cox/runs/teams.json` (local). */
   stateFile: string;
   secrets: SecretsStore;
   intake: IntakeService;
@@ -149,7 +149,7 @@ export class TeamsService {
   async test(by: string): Promise<void> {
     const url = this.deps.secrets.read().teamsWebhook;
     if (!url) throw new Error('Paste the Workflow webhook URL first.');
-    await this.send(url, { title: 'AgentRoom is connected', text: 'Plans, progress and pull requests for goals started from Teams will show up here.', tone: 'good' });
+    await this.send(url, { title: 'Cox is connected', text: 'Plans, progress and pull requests for goals started from Teams will show up here.', tone: 'good' });
     this.audit(by, 'Teams test card sent');
   }
 
@@ -195,7 +195,7 @@ export class TeamsService {
       this.save();
       return {
         status: 200,
-        body: outgoingReply({ title: 'You’re not on the list yet', text: `Ask the AgentRoom owner to add you in Settings → Integrations → Teams. Your id: ${senderId || 'unknown'}`, tone: 'warning' }),
+        body: outgoingReply({ title: 'You’re not on the list yet', text: `Ask the Cox owner to add you in Settings → Integrations → Teams. Your id: ${senderId || 'unknown'}`, tone: 'warning' }),
       };
     }
 
@@ -353,7 +353,7 @@ export function goalCard(c: GoalChange, by?: string): CardSpec | null {
     case GoalStatus.Testing:
       return { title: `${g.id}: ${label(g.status).toLowerCase()}`, subtitle: g.title };
     case GoalStatus.Paused:
-      return { title: `${g.id} paused`, subtitle: g.title, text: g.reason ?? 'It needs someone in AgentRoom.', tone: 'warning', hints: ['pending'] };
+      return { title: `${g.id} paused`, subtitle: g.title, text: g.reason ?? 'It needs someone in Cox.', tone: 'warning', hints: ['pending'] };
     case GoalStatus.Done:
       return {
         title: `${g.id} done`,

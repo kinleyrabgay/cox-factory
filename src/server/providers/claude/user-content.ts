@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { AttachmentKind } from '../../../shared/enums.js';
 import { attachmentLines, type ResolvedAttachment } from '../../services/upload.store.js';
 
-/** The Messages API content blocks AgentRoom sends for a human message with attachments. */
+/** The Messages API content blocks Cox sends for a human message with attachments. */
 export type UserContentBlock =
   | { type: 'text'; text: string }
   | { type: 'image'; source: { type: 'base64'; media_type: string; data: string } }

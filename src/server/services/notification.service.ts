@@ -11,7 +11,7 @@ type Waiter = { resolve: (answer: string) => void; reject: (err: Error) => void 
 
 /**
  * The human's inbox: things bots and the workflow engine want them to see or answer.
- * Persisted to `.agentroom/runs/inbox.json`; broadcast live; questions can be awaited.
+ * Persisted to `.cox/runs/inbox.json`; broadcast live; questions can be awaited.
  */
 export class NotificationService {
   private items: Notification[];

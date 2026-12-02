@@ -65,7 +65,7 @@ describe('decide', () => {
     expect(decide(s, { lastRunAt: NOW.toISOString() }, NOW).action).toBe('wait');
   });
 
-  it('marks one-offs missed when AgentRoom was off for too long', () => {
+  it('marks one-offs missed when Cox was off for too long', () => {
     const s = schedule({ type: 'once', at: new Date(NOW.getTime() - MISSED_AFTER_MS - 60_000).toISOString() });
     expect(decide(s, {}, NOW).action).toBe('missed');
   });
@@ -141,12 +141,12 @@ describe('brief', () => {
     expect(b).toMatchObject({ goalsDone: 1, goalsFailed: 1, prsOpened: 1, waiting: 2, spentUsd: 1.23 });
     expect(b.items[0]).toMatchObject({ kind: 'plan', href: '#/work/G-2' });
     expect(briefHasNews(b)).toBe(true);
-    expect(digestText('demo', b, 'http://localhost:4317')).toBe('AgentRoom · demo: 1 goal done, 1 PR ready, 2 need you, 1 failed, $1.23 spent. Open: http://localhost:4317');
+    expect(digestText('demo', b, 'http://localhost:4317')).toBe('Cox · demo: 1 goal done, 1 PR ready, 2 need you, 1 failed, $1.23 spent. Open: http://localhost:4317');
   });
 });
 
 function harness(over: Partial<AutomationDeps> = {}, me = { name: 'Tester', email: 'tester@example.com' }) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-auto-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-auto-'));
   let now = NOW;
   const goals: Goal[] = [];
   const started: string[] = [];
@@ -275,19 +275,19 @@ describe('AutomationService', () => {
 });
 
 describe('background mode', () => {
-  it('builds a LaunchAgent that runs agentroom start in the repo', () => {
+  it('builds a LaunchAgent that runs cox start in the repo', () => {
     const label = agentLabel('/Users/me/code/My App');
-    expect(label).toMatch(/^dev\.agentroom\.my-app-[0-9a-f]{8}$/);
+    expect(label).toMatch(/^dev\.cox\.my-app-[0-9a-f]{8}$/);
     const plist = buildPlist({ label, root: '/Users/me/code/My App', port: 4317, provider: 'claude', logFile: '/tmp/d.log', cli: '/x/cli.js', node: '/usr/bin/node', pathEnv: '/usr/bin' });
     expect(plist).toContain('<string>start</string>');
     expect(plist).toContain('<string>--no-open</string>');
     expect(plist).toContain('<key>WorkingDirectory</key><string>/Users/me/code/My App</string>');
-    expect(plist).toContain('<key>AGENTROOM_DAEMON</key><string>1</string>');
+    expect(plist).toContain('<key>COX_DAEMON</key><string>1</string>');
     expect(plist).toContain('<key>KeepAlive</key><true/>');
   });
 
   it('reuses a live session and ignores a dead one', async () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-session-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-session-'));
     const file = path.join(dir, 'session.json');
     writeSession(file, { port: 4317, token: 't', url: 'http://localhost:4317/?t=t', pid: 123, startedAt: NOW.toISOString() });
     expect((fs.statSync(file).mode & 0o777).toString(8)).toBe('600');

@@ -20,7 +20,7 @@ export function PreviewHost() {
   useEffect(() => {
     setBridgeDispatcher((botId, id, cmd, actor) => {
       if (!postToPreview(botId, { type: ToPage.Cmd, id, cmd, actor })) {
-        send({ type: ClientMessageType.BridgeResult, id, ok: false, error: "The preview is not loaded in the AgentRoom UI." })
+        send({ type: ClientMessageType.BridgeResult, id, ok: false, error: "The preview is not loaded in the Cox UI." })
       }
     })
     const onFocus = () => send({ type: ClientMessageType.Focus })

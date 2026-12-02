@@ -1,9 +1,9 @@
 import type http from 'node:http';
 
-/** Path the bridge sends cross-origin requests to: `/__agentroom/forward?u=<absolute url>`. */
-export const FORWARD_PATH = '/__agentroom/forward';
+/** Path the bridge sends cross-origin requests to: `/__cox/forward?u=<absolute url>`. */
+export const FORWARD_PATH = '/__cox/forward';
 /** Set by the bridge. A custom header forces a CORS preflight, so other websites can't use the forwarder. */
-export const FORWARD_HEADER = 'x-agentroom-forward';
+export const FORWARD_HEADER = 'x-cox-forward';
 
 const DROP_REQUEST = new Set([
   'host', 'origin', 'referer', 'cookie', 'connection', 'keep-alive', 'transfer-encoding', 'content-length',

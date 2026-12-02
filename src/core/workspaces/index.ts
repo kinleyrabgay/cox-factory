@@ -1,7 +1,7 @@
 export {
   addRepos,
   addressOf,
-  agentroomHome,
+  coxHome,
   createProject,
   createWorkspace,
   deleteProject,

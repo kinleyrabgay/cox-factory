@@ -53,7 +53,7 @@ export function AutopilotSection({ issueId, shortId }: { issueId: string; shortI
       <div className="rounded-xl border bg-card">
         <div className="flex flex-wrap items-center gap-3 p-3">
           <p className="min-w-52 flex-1 text-sm text-muted-foreground">
-            Reproduce {shortId}, prove it with a failing test, fix it. AgentRoom checks the test fails before and passes after, then scores its confidence. The PR waits for you.
+            Reproduce {shortId}, prove it with a failing test, fix it. Cox checks the test fails before and passes after, then scores its confidence. The PR waits for you.
           </p>
           <Button size="sm" onClick={start} disabled={busy || !!active}>
             {busy ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <SirenIcon data-icon="inline-start" />}

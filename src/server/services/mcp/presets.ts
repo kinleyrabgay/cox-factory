@@ -28,7 +28,7 @@ export const MCP_PRESETS: McpPreset[] = [
         url: 'https://sentry.io/settings/account/api/auth-tokens/',
       },
     ],
-    auth: 'Runs locally with npx; the token stays in .agentroom/runs/secrets.json.',
+    auth: 'Runs locally with npx; the token stays in .cox/runs/secrets.json.',
     docs: 'https://github.com/getsentry/sentry-mcp',
   },
   {
@@ -57,7 +57,7 @@ export const MCP_PRESETS: McpPreset[] = [
         url: 'https://www.figma.com/developers/api#access-tokens',
       },
     ],
-    auth: 'Runs locally with npx; the token stays in .agentroom/runs/secrets.json and is only used to read files.',
+    auth: 'Runs locally with npx; the token stays in .cox/runs/secrets.json and is only used to read files.',
     docs: 'https://github.com/GLips/Figma-Context-MCP',
   },
 ];

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { PROJECT_DIR } from '../shared/constants.js';
+import { LEGACY_PROJECT_DIR, PROJECT_DIR } from '../shared/constants.js';
 import { SkillScope } from '../shared/enums.js';
 import type { Bot, ProjectInfo, Skill, SkillInput } from '../shared/types/index.js';
 import { copyTreeIfMissing, templatesDir } from './fs/templates.js';
@@ -15,22 +15,22 @@ import { FsTaskRepository, type TaskRepository } from './repositories/task.repos
 import { FsSettingsRepository, type SettingsRepository } from './repositories/settings.repository.js';
 import { MemoryRepository } from './repositories/memory.repository.js';
 import { GoalTemplateRepository } from './repositories/goal-template.repository.js';
-import { migrateBoard } from './migrations.js';
+import { migrateBoard, migrateProjectDir } from './migrations.js';
 import { makePrivate, removePrivate, sharingMode } from './sharing.js';
 
 /**
- * Facade over a project's `.agentroom/` folder. Repositories own each kind of file;
+ * Facade over a project's `.cox/` folder. Repositories own each kind of file;
  * this class adds the operations that span them (scaffolding, skill assignment rules).
  */
 export class Project {
   readonly paths: ProjectPaths;
   readonly bots: BotRepository;
-  /** The shared skill library (`.agentroom/skills/`). */
+  /** The shared skill library (`.cox/skills/`). */
   readonly library: SkillRepository;
   readonly tasks: TaskRepository;
   readonly goals: GoalRepository;
   readonly config: ConfigRepository;
-  /** Team-wide settings (`.agentroom/settings.json`). */
+  /** Team-wide settings (`.cox/settings.json`). */
   readonly settings: SettingsRepository;
   /** What each bot has learned (`bots/<dir>/memory.md`) and notes bots suggested. */
   readonly memory: MemoryRepository;
@@ -38,13 +38,19 @@ export class Project {
   readonly goalTemplates: GoalTemplateRepository;
 
   constructor(root: string) {
+    try {
+      const note = migrateProjectDir(root);
+      if (note) console.log(`  [cox] ${note}`);
+    } catch (err) {
+      console.error(`  [cox] Could not rename ${LEGACY_PROJECT_DIR}/ to ${PROJECT_DIR}/: ${(err as Error).message}`);
+    }
     this.paths = new ProjectPaths(root);
     if (fs.existsSync(this.paths.dir)) {
       try {
         const note = migrateBoard(this.paths);
-        if (note) console.log(`  [agentroom] ${note}`);
+        if (note) console.log(`  [cox] ${note}`);
       } catch (err) {
-        console.error(`  [agentroom] Could not move the task board: ${(err as Error).message}`);
+        console.error(`  [cox] Could not move the task board: ${(err as Error).message}`);
       }
     }
     this.bots = new FsBotRepository(this.paths);
@@ -65,12 +71,12 @@ export class Project {
   }
 
   /**
-   * Scaffold `.agentroom/` from templates. Never overwrites existing files. Returns created paths.
+   * Scaffold `.cox/` from templates. Never overwrites existing files. Returns created paths.
    * `private`: keep the whole folder out of git for you only (`.git/info/exclude`) instead of
    * sharing it with the team (only `runs/` ignored in `.gitignore`).
    */
   init(opts: { private?: boolean } = {}): string[] {
-    // Packs are installed on request (`agentroom pack add`), not copied into every project.
+    // Packs are installed on request (`cox pack add`), not copied into every project.
     const created = copyTreeIfMissing(templatesDir(), this.paths.dir, [], ['packs']);
     if (!fs.existsSync(this.paths.tasksFile)) {
       new BoardStore(this.paths.tasksFile).write({ version: 2, goals: [], tasks: [] });

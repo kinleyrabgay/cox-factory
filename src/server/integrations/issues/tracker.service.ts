@@ -45,7 +45,7 @@ const ConfigSchema = z.object({
 
 export interface TrackerDeps {
   tracker: TrackerId;
-  /** `.agentroom/integrations/` (committed). */
+  /** `.cox/integrations/` (committed). */
   dir: string;
   root: string;
   secrets: SecretsStore;
@@ -255,7 +255,7 @@ export class TrackerService {
       try {
         if (event === 'started' && cfg.sync.onStart) await this.moveTo(s.itemId, cfg.sync.onStart, by);
         if (event === 'pr') {
-          if (cfg.sync.commentPr && goal.pr) await this.comment(s.itemId, `AgentRoom opened a pull request for this: ${goal.pr.url}`, by);
+          if (cfg.sync.commentPr && goal.pr) await this.comment(s.itemId, `Cox opened a pull request for this: ${goal.pr.url}`, by);
           if (cfg.sync.onPr) await this.moveTo(s.itemId, cfg.sync.onPr, by);
         }
       } catch (err) {

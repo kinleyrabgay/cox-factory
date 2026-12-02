@@ -1,4 +1,4 @@
-# AgentRoom platform plan
+# Cox platform plan
 
 > Your AI engineering team, from issue to merged PR, proven working, while you sleep.
 
@@ -8,7 +8,7 @@ This plan builds on what shipped up to 0.0.3: bots and skills, the goal runner, 
 
 1. **Local first.** Everything works on one laptop with no account. Cloud features are opt-in and paid.
 2. **Nothing leaves without a logged action.** GitHub, Slack, Linear, email, public URLs: every write is either clicked by a human or allowed by a visible, audited rule.
-3. **Shared vs yours.** Team config in `.agentroom/` (committed); personal state, secrets and caches in `runs/`.
+3. **Shared vs yours.** Team config in `.cox/` (committed); personal state, secrets and caches in `runs/`.
 4. **Proof over promises.** A bot's "done" carries evidence: tests, screenshots, recordings, citations.
 5. **Every gate shows why.** Finding, rule, risk score, cost.
 6. **Provider-neutral core.** Claude first, but goals, tools, approvals and the ledger don't depend on one vendor.
@@ -35,10 +35,10 @@ Each milestone ends with: docs, CHANGELOG, a demo GIF in the README, `npm run ch
 
 ### A1. Slack / Teams bot
 
-**Why.** The team already talks in Slack. Asking there, and getting the plan and PR back in the thread, makes AgentRoom part of daily work.
+**Why.** The team already talks in Slack. Asking there, and getting the plan and PR back in the thread, makes Cox part of daily work.
 
 **UX.**
-- `@agentroom fix WEB-4X` / `@agentroom add CSV export to reports` / `/agentroom status`.
+- `@cox fix WEB-4X` / `@cox add CSV export to reports` / `/cox status`.
 - The bot replies in the thread: "Planning G-12…", then the plan summary with **Approve plan · Change · Cancel** buttons, progress lines per phase, and finally the PR link + proof GIF.
 - Approval requests (risky commands, publish gates) arrive as interactive messages; who clicked is recorded in the audit log.
 - Settings → Integrations → Slack: connect, pick channels, map Slack users to git identities, choose who may start goals and who may approve.
@@ -49,7 +49,7 @@ Each milestone ends with: docs, CHANGELOG, a demo GIF in the README, `npm run ch
 - New `src/server/integrations/slack/` (client, socket, message renderer using Block Kit) and an `IntakeService` that turns a message into a goal or chat using the same path as the composer (templates, natural-language schedule parsing included).
 - Outbound updates subscribe to the existing realtime events (goal phase, approval requested, PR opened) and are throttled per thread.
 
-**Data.** `.agentroom/integrations/slack.json` (committed: channels, permissions); tokens in `runs/secrets.json`; thread ↔ goal map in `runs/slack-threads.json`.
+**Data.** `.cox/integrations/slack.json` (committed: channels, permissions); tokens in `runs/secrets.json`; thread ↔ goal map in `runs/slack-threads.json`.
 
 **Safety.** Allow-list of Slack users who may start goals or approve. Message text is untrusted input: wrapped with the prompt-injection guard. Approve buttons only work for mapped users with approver role. Daily budget applies; Slack-started goals stop after the plan unless the channel opts in.
 
@@ -67,7 +67,7 @@ Each milestone ends with: docs, CHANGELOG, a demo GIF in the README, `npm run ch
 - Generalise the GitHub board into an `IssueSource` interface: `list(filter)`, `get(id)`, `transition(id, state)`, `comment(id, body)`, `link(id, prUrl)`. GitHub, Sentry, Linear and Jira implement it; triggers ("when a card moves to Ready") work for all of them.
 - Linear: GraphQL API with a personal API key (or the Linear MCP). Jira: REST v3 with an API token. Polling every 5 minutes like the GitHub trigger; webhooks later via the cloud relay.
 
-**Data.** `.agentroom/integrations/linear.json` / `jira.json` (committed: team/project, column mapping); keys in secrets; cache in `runs/`.
+**Data.** `.cox/integrations/linear.json` / `jira.json` (committed: team/project, column mapping); keys in secrets; cache in `runs/`.
 
 **Safety.** Writes (status, comments) only from explicit hand-offs or a rule the user enabled, all audited. Issue text is untrusted.
 
@@ -79,7 +79,7 @@ Each milestone ends with: docs, CHANGELOG, a demo GIF in the README, `npm run ch
 
 **Why.** Already on the roadmap. Teammates' PRs get a careful first review.
 
-**UX.** Paste a PR URL (or ⌘K "Review PR…"). The Reviewer bot checks out the PR in a worktree, runs tests, uses the context map for impact, and drafts comments. You see them inline in the existing Changes viewer: edit, drop or **Post review** (comment / request changes / approve). Optional trigger: "when a PR is opened with label `agentroom-review`".
+**UX.** Paste a PR URL (or ⌘K "Review PR…"). The Reviewer bot checks out the PR in a worktree, runs tests, uses the context map for impact, and drafts comments. You see them inline in the existing Changes viewer: edit, drop or **Post review** (comment / request changes / approve). Optional trigger: "when a PR is opened with label `cox-review`".
 
 **How.** `gh pr checkout` into a worktree; diff via `gh pr diff`; posting via `gh api repos/:o/:r/pulls/:n/reviews` with line comments. Reuses the diff viewer and the security scanner on the PR diff.
 
@@ -116,10 +116,10 @@ Each milestone ends with: docs, CHANGELOG, a demo GIF in the README, `npm run ch
 - The human can re-run proof or edit the scenario.
 
 **How.**
-- Headless browser via `playwright-core` as an optional dependency, using the system Chrome (`channel: 'chrome'`), so the package stays small. `agentroom doctor` reports whether proof is available.
+- Headless browser via `playwright-core` as an optional dependency, using the system Chrome (`channel: 'chrome'`), so the package stays small. `cox doctor` reports whether proof is available.
 - The dev server comes from the existing preview service (it already knows how to start and proxy the app). Scenario steps reuse the `browser_*` tool vocabulary so bots already know it; recording = screenshots per step stitched into a GIF (pure-JS encoder) plus Playwright video when available.
 - "Before" screenshots: run the same scenario on the base branch's worktree.
-- Images in the PR: pushed to an orphan branch `agentroom/proof` under `G-n/` and linked by URL (works for private repos for anyone with access). Optional: keep them local only.
+- Images in the PR: pushed to an orphan branch `cox/proof` under `G-n/` and linked by URL (works for private repos for anyone with access). Optional: keep them local only.
 
 **Data.** `runs/proof/<G-n>/` (frames, gif, report.json). Settings: `proof.enabled`, `proof.publish: "branch" | "local"`, max recording length.
 
@@ -200,7 +200,7 @@ Each milestone ends with: docs, CHANGELOG, a demo GIF in the README, `npm run ch
 
 **UX.** A room with several repos: one team, one board, one context map with repo frames, goals that produce linked PRs in each repo ("part 1 of 2").
 
-**How.** `~/.agentroom/rooms/<name>.json` lists repo paths; each repo keeps its own `.agentroom/`; the server mounts several projects; context graphs merge with cross-repo edges from API contracts (OpenAPI / tRPC / GraphQL schemas, shared package names). Worktrees per repo per goal.
+**How.** `~/.cox/rooms/<name>.json` lists repo paths; each repo keeps its own `.cox/`; the server mounts several projects; context graphs merge with cross-repo edges from API contracts (OpenAPI / tRPC / GraphQL schemas, shared package names). Worktrees per repo per goal.
 
 **Safety.** Approvals and budgets apply per room; PRs are opened together but each needs its own approval.
 
@@ -214,7 +214,7 @@ Each milestone ends with: docs, CHANGELOG, a demo GIF in the README, `npm run ch
 
 **Why.** Starting from a good team for your stack beats starting from defaults.
 
-**UX.** `agentroom init --pack nextjs-saas` and Settings → **Packs**: browse, preview (bots, skills, templates, settings, sample goals), install, update. Packs: Next.js SaaS, Flutter app, Python API, Go service, Data/ETL, Docs site.
+**UX.** `cox init --pack nextjs-saas` and Settings → **Packs**: browse, preview (bots, skills, templates, settings, sample goals), install, update. Packs: Next.js SaaS, Flutter app, Python API, Go service, Data/ETL, Docs site.
 
 **How.** A pack is a folder (or git repo/tarball) with `pack.json` (name, version, stack detection rules, contents) + `bots/`, `skills/`, `goal-templates/`, `settings.partial.json`. Install merges without overwriting your edits (three-way merge using the installed version as base, stored in `runs/packs.lock.json`). Auto-suggest a pack from detected stack on `init`.
 
@@ -226,13 +226,13 @@ Each milestone ends with: docs, CHANGELOG, a demo GIF in the README, `npm run ch
 
 **Why.** Skills are the reusable unit; sharing them is distribution. Also answers marketplaces like Agensi.
 
-**UX.** Skills library → **Browse**: search registries (AgentRoom index, skills.sh, a company's private index), see description/version/installs, **Install** to the project or to your user library. **Publish** a skill: validates `SKILL.md`, packs it, and opens the registry's publish flow (or a PR to the AgentRoom index repo).
+**UX.** Skills library → **Browse**: search registries (Cox index, skills.sh, a company's private index), see description/version/installs, **Install** to the project or to your user library. **Publish** a skill: validates `SKILL.md`, packs it, and opens the registry's publish flow (or a PR to the Cox index repo).
 
 **How.** Registry = JSON index over HTTPS (`index.json` + tarball URLs + sha256). Install verifies hash, shows the full skill text before install, records origin and version in frontmatter (`source:`), and supports updates. A private registry is just a URL in settings.
 
 **Safety.** Skills are instructions bots follow, so installation always shows the complete text and any scripts; scripts never run on install; injection scanner runs on the skill text; origin shown on the skill chip.
 
-**Done when.** Install from the AgentRoom index and skills.sh works with hash checks; publish produces a valid package.
+**Done when.** Install from the Cox index and skills.sh works with hash checks; publish produces a valid package.
 
 **Size.** M.
 
@@ -263,7 +263,7 @@ Each milestone ends with: docs, CHANGELOG, a demo GIF in the README, `npm run ch
 
 **How.**
 - The `Provider` interface already exists (`src/server/providers`). Add adapters: Codex SDK, Gemini CLI, any OpenAI-compatible endpoint (local models).
-- AgentRoom host tools are already MCP, so they work across providers. Approvals: Claude uses `canUseTool`; other providers run in their own sandbox/approval mode and AgentRoom wraps shell and write tools it can intercept; the UI shows which guarantees each provider gives.
+- Cox host tools are already MCP, so they work across providers. Approvals: Claude uses `canUseTool`; other providers run in their own sandbox/approval mode and Cox wraps shell and write tools it can intercept; the UI shows which guarantees each provider gives.
 - Ledger already records model and cost per run; routing rules use it.
 
 **Done when.** One goal can plan on Haiku, build on Opus and review on another vendor, with correct costs in the ledger.
@@ -284,10 +284,10 @@ Each milestone ends with: docs, CHANGELOG, a demo GIF in the README, `npm run ch
 
 **Why.** Schedules and triggers when the laptop is closed; shared rooms over the internet; the paid tier.
 
-**UX.** Settings → Runner: **This Mac** / **AgentRoom Cloud**. Schedules and triggers already have a `runner` field. Cloud status in the top bar; same UI, connected remotely.
+**UX.** Settings → Runner: **This Mac** / **Cox Cloud**. Schedules and triggers already have a `runner` field. Cloud status in the top bar; same UI, connected remotely.
 
 **How.**
-- Per-project sandbox container (Firecracker/gVisor-class isolation) that clones the repo, runs the same AgentRoom server headless, and talks to the UI via the relay.
+- Per-project sandbox container (Firecracker/gVisor-class isolation) that clones the repo, runs the same Cox server headless, and talks to the UI via the relay.
 - Model access with the customer's own API key (stored encrypted, per project), never a personal subscription login.
 - GitHub App for clone/push instead of personal tokens; per-project secret vault.
 - The relay: authenticated websocket broker; phone approvals and Slack also route through it, replacing the tunnel.
@@ -331,7 +331,7 @@ Each milestone ends with: docs, CHANGELOG, a demo GIF in the README, `npm run ch
 - **Free, open source (MIT):** everything that runs locally, including all pillars except the cloud parts.
 - **Pro (per seat):** cloud runner, relay for Slack/phone without a tunnel, shared rooms over the internet.
 - **Team / Enterprise:** private registry and packs, SSO, audit export, spend controls across projects, support.
-- **Marketplace:** free skills and packs listed (AgentRoom index, skills.sh, Agensi) as a funnel back to AgentRoom.
+- **Marketplace:** free skills and packs listed (Cox index, skills.sh, Agensi) as a funnel back to Cox.
 
 ## Open questions
 

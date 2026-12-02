@@ -125,7 +125,7 @@ export function CommandPalette() {
     <CommandDialog
       open={open}
       onOpenChange={setOpen}
-      title="Search AgentRoom"
+      title="Search Cox"
       description="Jump to a page, bot or goal, or run a command."
       className="sm:max-w-xl"
     >

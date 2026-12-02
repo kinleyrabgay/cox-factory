@@ -38,13 +38,13 @@ export const SECTIONS: { id: SettingsSection; label: string; icon: typeof Slider
   { id: SettingsSection.Quality, label: "Quality", icon: GaugeIcon, description: "Checks run while verifying. A failing check pauses the goal until you accept it." },
   { id: SettingsSection.Autopilot, label: "Autopilot", icon: SirenIcon, description: "Sentry incidents fixed reproduce-first. When, if ever, autopilot may open a PR on its own." },
   { id: SettingsSection.Packs, label: "Packs", icon: PackageIcon, description: "Ready-made teams for your stack, and the registries Browse skills searches." },
-  { id: SettingsSection.Alerts, label: "Alerts", icon: BellRingIcon, description: "How AgentRoom reaches you when you're away. Personal to this machine." },
+  { id: SettingsSection.Alerts, label: "Alerts", icon: BellRingIcon, description: "How Cox reaches you when you're away. Personal to this machine." },
   { id: SettingsSection.Remote, label: "Remote approvals", icon: SmartphoneIcon, description: "Approve from your phone through a temporary, approvals-only link." },
   { id: SettingsSection.Room, label: "Team room", icon: UsersIcon, description: "Teammates watch, approve and comment from their own browser. Everything runs on this machine." },
   { id: SettingsSection.Workspace, label: "Projects", icon: FolderGit2Icon, description: "Workspaces hold projects; a project is several repos worked on as one: their folders, which one hosts the team, and how QA runs each app." },
   { id: SettingsSection.Runner, label: "Runner", icon: ServerIcon, description: "Where schedules and triggers run. Background mode keeps them running with the tab closed." },
-  { id: SettingsSection.Integrations, label: "Integrations", icon: PlugIcon, description: "Services AgentRoom connects to." },
-  { id: SettingsSection.Data, label: "Data", icon: DatabaseIcon, description: "What AgentRoom keeps, where, and for how long." },
+  { id: SettingsSection.Integrations, label: "Integrations", icon: PlugIcon, description: "Services Cox connects to." },
+  { id: SettingsSection.Data, label: "Data", icon: DatabaseIcon, description: "What Cox keeps, where, and for how long." },
 ]
 
 /** Phases a model can be chosen for, in workflow order (chat uses each bot's own setting). */
@@ -56,20 +56,20 @@ export const PHASES: { id: Exclude<WorkPhase, typeof WorkPhase.Chat>; label: str
   { id: WorkPhase.Reporting, label: "Reporting", hint: "Team Lead writes the final report" },
 ]
 
-/** Files AgentRoom writes, and whether they're shared through git. */
+/** Files Cox writes, and whether they're shared through git. */
 export const DATA_FILES: { path: string; committed: boolean; what: string }[] = [
-  { path: ".agentroom/settings.json, config.json", committed: true, what: "Team settings: models per phase, budgets, security policy" },
-  { path: ".agentroom/bots/, skills/, goal-templates/", committed: true, what: "Your team, its skills, memory and goal templates" },
-  { path: ".agentroom/mcp.json, sentry.json, github/", committed: true, what: "Team integrations (tokens are references, never values)" },
-  { path: ".agentroom/schedules.json, triggers.json", committed: true, what: "Team automation; each item runs only on its owner's machine" },
-  { path: ".agentroom/context/", committed: true, what: "Repo map (INDEX.md) and module cards, with your notes and decisions; in a workspace, the links between repos people confirmed or added" },
-  { path: ".agentroom/runs/board.json", committed: false, what: "Your goals and tasks" },
-  { path: ".agentroom/runs/settings.local.json, config.local.json", committed: false, what: "Your personal overrides (port, permission mode, models…)" },
-  { path: ".agentroom/runs/schedules.json, triggers.json", committed: false, what: "Your personal automation" },
-  { path: ".agentroom/runs/audit.jsonl, ledger.jsonl", committed: false, what: "Audit log and one row per bot run" },
-  { path: ".agentroom/runs/experiments.json, outcomes.json, evals.json", committed: false, what: "Your experiments, goal outcomes and replay evals" },
-  { path: ".agentroom/runs/secrets.json", committed: false, what: "Tokens and webhooks; never sent back to the UI" },
-  { path: ".agentroom/runs/proof/", committed: false, what: "Proof recordings, screenshots and quality reports (pushed to agentroom/proof only when a PR opens)" },
+  { path: ".cox/settings.json, config.json", committed: true, what: "Team settings: models per phase, budgets, security policy" },
+  { path: ".cox/bots/, skills/, goal-templates/", committed: true, what: "Your team, its skills, memory and goal templates" },
+  { path: ".cox/mcp.json, sentry.json, github/", committed: true, what: "Team integrations (tokens are references, never values)" },
+  { path: ".cox/schedules.json, triggers.json", committed: true, what: "Team automation; each item runs only on its owner's machine" },
+  { path: ".cox/context/", committed: true, what: "Repo map (INDEX.md) and module cards, with your notes and decisions; in a workspace, the links between repos people confirmed or added" },
+  { path: ".cox/runs/board.json", committed: false, what: "Your goals and tasks" },
+  { path: ".cox/runs/settings.local.json, config.local.json", committed: false, what: "Your personal overrides (port, permission mode, models…)" },
+  { path: ".cox/runs/schedules.json, triggers.json", committed: false, what: "Your personal automation" },
+  { path: ".cox/runs/audit.jsonl, ledger.jsonl", committed: false, what: "Audit log and one row per bot run" },
+  { path: ".cox/runs/experiments.json, outcomes.json, evals.json", committed: false, what: "Your experiments, goal outcomes and replay evals" },
+  { path: ".cox/runs/secrets.json", committed: false, what: "Tokens and webhooks; never sent back to the UI" },
+  { path: ".cox/runs/proof/", committed: false, what: "Proof recordings, screenshots and quality reports (pushed to cox/proof only when a PR opens)" },
 ]
 
 export const RETENTION_LIMITS = { min: 1, max: 3650 } as const

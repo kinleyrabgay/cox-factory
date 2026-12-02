@@ -2,7 +2,7 @@ import type { McpScope, McpStatus } from '../enums.js';
 
 /**
  * How to reach a server, in Claude Code's `.mcp.json` shape. String values in `env`, `headers` and `args`
- * may reference `${secret:NAME}` (from `.agentroom/runs/secrets.json`) or `${env:NAME}`.
+ * may reference `${secret:NAME}` (from `.cox/runs/secrets.json`) or `${env:NAME}`.
  */
 export type McpTransportConfig =
   | { type: 'http' | 'sse'; url: string; headers?: Record<string, string> }
@@ -31,7 +31,7 @@ export interface McpTool {
   readOnly?: boolean;
 }
 
-/** A server AgentRoom manages, with its live state. */
+/** A server Cox manages, with its live state. */
 export interface McpServerState extends McpServerEntry {
   scope: McpScope;
   status: McpStatus;
@@ -53,9 +53,9 @@ export interface McpAvailable {
   type: string;
   url?: string;
   toolCount: number;
-  /** Already added to AgentRoom under this name. */
+  /** Already added to Cox under this name. */
   added?: string;
-  /** Workspaces: committed in this repo's `.agentroom/mcp.json` (source `workspace:<repo>`). */
+  /** Workspaces: committed in this repo's `.cox/mcp.json` (source `workspace:<repo>`). */
   repo?: string;
   /** What a stdio server runs (shown before you add one from another repo). */
   command?: string;

@@ -19,7 +19,7 @@ type Step = "credentials" | "scope"
 
 /**
  * Connect Linear or Jira in two steps: credentials (stored only on this machine), then the team or
- * project and the optional status sync (saved for the team in `.agentroom/integrations/<tracker>.json`).
+ * project and the optional status sync (saved for the team in `.cox/integrations/<tracker>.json`).
  */
 export function ConnectTracker({ tracker, startAt }: { tracker: TrackerId; startAt: Step }) {
   const meta = TRACKER_META[tracker]
@@ -148,7 +148,7 @@ function CredentialsStep({ tracker, onDone }: { tracker: TrackerId; onDone: (sco
           </a>
         </p>
       </div>
-      <p className="rounded-xl bg-sunken/70 px-3 py-2 text-xs text-muted-foreground">Stored only on this machine in <code className="font-mono">.agentroom/runs/secrets.json</code>. Teammates connect with their own.</p>
+      <p className="rounded-xl bg-sunken/70 px-3 py-2 text-xs text-muted-foreground">Stored only on this machine in <code className="font-mono">.cox/runs/secrets.json</code>. Teammates connect with their own.</p>
       <div className="flex justify-end">
         <Button type="submit" disabled={busy || (tracker === "linear" ? !apiKey.trim() : !token.trim() || !email.trim() || !jiraSite.trim())}>
           {busy && <Loader2Icon className="animate-spin" data-icon="inline-start" />} Continue
@@ -239,7 +239,7 @@ function ScopeStep({ tracker, initialScopes, onChangeCredentials }: { tracker: T
       <fieldset className="space-y-3 rounded-2xl border p-4">
         <legend className="px-1 text-sm font-medium">Status sync (optional)</legend>
         <p className="text-xs text-muted-foreground">
-          Off by default: AgentRoom never writes to {meta.label} unless you turn these on. Every write is in the Audit log.
+          Off by default: Cox never writes to {meta.label} unless you turn these on. Every write is in the Audit log.
         </p>
         {config ? (
           <>

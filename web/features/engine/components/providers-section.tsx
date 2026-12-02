@@ -149,7 +149,7 @@ function ProviderRow({ p, engine, update, onKeyChanged }: { p: ProviderStatus; e
             )}
             <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
               <Fact label="Approvals" value={g.perCommandApproval ? "Each risky command" : "Provider sandbox"} ok={g.perCommandApproval} />
-              <Fact label="AgentRoom tools" value={g.hostTools ? "Yes" : "No"} ok={g.hostTools} />
+              <Fact label="Cox tools" value={g.hostTools ? "Yes" : "No"} ok={g.hostTools} />
               <Fact label="Chat history" value={g.resume ? "Kept" : "Fresh each run"} ok={g.resume} />
               <Fact label="Spend" value={g.exactCost ? "Exact" : "Estimated"} ok={g.exactCost} />
             </dl>
@@ -345,7 +345,7 @@ function KeyField({ provider, hasKey, onChanged }: { provider: string; hasKey: b
     }
   }
   return (
-    <Field id={`${provider}-key`} label="API key" hint="Optional. Kept in .agentroom/runs/secrets.json on this machine only.">
+    <Field id={`${provider}-key`} label="API key" hint="Optional. Kept in .cox/runs/secrets.json on this machine only.">
       <div className="flex w-full items-center gap-2 sm:w-auto">
         {hasKey && !key ? (
           <>

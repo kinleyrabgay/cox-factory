@@ -16,7 +16,7 @@ export interface RepoRef {
 
 /**
  * The repos one server works with. Opened on a plain folder it holds just that repo; opened on a saved
- * project (`agentroom start --project <ws>/<name>`) it holds every repo of the project. The primary project hosts the team, board,
+ * project (`cox start --project <ws>/<name>`) it holds every repo of the project. The primary project hosts the team, board,
  * settings, budgets and approvals; the others contribute code, worktrees, PRs and context.
  *
  * Code that only knows "the project" keeps using `primary`; code that works per repo asks the
@@ -107,7 +107,7 @@ export class ProjectRegistry {
     return this.ref(id).root;
   }
 
-  /** The repo's own Project (its `.agentroom/`), opened on first use. */
+  /** The repo's own Project (its `.cox/`), opened on first use. */
   project(id?: string | null): Project {
     const r = this.ref(id);
     let p = this.projects.get(r.id);
@@ -136,7 +136,7 @@ export class ProjectRegistry {
           root: r.root,
           primary: r.primary,
           branch: fs.existsSync(r.root) ? gitBranch(r.root) : null,
-          initialized: fs.existsSync(path.join(r.root, '.agentroom')),
+          initialized: fs.existsSync(path.join(r.root, '.cox')),
         }),
       ),
     };

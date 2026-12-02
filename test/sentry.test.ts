@@ -98,7 +98,7 @@ describe('Sentry queries', () => {
 
 describe('SentryService', () => {
   const setup = () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-sentry-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-sentry-'));
     const secrets = new SecretsStore(path.join(dir, 'secrets.json'));
     const calls: { url: URL; auth: string | null }[] = [];
     const fetchImpl = (async (input: URL | string, init?: RequestInit) => {

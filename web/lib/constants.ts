@@ -61,25 +61,25 @@ export const GoalTab = {
 } as const
 export type GoalTab = ValueOf<typeof GoalTab>
 
-/** Base URL of the AgentRoom server. Empty in production (same origin); set by `npm run dev:web`. */
-export const API_BASE = process.env.NEXT_PUBLIC_AGENTROOM_API ?? ""
+/** Base URL of the Cox server. Empty in production (same origin); set by `npm run dev:web`. */
+export const API_BASE = process.env.NEXT_PUBLIC_COX_API ?? ""
 
-export const TOKEN_STORAGE_KEY = "agentroom-token"
+export const TOKEN_STORAGE_KEY = "cox-token"
 export const RECONNECT_DELAY_MS = 1500
 export const MAX_CONSOLE_LINES = 300
 
 /** HTML5 drag-and-drop payload types. */
 export const DragType = {
-  Skill: "application/x-agentroom-skill",
-  Task: "application/x-agentroom-task",
-  GithubItem: "application/x-agentroom-github-item",
+  Skill: "application/x-cox-skill",
+  Task: "application/x-cox-task",
+  GithubItem: "application/x-cox-github-item",
 } as const
 
 /** Common dev-server addresses offered on the browser start page. */
 export const DEV_SERVER_SUGGESTIONS = ["localhost:3000", "localhost:5173", "localhost:8080", "localhost:4200"] as const
 
-/** Prefix the agent SDK adds to AgentRoom's own tools (e.g. `mcp__agentroom__browser_click`). */
-export const HOST_TOOL_PREFIX = "mcp__agentroom__"
+/** Prefix the agent SDK adds to Cox's own tools (e.g. `mcp__cox__browser_click`). */
+export const HOST_TOOL_PREFIX = "mcp__cox__"
 
 /** Bot status: label, tone (badges, dots) and the dot class for places that draw their own. */
 export const STATUS_META: Record<BotStatus, { label: string; tone: Tone; dot: string }> = {

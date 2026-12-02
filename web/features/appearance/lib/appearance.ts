@@ -53,10 +53,10 @@ export interface Appearance {
 export const DEFAULT_APPEARANCE: Appearance = { accent: "teal", wallpaper: "none", scale: 1 }
 export const SCALE_RANGE = { min: 0.85, max: 1.25, step: 0.05 }
 
-const KEY = "agentroom.appearance"
+const KEY = "cox.appearance"
 /** The computed stylesheet, read by the boot script in the layout before first paint. */
-export const CSS_KEY = "agentroom.appearance.css"
-export const STYLE_ID = "agentroom-appearance"
+export const CSS_KEY = "cox.appearance.css"
+export const STYLE_ID = "cox-appearance"
 
 export function loadAppearance(): Appearance {
   try {

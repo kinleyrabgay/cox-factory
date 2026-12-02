@@ -36,7 +36,7 @@ import type { HostToolDef } from '../providers/provider.js';
 import { contextTools } from '../agents/tools/context.tools.js';
 
 /** In-process MCP server name for the Ask bot's tools. */
-export const ASK_MCP_SERVER = 'agentroom-ask';
+export const ASK_MCP_SERVER = 'cox-ask';
 /** Most an Ask may spend. */
 export const ASK_MAX_USD = 0.3;
 const ASK_MAX_TURNS = 16;

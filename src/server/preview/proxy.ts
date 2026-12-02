@@ -119,7 +119,7 @@ export function startProxy(target: URL): Promise<PreviewProxy> {
 }
 
 /**
- * Hostname the page is served under: `localhost`, the same site as the AgentRoom UI (so the frame
+ * Hostname the page is served under: `localhost`, the same site as the Cox UI (so the frame
  * keeps its cookies and storage), and what apps expect when they check `location.hostname`.
  * `*.localhost` targets keep their name.
  */

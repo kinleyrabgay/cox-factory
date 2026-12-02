@@ -57,8 +57,8 @@ export function GeneralSection() {
         <span className="font-medium">{info ? projectDefault : "…"}</span>
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        Used when neither the phase nor the bot sets a model. Change it with <code className="font-mono">agentroom start --model</code> or in{" "}
-        <code className="font-mono">.agentroom/config.json</code>; per-bot models live in each bot&apos;s Config tab.
+        Used when neither the phase nor the bot sets a model. Change it with <code className="font-mono">cox start --model</code> or in{" "}
+        <code className="font-mono">.cox/config.json</code>; per-bot models live in each bot&apos;s Config tab.
       </p>
     </SettingsCard>
   )

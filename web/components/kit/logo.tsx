@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 
-/** The AgentRoom glyph: a friendly bot head with a bent antenna. Drawn in currentColor (24 × 24). */
+/** The Cox glyph: a friendly bot head with a bent antenna. Drawn in currentColor (24 × 24). */
 export function LogoGlyph({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden fill="none" stroke="currentColor" strokeLinecap="round">

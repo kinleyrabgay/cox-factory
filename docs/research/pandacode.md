@@ -1,8 +1,8 @@
 # PandaCode teardown
 
-Research notes on [aicodeking/pandacode](https://github.com/aicodeking/pandacode) (v0.3.28, Oct 2026): how it works, its UI ideas, and what is worth bringing into AgentRoom.
+Research notes on [aicodeking/pandacode](https://github.com/aicodeking/pandacode) (v0.3.28, Oct 2026): how it works, its UI ideas, and what is worth bringing into Cox.
 
-> **License.** PandaCode uses the MIT License plus one condition: any work *based on* PandaCode that is released publicly must say "This is a fork of PandaCode" and link to the repository. To avoid that condition, **port ideas, not code**. Everything below describes mechanisms in prose, and AgentRoom should reimplement them in its own stack (Node, Hono, Next.js, Claude Agent SDK). If a file is ever copied verbatim, the attribution requirement applies.
+> **License.** PandaCode uses the MIT License plus one condition: any work *based on* PandaCode that is released publicly must say "This is a fork of PandaCode" and link to the repository. To avoid that condition, **port ideas, not code**. Everything below describes mechanisms in prose, and Cox should reimplement them in its own stack (Node, Hono, Next.js, Claude Agent SDK). If a file is ever copied verbatim, the attribution requirement applies.
 
 ## 1. What PandaCode is
 
@@ -15,7 +15,7 @@ Research notes on [aicodeking/pandacode](https://github.com/aicodeking/pandacode
   - Muse, through MSP.
 - It is local-first: no accounts and no telemetry. Secrets are kept in the OS keychain.
 
-**How it compares with AgentRoom.** PandaCode is *one person driving many harnesses in parallel*. AgentRoom is *a team of bots running a governed goal lifecycle*. The two overlap a lot: task board, worktrees, approvals, GitHub, in-app browser, bots, usage. PandaCode is ahead on **conversation ergonomics** and **runtime robustness**. AgentRoom is ahead on governance: the goal lifecycle, security gates, the context map and budgets.
+**How it compares with Cox.** PandaCode is *one person driving many harnesses in parallel*. Cox is *a team of bots running a governed goal lifecycle*. The two overlap a lot: task board, worktrees, approvals, GitHub, in-app browser, bots, usage. PandaCode is ahead on **conversation ergonomics** and **runtime robustness**. Cox is ahead on governance: the goal lifecycle, security gates, the context map and budgets.
 
 ## 2. Runtime: how it works
 
@@ -157,9 +157,9 @@ Research notes on [aicodeking/pandacode](https://github.com/aicodeking/pandacode
   - A daily cost chart stacked by provider.
   - Limit meters that always read "% used".
 
-## 4. Gap analysis against AgentRoom
+## 4. Gap analysis against Cox
 
-| PandaCode feature | AgentRoom today | Verdict |
+| PandaCode feature | Cox today | Verdict |
 |---|---|---|
 | Durable queue, steering and hold reasons | Composer can send, but `Provider.run()` is one-shot, with no steer input or hold states | **P0** |
 | Approval bar with Approve all | `approval-card.tsx` and `pending-actions.tsx` exist | **P1**: compact bar plus "Approve all" |

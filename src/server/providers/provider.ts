@@ -5,7 +5,7 @@ import type { ResolvedAttachment } from '../services/upload.store.js';
 import type { Settings } from '../../shared/types/index.js';
 import type { HostToolBridge } from './host-bridge.js';
 
-/** A tool AgentRoom provides to bots (tasks, delegation, in-app browser), independent of provider. */
+/** A tool Cox provides to bots (tasks, delegation, in-app browser), independent of provider. */
 export interface HostToolDef {
   name: string;
   description: string;
@@ -19,7 +19,7 @@ export type AskPermission = (tool: string, input: Record<string, unknown>, signa
 
 /** Where a bot's skills live on disk. */
 export interface SkillLocations {
-  /** `.agentroom/` — the library plugin root. */
+  /** `.cox/` — the library plugin root. */
   libraryPluginDir: string;
   /** The bot's own folder — its plugin root when it has local skills. */
   botPluginDir: string;
@@ -78,7 +78,7 @@ export interface RunResult {
   sessionId?: string;
 }
 
-/** An agent runtime AgentRoom can drive. */
+/** An agent runtime Cox can drive. */
 export interface Provider {
   readonly id: string;
   run(req: RunRequest): Promise<RunResult>;

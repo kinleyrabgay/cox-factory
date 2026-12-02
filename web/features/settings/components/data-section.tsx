@@ -35,7 +35,7 @@ export function DataSection() {
           <Label htmlFor="audit-retention" className="text-sm font-medium">
             Keep audit log for
           </Label>
-          <p className="text-xs text-muted-foreground">Older entries are pruned when AgentRoom starts.</p>
+          <p className="text-xs text-muted-foreground">Older entries are pruned when Cox starts.</p>
         </div>
         <div className="flex items-center gap-2">
           <Input
@@ -62,7 +62,7 @@ export function DataSection() {
 
       <Separator className="my-4" />
       <SharingMode />
-      <h3 className="mt-4 mb-2 text-sm font-medium">Where AgentRoom keeps things</h3>
+      <h3 className="mt-4 mb-2 text-sm font-medium">Where Cox keeps things</h3>
       <ul className="divide-y rounded-xl border text-sm">
         {DATA_FILES.map((f) => (
           <li key={f.path} className="flex items-start gap-3 px-3 py-2.5">
@@ -82,8 +82,8 @@ export function DataSection() {
         ))}
       </ul>
       <p className="mt-2 text-xs text-muted-foreground">
-        Everything under <code className="font-mono">.agentroom/runs/</code> is gitignored. In private mode nothing under{" "}
-        <code className="font-mono">.agentroom/</code> is committed.
+        Everything under <code className="font-mono">.cox/runs/</code> is gitignored. In private mode nothing under{" "}
+        <code className="font-mono">.cox/</code> is committed.
       </p>
     </SettingsCard>
   )
@@ -99,11 +99,11 @@ function SharingMode() {
         <p className="text-sm font-medium">{priv ? "Private to this machine" : "Shared with your team"}</p>
         <p className="text-xs text-muted-foreground">
           {priv
-            ? "`.agentroom/` is excluded in .git/info/exclude, so nothing is committed and teammates see nothing."
-            : "Commit `.agentroom/` so teammates get the same bots, skills and settings. Your goals, overrides and secrets stay in runs/."}
+            ? "`.cox/` is excluded in .git/info/exclude, so nothing is committed and teammates see nothing."
+            : "Commit `.cox/` so teammates get the same bots, skills and settings. Your goals, overrides and secrets stay in runs/."}
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Switch with <code className="font-mono">{priv ? "agentroom share" : "agentroom init --private"}</code>
+          Switch with <code className="font-mono">{priv ? "cox share" : "cox init --private"}</code>
         </p>
       </div>
       <ToneBadge tone={priv ? "neutral" : "brand"} size="sm">{priv ? "Private" : "Shared"}</ToneBadge>

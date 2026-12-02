@@ -11,7 +11,7 @@ type Listener = (change: GoalChange) => void;
 
 /**
  * Turns "the board changed" into goal-level events (new goal, status moved, PR opened) for
- * integrations that report back outside AgentRoom (Teams updates, Linear/Jira status sync).
+ * integrations that report back outside Cox (Teams updates, Linear/Jira status sync).
  * Cheap to call often: it only diffs status and PR url per goal.
  */
 export class GoalWatch {

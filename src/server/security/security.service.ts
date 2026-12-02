@@ -59,7 +59,7 @@ export interface GoalAssessment extends ScanResult {
   repos: RepoScan[];
 }
 
-/** AgentRoom's own files (board, bots, runs) aren't part of the change being reviewed. */
+/** Cox's own files (board, bots, runs) aren't part of the change being reviewed. */
 const ownFiles = (files: FileDiff[]) => files.filter((f) => !f.path.startsWith(`${PROJECT_DIR}/`));
 
 /** A commit/push/PR that must wait for the human because of open findings. */

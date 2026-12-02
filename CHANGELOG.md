@@ -9,6 +9,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **AgentRoom is now Cox** (short for coxswain, who steers the crew). The command is `cox`, the npm package is `@kinleyrabgay/coxswain` and the repo is `kinleyrabgay/coxswain`. Upgrading is automatic:
+  - A project's `.agentroom/` folder is renamed to `.cox/` on first open, and `.gitignore` / `.git/info/exclude` entries that named it are updated. If the folder is shared with your team, commit the move. If both folders exist, `.cox/` is used and you're told.
+  - `~/.agentroom` (workspaces and goal worktrees) moves to `~/.cox`, and each goal worktree is re-linked with `git worktree repair`.
+  - Context blocks written as `<!-- agentroom:… -->` in CLAUDE.md, AGENTS.md and docs are replaced in place, not duplicated.
+  - Background mode removes the old `dev.agentroom.*` LaunchAgent when you turn it on or off again.
+  - New goal branches are `cox/<goal-id>`; existing `agentroom/*` branches are untouched. Environment variables are now `COX_*` (`COX_HOME`, `COX_CHROME`, `COX_DAEMON`, `NEXT_PUBLIC_COX_API`). Skills are addressed as `cox:<skill>`. UI preferences stored in the browser (theme, sidebar) start fresh.
 - Workspaces now hold projects. What was a multi-repo "workspace" is a **project** (`agentroom project create|add|remove|primary|list|show|map|move|delete`, `agentroom start --project <ws>/<name>`); `agentroom workspace create|list|show|delete` manage the workspaces that group them. Old configs move into the `default` workspace on first use, and `--workspace` / the old subcommands keep working with a note.
 - Settings → Workspace is now Settings → Projects: create a project in a workspace, see every workspace's projects, add workspaces. A repo can be in two projects (they're told they share its map).
 

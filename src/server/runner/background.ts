@@ -6,8 +6,8 @@ import { execFile } from 'node:child_process';
 import type { RunnerStatus } from '../../shared/types/index.js';
 
 /**
- * Background mode: a macOS LaunchAgent that keeps `agentroom start --no-open` running for one repo,
- * so schedules fire while the AgentRoom tab (or terminal) is closed. Other platforms: not yet.
+ * Background mode: a macOS LaunchAgent that keeps `cox start --no-open` running for one repo,
+ * so schedules fire while the Cox tab (or terminal) is closed. Other platforms: not yet.
  */
 export const BACKGROUND_SUPPORTED = process.platform === 'darwin';
 export const UNSUPPORTED_MESSAGE = 'Background mode is macOS-only for now.';
@@ -22,11 +22,11 @@ export interface BackgroundOptions {
   node?: string;
 }
 
-/** One agent per repo: dev.agentroom.<repo>-<hash>. */
+/** One agent per repo: dev.cox.<repo>-<hash>. */
 export function agentLabel(root: string): string {
   const id = createHash('sha1').update(path.resolve(root)).digest('hex').slice(0, 8);
   const name = path.basename(root).toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 40) || 'project';
-  return `dev.agentroom.${name}-${id}`;
+  return `dev.cox.${name}-${id}`;
 }
 
 export const plistPath = (label: string) => path.join(os.homedir(), 'Library', 'LaunchAgents', `${label}.plist`);
@@ -48,7 +48,7 @@ ${args.map((a) => `    <string>${esc(a)}</string>`).join('\n')}
   <key>WorkingDirectory</key><string>${esc(o.root)}</string>
   <key>EnvironmentVariables</key>
   <dict>
-    <key>AGENTROOM_DAEMON</key><string>1</string>
+    <key>COX_DAEMON</key><string>1</string>
     <key>PATH</key><string>${esc(o.pathEnv)}</string>
   </dict>
   <key>RunAtLoad</key><true/>
@@ -73,7 +73,7 @@ const domain = () => `gui/${process.getuid?.() ?? 501}`;
 
 export async function backgroundStatus(o: Pick<BackgroundOptions, 'root' | 'port' | 'logFile'>): Promise<RunnerStatus> {
   const label = agentLabel(o.root);
-  const base = { platform: process.platform, supported: BACKGROUND_SUPPORTED, label, logFile: o.logFile, port: o.port, isDaemon: process.env.AGENTROOM_DAEMON === '1' };
+  const base = { platform: process.platform, supported: BACKGROUND_SUPPORTED, label, logFile: o.logFile, port: o.port, isDaemon: process.env.COX_DAEMON === '1' };
   if (!BACKGROUND_SUPPORTED) return { ...base, installed: false, running: false };
   const installed = fs.existsSync(plistPath(label));
   const running = installed ? (await launchctl(['print', `${domain()}/${label}`])).out.includes('state = running') : false;
@@ -85,14 +85,16 @@ export async function installBackground(o: BackgroundOptions): Promise<RunnerSta
   const label = agentLabel(o.root);
   const file = plistPath(label);
   const cli = o.cli ?? fs.realpathSync(process.argv[1] ?? '');
-  if (!cli || !fs.existsSync(cli)) throw new Error("Couldn't find the agentroom CLI to run in the background.");
+  if (!cli || !fs.existsSync(cli)) throw new Error("Couldn't find the cox CLI to run in the background.");
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.mkdirSync(path.dirname(o.logFile), { recursive: true });
   fs.writeFileSync(
     file,
     buildPlist({ ...o, cli, node: o.node ?? process.execPath, label, pathEnv: process.env.PATH ?? '/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin' }),
   );
-  // Replace a previous registration, then load.
+  // Replace a previous registration (and AgentRoom's, from before the rename), then load.
+  const legacy = legacyAgentLabel(label);
+  if (fs.existsSync(plistPath(legacy))) await removeAgent(legacy);
   await launchctl(['bootout', `${domain()}/${label}`]);
   const r = await launchctl(['bootstrap', domain(), file]);
   if (r.code !== 0) {
@@ -105,11 +107,20 @@ export async function installBackground(o: BackgroundOptions): Promise<RunnerSta
 export async function uninstallBackground(o: Pick<BackgroundOptions, 'root' | 'port' | 'logFile'>): Promise<RunnerStatus> {
   if (!BACKGROUND_SUPPORTED) throw new Error(UNSUPPORTED_MESSAGE);
   const label = agentLabel(o.root);
+  await removeAgent(label);
+  const legacy = legacyAgentLabel(label);
+  if (fs.existsSync(plistPath(legacy))) await removeAgent(legacy);
+  return backgroundStatus(o);
+}
+
+/** The label AgentRoom (before the rename) used for the same repo: dev.agentroom.<repo>-<hash>. */
+export const legacyAgentLabel = (label: string) => label.replace(/^dev\.cox\./, 'dev.agentroom.');
+
+async function removeAgent(label: string) {
   const file = plistPath(label);
   const r = await launchctl(['bootout', `${domain()}/${label}`]);
   if (r.code !== 0 && fs.existsSync(file)) await launchctl(['unload', '-w', file]);
   if (fs.existsSync(file)) fs.rmSync(file);
-  return backgroundStatus(o);
 }
 
 // ---------- session reuse ----------
@@ -145,7 +156,7 @@ export function clearSession(file: string, pid = process.pid) {
 
 /**
  * The server already running for this repo (e.g. background mode), if it answers with its token.
- * `agentroom start` then opens it instead of failing on a busy port.
+ * `cox start` then opens it instead of failing on a busy port.
  */
 export async function liveSession(file: string, check: (s: SessionInfo) => Promise<boolean> = pingSession): Promise<SessionInfo | null> {
   const s = readSession(file);
@@ -154,6 +165,6 @@ export async function liveSession(file: string, check: (s: SessionInfo) => Promi
 }
 
 async function pingSession(s: SessionInfo): Promise<boolean> {
-  const res = await fetch(`http://127.0.0.1:${s.port}/api/info`, { headers: { 'x-agentroom-token': s.token }, signal: AbortSignal.timeout(2000) });
+  const res = await fetch(`http://127.0.0.1:${s.port}/api/info`, { headers: { 'x-cox-token': s.token }, signal: AbortSignal.timeout(2000) });
   return res.ok;
 }

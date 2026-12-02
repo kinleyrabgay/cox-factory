@@ -74,7 +74,7 @@ export function registerContext(program: Command) {
       if (!opts.cards) {
         const r = buildContextGraph(project);
         console.log(`✔ ${r.files} files · ${r.modules} modules · INDEX.md ≈ ${r.tokens} tokens`);
-        console.log('  Next: agentroom context build   (writes module cards, about two cents each)');
+        console.log('  Next: cox context build   (writes module cards, about two cents each)');
         return;
       }
       await runSync(project, { full: true, cards: true, only: opts.only });
@@ -96,7 +96,7 @@ export function registerContext(program: Command) {
     .action(() => {
       const project = currentProject();
       const st = service(project).status();
-      if (!st.built) return console.log('No repo context yet. Run: agentroom context build');
+      if (!st.built) return console.log('No repo context yet. Run: cox context build');
       console.log(`${st.enabled ? '✔' : '•'} context ${st.enabled ? 'on' : 'off (settings.context.enabled)'}`);
       console.log(`  ${st.files} files · ${st.modules} modules · indexed at ${st.indexedSha?.slice(0, 7) ?? '(no git)'} · ${st.indexedAt}`);
       console.log(`  cards: ${st.cards.fresh} fresh · ${st.cards.stale} stale · ${st.cards.missing} missing${st.cards.missing ? ` (≈ $${st.estimateUsd.toFixed(2)} to write)` : ''}`);
@@ -105,12 +105,12 @@ export function registerContext(program: Command) {
 
   cmd
     .command('export')
-    .description('copy the repo map into CLAUDE.md / AGENTS.md (between agentroom markers) for other agents')
+    .description('copy the repo map into CLAUDE.md / AGENTS.md (between cox markers) for other agents')
     .option('--file <paths...>', 'files to write (default: CLAUDE.md, plus AGENTS.md when it exists)')
     .action((opts: { file?: string[] }) => {
       const project = currentProject();
       const index = contextPaths(project.root).index;
-      if (!fs.existsSync(index)) return console.log(`No ${PROJECT_DIR}/context/INDEX.md yet. Run: agentroom context build --no-cards`);
+      if (!fs.existsSync(index)) return console.log(`No ${PROJECT_DIR}/context/INDEX.md yet. Run: cox context build --no-cards`);
       const text = fs.readFileSync(index, 'utf8');
       const targets = opts.file?.length ? opts.file : ['CLAUDE.md', ...(fs.existsSync(path.join(project.root, 'AGENTS.md')) ? ['AGENTS.md'] : [])];
       for (const t of targets) {

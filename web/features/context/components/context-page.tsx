@@ -115,7 +115,7 @@ function NotBuilt({ status }: { status: ContextStatus }) {
     <EmptyState
       icon={WaypointsIcon}
       title="Map this repo for your bots"
-      description="AgentRoom reads the code (files, symbols, imports, tests) and groups it into modules. Bots get a short map in their instructions and look up the rest, instead of spending tokens exploring."
+      description="Cox reads the code (files, symbols, imports, tests) and groups it into modules. Bots get a short map in their instructions and look up the rest, instead of spending tokens exploring."
       action={
         status.syncing ? (
           <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">

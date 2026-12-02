@@ -7,7 +7,7 @@ export { plainText };
 
 /** Short spoken line, e.g. "Planner: plan ready for review". */
 export function spokenLine(n: Pick<Notification, 'kind' | 'title'>, botName: string | undefined): string {
-  const who = botName ?? 'AgentRoom';
+  const who = botName ?? 'Cox';
   switch (n.kind) {
     case NotificationKind.PlanReady:
       return `${who}: plan ready for review`;

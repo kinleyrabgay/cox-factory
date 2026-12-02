@@ -157,7 +157,7 @@ export class PermissionGate {
     try {
       return await this.security.check(botId, String(input.command ?? ''), this.hub.contextOf(botId)?.goalId);
     } catch (err) {
-      console.warn('[agentroom] security gate failed:', (err as Error).message);
+      console.warn('[cox] security gate failed:', (err as Error).message);
       return null;
     }
   }

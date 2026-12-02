@@ -51,7 +51,7 @@ export function AuditPage() {
             description={
               filtered
                 ? "Try a different search or clear the filters."
-                : "Commands, file writes, pushes and approvals show up here as your bots work. Stored locally in .agentroom/runs/audit.jsonl."
+                : "Commands, file writes, pushes and approvals show up here as your bots work. Stored locally in .cox/runs/audit.jsonl."
             }
           />
         ) : (

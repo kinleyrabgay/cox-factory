@@ -11,7 +11,7 @@ export interface ConfidenceInput {
 }
 
 /**
- * How sure we are the fix is right, 0–100, from evidence AgentRoom measured itself:
+ * How sure we are the fix is right, 0–100, from evidence Cox measured itself:
  * reproduced, the test fails before and passes after, a small blast radius, low risk, checks passing.
  * Unknowns score 0 (conservative). A test that doesn't pass, or a bug that wasn't reproduced, caps the score.
  */

@@ -272,7 +272,7 @@ function TriggerForm({ trigger, onDone }: { trigger: Trigger | null; onDone: () 
         )}
         {effectiveThen === "autopilot" && (
           <Callout tone={autoPr === "auto" ? "warning" : "info"} title="Reproduce → failing test → fix → verify">
-            The team must reproduce the error and write a test that fails because of it. AgentRoom then checks on its own that the test fails on the
+            The team must reproduce the error and write a test that fails because of it. Cox then checks on its own that the test fails on the
             starting commit and passes on the fix, and scores its confidence. If it can&apos;t reproduce the bug, the goal stops and asks you.
             {autoPr === "auto" && " The PR opens on its own only when Settings → Autopilot allows it and confidence is above the threshold."}
           </Callout>

@@ -27,7 +27,7 @@ export function requireToken(token: string): MiddlewareHandler {
   };
 }
 
-/** Allow the Next dev server (another origin) to call the API — only when AGENTROOM_DEV_ORIGIN is set. */
+/** Allow the Next dev server (another origin) to call the API — only when COX_DEV_ORIGIN is set. */
 export function devCors(origin: string | undefined): MiddlewareHandler | null {
   if (!origin) return null;
   return cors({ origin, allowHeaders: ['content-type', TOKEN_HEADER], allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] });

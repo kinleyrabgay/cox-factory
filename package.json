@@ -1,5 +1,5 @@
 {
-  "name": "@kinleyrabgay/agentroom",
+  "name": "@kinleyrabgay/coxswain",
   "version": "0.0.4",
   "description": "Local control room for AI coding agents: a team of Claude bots in your repo, live tool calls, approvals, GitHub and Sentry hand-offs, schedules and one-click PRs.",
   "type": "module",
@@ -19,17 +19,17 @@
     "scheduler",
     "pull-requests"
   ],
-  "homepage": "https://github.com/kinleyrabgay/agentroom#readme",
+  "homepage": "https://github.com/kinleyrabgay/coxswain#readme",
   "bugs": {
-    "url": "https://github.com/kinleyrabgay/agentroom/issues"
+    "url": "https://github.com/kinleyrabgay/coxswain/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kinleyrabgay/agentroom.git"
+    "url": "git+https://github.com/kinleyrabgay/coxswain.git"
   },
   "author": "Kinley Rabgay",
   "bin": {
-    "agentroom": "dist/cli.js"
+    "cox": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -42,7 +42,7 @@
     "build": "npm run build:web && npm run build:cli",
     "build:cli": "tsup",
     "build:web": "npm --prefix web run build && rm -rf dist/ui && mkdir -p dist && cp -R web/out dist/ui",
-    "dev:web": "NEXT_PUBLIC_AGENTROOM_API=http://127.0.0.1:4317 npm --prefix web run dev",
+    "dev:web": "NEXT_PUBLIC_COX_API=http://127.0.0.1:4317 npm --prefix web run dev",
     "typecheck": "tsc --noEmit && npm --prefix web run typecheck",
     "test": "vitest run",
     "lint": "npm --prefix web run lint",

@@ -53,7 +53,7 @@ const WITH_COMMAND_BAR = new Set<View>([View.Team, View.Work])
 
 type Focus = "detail" | "bot"
 
-const WIDTH_KEY = "agentroom.inspector.width"
+const WIDTH_KEY = "cox.inspector.width"
 const MIN_WIDTH = 380
 /** Never wider than this share of the window. */
 const MAX_SHARE = 0.7

@@ -22,7 +22,7 @@ export interface Prices {
 }
 
 /**
- * AgentRoom events for providers that aren't Claude: messages, tool calls/results, usage, run done.
+ * Cox events for providers that aren't Claude: messages, tool calls/results, usage, run done.
  * Mirrors what ClaudeStreamMapper emits, so the UI, ledger and insights don't care which provider ran.
  */
 export class RunEvents {
@@ -101,7 +101,7 @@ export class RunEvents {
   }
 }
 
-/** Gemini/Codex built-in tool names → AgentRoom's (Claude Code) names, so descriptions and approvals line up. */
+/** Gemini/Codex built-in tool names → Cox's (Claude Code) names, so descriptions and approvals line up. */
 export const TOOL_ALIASES: Record<string, string> = {
   run_shell_command: 'Bash',
   shell: 'Bash',
@@ -122,11 +122,11 @@ export const TOOL_ALIASES: Record<string, string> = {
 
 export const aliasTool = (name: string) => TOOL_ALIASES[name] ?? name;
 
-/** Host tool name as the permission gate and UI know it (`mcp__agentroom__task_create`). */
+/** Host tool name as the permission gate and UI know it (`mcp__cox__task_create`). */
 export const hostToolName = (name: string) => `${HOST_TOOL_PREFIX}${name}`;
 
 /**
- * System instructions for providers without Claude Code's preset: the bot persona, AgentRoom's
+ * System instructions for providers without Claude Code's preset: the bot persona, Cox's
  * context (team, repo map, memory…) and the bot's skills as progressive-disclosure pointers.
  */
 export function systemText(req: Pick<RunRequest, 'bot' | 'context' | 'skills'>): string {

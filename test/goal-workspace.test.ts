@@ -11,7 +11,7 @@ import { GoalSchema, TaskSchema } from '../src/shared/schemas.js';
 const sh = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 
 function tempRepo() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-wt-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-wt-'));
   sh(root, 'init', '-q', '-b', 'main');
   sh(root, 'config', 'user.email', 'test@example.com');
   sh(root, 'config', 'user.name', 'Test');
@@ -28,11 +28,11 @@ describe('goal worktree', () => {
   it('creates a branch + folder, links dependencies, checkpoints, lists changes, reverts and merges', async () => {
     const root = tempRepo();
     const base = (await gg.head(root))!;
-    const dir = path.join(root, '.agentroom', 'runs', 'worktrees', 'G-1');
+    const dir = path.join(root, '.cox', 'runs', 'worktrees', 'G-1');
     const branch = gg.goalBranch('G-1');
     await gg.createWorktree(root, dir, branch, base);
 
-    expect(await gg.currentBranch(dir)).toBe('agentroom/g-1');
+    expect(await gg.currentBranch(dir)).toBe('cox/g-1');
     expect(fs.lstatSync(path.join(dir, 'node_modules')).isSymbolicLink()).toBe(true);
 
     // A bot edits a file and adds one: the checkpoint commits both, never the dependency link.
@@ -77,9 +77,9 @@ describe('goal worktree', () => {
     const root = tempRepo();
     const base = (await gg.head(root))!;
     const dir = path.join(root, 'wt');
-    await gg.createWorktree(root, dir, 'agentroom/g-2', base);
+    await gg.createWorktree(root, dir, 'cox/g-2', base);
     fs.writeFileSync(path.join(root, 'app.js'), 'local edit\n');
-    await expect(gg.mergeInto(root, 'agentroom/g-2', 'm')).rejects.toThrow(/uncommitted changes/);
+    await expect(gg.mergeInto(root, 'cox/g-2', 'm')).rejects.toThrow(/uncommitted changes/);
   });
 });
 

@@ -9,7 +9,7 @@ import { resolveConfig, safeName, secretRefs, toolPrefix } from '../src/server/s
 import { McpScope } from '../src/shared/enums.js';
 import { ConfigSchema } from '../src/shared/schemas.js';
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-mcp-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cox-mcp-'));
 
 describe('MCP config resolution', () => {
   const stdio = { type: 'stdio' as const, command: 'npx', args: ['-y', 'srv', '--host=${env:HOST}'], env: { TOKEN: '${secret:SENTRY_ACCESS_TOKEN}' } };
@@ -85,10 +85,10 @@ describe('MCP tools and the approval policy', () => {
     expect(decide('mcp__sentry__update_issue', {}, cfg, new Set(['MCP sentry']), info)).toMatchObject({ action: 'allow', by: 'session' });
   });
 
-  it('still lets AgentRoom host tools through and audits external calls', () => {
-    expect(decide('mcp__agentroom__task_list', {}, cfg, new Set(), info).action).toBe('allow');
+  it('still lets Cox host tools through and audits external calls', () => {
+    expect(decide('mcp__cox__task_list', {}, cfg, new Set(), info).action).toBe('allow');
     expect(classifyToolCall('mcp__sentry__update_issue', { issueId: 'X-1' })?.kind).toBe('mcp');
-    expect(classifyToolCall('mcp__agentroom__task_list', {})).toBeNull();
+    expect(classifyToolCall('mcp__cox__task_list', {})).toBeNull();
   });
 });
 
@@ -97,7 +97,7 @@ describe('MCP servers from other workspace repos', () => {
     const { McpService } = await import('../src/server/services/mcp/mcp.service.js');
     const { SecretsStore } = await import('../src/server/services/secrets.store.js');
     const { Hub } = await import('../src/server/realtime/hub.js');
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-mcp-ws-'));
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-mcp-ws-'));
     const own = new McpRepository({ [McpScope.Team]: path.join(dir, 'mcp.json'), [McpScope.Personal]: path.join(dir, 'mcp.local.json') });
     const other = path.join(dir, 'api-mcp.json');
     fs.writeFileSync(other, JSON.stringify({ servers: { db: { type: 'stdio', command: 'npx', args: ['db-mcp'], env: { DB_URL: '${secret:DB_URL}' } } } }));

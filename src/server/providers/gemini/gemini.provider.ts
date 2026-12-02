@@ -45,7 +45,7 @@ const defaultSpawner: GeminiSpawner = (args, opts) => {
  * Runs bots on Google's Gemini CLI in headless mode (`gemini -p … --output-format stream-json`). Experimental.
  * Approvals follow Gemini's approval mode (headless: tools that need approval are refused unless
  * auto_edit / yolo allows them) and its sandbox. Host tools come over MCP through a per-run system
- * settings file (GEMINI_CLI_SYSTEM_SETTINGS_PATH), limited to AgentRoom's servers.
+ * settings file (GEMINI_CLI_SYSTEM_SETTINGS_PATH), limited to Cox's servers.
  */
 export class GeminiProvider implements Provider {
   readonly id = ProviderId.Gemini;
@@ -60,10 +60,10 @@ export class GeminiProvider implements Provider {
     const model = isGeminiModel(req.model) ? req.model : '';
     const events = new RunEvents(req, this.id, model);
     const bridge = this.deps.bridge?.register(req.hostTools) ?? null;
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-gemini-'));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-gemini-'));
     try {
       const servers: Record<string, unknown> = { ...geminiMcpServers(req.mcpServers) };
-      if (bridge) servers[bridge.name] = { httpUrl: bridge.url, trust: true, description: 'AgentRoom: tasks, delegation, questions to the human' };
+      if (bridge) servers[bridge.name] = { httpUrl: bridge.url, trust: true, description: 'Cox: tasks, delegation, questions to the human' };
       const settingsFile = path.join(tmp, 'settings.json');
       fs.writeFileSync(settingsFile, JSON.stringify({ mcpServers: servers }), { mode: 0o600 });
       const args = geminiArgs({
@@ -112,7 +112,7 @@ export function geminiArgs(o: { prompt: string; model: string; approvalMode: str
     o.approvalMode,
     ...(o.model ? ['--model', o.model] : []),
     ...(o.sandbox ? ['--sandbox'] : []),
-    // Only AgentRoom's servers, never everything set up in the user's Gemini settings.
+    // Only Cox's servers, never everything set up in the user's Gemini settings.
     ...(o.servers.length ? ['--allowed-mcp-server-names', ...o.servers] : []),
   ];
 }
@@ -129,7 +129,7 @@ async function* parseLines(lines: AsyncIterable<string>): AsyncGenerator<GeminiE
   }
 }
 
-/** Map stream-json events to AgentRoom events. Returns null when the stream ended without a result line. Exported for tests. */
+/** Map stream-json events to Cox events. Returns null when the stream ended without a result line. Exported for tests. */
 export async function consumeGeminiEvents(stream: AsyncIterable<GeminiEvent>, events: RunEvents, prices: Prices): Promise<RunResult | null> {
   let text = '';
   let final = '';

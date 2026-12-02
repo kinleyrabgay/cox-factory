@@ -34,11 +34,11 @@ export function registerDoctor(program: Command) {
       console.log(proof.ok ? `✔ proof recording: headless ${proof.browser}` : `• proof recording off: ${proof.reason}`);
       const project = currentProject();
       const exists = project.exists();
-      console.log(`${exists ? '✔' : '•'} ${PROJECT_DIR}/ ${exists ? 'present' : 'missing — run agentroom init'}`);
+      console.log(`${exists ? '✔' : '•'} ${PROJECT_DIR}/ ${exists ? 'present' : 'missing — run cox init'}`);
       if (exists) {
         console.log(
           project.sharing() === 'private'
-            ? `• Private: ${PROJECT_DIR}/ is excluded for you only (run agentroom share to share it)`
+            ? `• Private: ${PROJECT_DIR}/ is excluded for you only (run cox share to share it)`
             : `✔ Shared: ${PROJECT_DIR}/ is meant to be committed; ${PROJECT_DIR}/runs/ is ignored`,
         );
       }

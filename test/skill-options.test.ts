@@ -8,7 +8,7 @@ const bot = (patch: Partial<Bot> = {}): Bot => ({
   id: 'qa', dir: '04-qa', order: 4, name: 'QA', role: 'qa', color: '#000', avatar: 'x', prompt: '',
   tools: ['Read', 'Bash', 'Browser'], skills: [], localSkills: [], ...patch,
 });
-const loc = { libraryPluginDir: '/p/.agentroom', botPluginDir: '/p/.agentroom/bots/04-qa' };
+const loc = { libraryPluginDir: '/p/.cox', botPluginDir: '/p/.cox/bots/04-qa' };
 
 describe('buildSkillOptions', () => {
   it('strips the Browser host tool and adds nothing without skills', () => {
@@ -24,7 +24,7 @@ describe('buildSkillOptions', () => {
       bot({ skills: ['testing'], localSkills: [{ name: 'e2e', description: '', body: '', scope: SkillScope.Bot, botId: 'qa' }] }),
       loc,
     );
-    expect(o.skills).toEqual(['agentroom:testing', 'agentroom-bot-qa:e2e']);
+    expect(o.skills).toEqual(['cox:testing', 'cox-bot-qa:e2e']);
     expect(o.plugins.map((p) => p.path)).toEqual([loc.libraryPluginDir, loc.botPluginDir]);
     expect(o.tools).toContain('Skill');
   });

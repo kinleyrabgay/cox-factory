@@ -9,7 +9,7 @@ export interface ToolDescription {
   activity: string;
 }
 
-/** Strip the host MCP prefix so tools show as `browser_click`, not `mcp__agentroom__browser_click`. */
+/** Strip the host MCP prefix so tools show as `browser_click`, not `mcp__cox__browser_click`. */
 export function shortToolName(name: string): string {
   return name.startsWith(HOST_TOOL_PREFIX) ? name.slice(HOST_TOOL_PREFIX.length) : name;
 }

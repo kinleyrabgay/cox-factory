@@ -1,6 +1,6 @@
 "use client"
 
-/* eslint-disable @next/next/no-img-element -- static export: files served by the AgentRoom server */
+/* eslint-disable @next/next/no-img-element -- static export: files served by the Cox server */
 import { useState } from "react"
 import { ExternalLinkIcon } from "lucide-react"
 import { AttachmentKind, type Attachment } from "@shared"

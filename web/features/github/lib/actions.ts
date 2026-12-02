@@ -72,7 +72,7 @@ export async function syncColumns(): Promise<boolean> {
   }
 }
 
-/** Forget the connected board (removes .agentroom/github/project.json). Nothing changes on GitHub. */
+/** Forget the connected board (removes .cox/github/project.json). Nothing changes on GitHub. */
 export async function disconnectBoard() {
   try {
     await githubApi.disconnect()

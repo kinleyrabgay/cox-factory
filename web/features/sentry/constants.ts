@@ -4,7 +4,7 @@ import type { NewBotDefaults } from "@/features/team/components/new-bot-dialog"
 
 /** Refresh cadence while the page is visible. */
 export const POLL_MS = 60_000
-export const FILTERS_STORAGE_KEY = "agentroom.sentry.filters"
+export const FILTERS_STORAGE_KEY = "cox.sentry.filters"
 export const TOKEN_URL = "https://sentry.io/settings/account/api/auth-tokens/"
 export const TOKEN_SCOPES = ["org:read", "project:read", "event:read"]
 

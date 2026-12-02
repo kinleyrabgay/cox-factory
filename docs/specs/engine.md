@@ -6,24 +6,24 @@ Two parts: **E1** runs phases on providers besides Claude, with fallbacks; **E2*
 
 ### Providers
 
-| Provider | How it runs | Approvals | AgentRoom tools | Chat history | Spend |
+| Provider | How it runs | Approvals | Cox tools | Chat history | Spend |
 |---|---|---|---|---|---|
 | **Claude** (default) | Claude Agent SDK | Each risky command (permission gate, alwaysAsk, security gates) | In-process MCP | Kept | Exact |
 | **Codex** (experimental) | `@openai/codex-sdk` (`codex exec`), optional peer dependency | None per command: Codex sandbox (`read-only` or goal folder; network off by default), approval policy `never` | MCP over HTTP (bridge) | Kept (thread id) | Estimated from tokens × your prices |
 | **Gemini** (experimental) | `gemini -p … --output-format stream-json` | Gemini approval mode (`default` refuses risky tools headless, `auto_edit`, `yolo`) + its sandbox | MCP over HTTP via a per-run system settings file | Fresh each run | Estimated |
-| **OpenAI-compatible** (experimental) | AgentRoom's own tool loop against `/v1/chat/completions` (Ollama, LM Studio, vLLM…) | Each write/command through the same permission gate as Claude; file tools confined to the run folder | Function calling | Fresh each run | Estimated (0 for local) |
+| **OpenAI-compatible** (experimental) | Cox's own tool loop against `/v1/chat/completions` (Ollama, LM Studio, vLLM…) | Each write/command through the same permission gate as Claude; file tools confined to the run folder | Function calling | Fresh each run | Estimated (0 for local) |
 
 Install / sign-in:
 
-- Codex: `npm install -g @openai/codex-sdk` (next to a global AgentRoom), then `codex login`, or save an OpenAI API key in Settings → Providers. Not an optional *dependency* on purpose: its native binary is ~340 MB per platform.
+- Codex: `npm install -g @openai/codex-sdk` (next to a global Cox), then `codex login`, or save an OpenAI API key in Settings → Providers. Not an optional *dependency* on purpose: its native binary is ~340 MB per platform.
 - Gemini: `npm install -g @google/gemini-cli`, run `gemini` once to sign in, or save a Gemini API key.
 - OpenAI-compatible: start Ollama / LM Studio; set the endpoint and default model in Settings → Providers. Pick a model trained for tool use.
 
-Keys live in `.agentroom/runs/secrets.json` (`providers.<id>`), mode 0600, write-only over the API.
+Keys live in `.cox/runs/secrets.json` (`providers.<id>`), mode 0600, write-only over the API.
 
 ### Host-tool bridge
 
-`src/server/providers/host-bridge.ts`: a stateless MCP server (streamable HTTP, JSON responses: `initialize`, `ping`, `tools/list`, `tools/call`) at `POST /__agentroom/mcp/<run token>`. Each run registers its host tools under a random token that is disposed when the run ends. Outside the session-token API, but the tunnel guard 404s it, so it is local only. Arguments are validated with the tools' zod schemas.
+`src/server/providers/host-bridge.ts`: a stateless MCP server (streamable HTTP, JSON responses: `initialize`, `ping`, `tools/list`, `tools/call`) at `POST /__cox/mcp/<run token>`. Each run registers its host tools under a random token that is disposed when the run ends. Outside the session-token API, but the tunnel guard 404s it, so it is local only. Arguments are validated with the tools' zod schemas.
 
 ### Routing
 
@@ -70,7 +70,7 @@ Nothing is applied without a click; applying is audited.
 
 ### Replay evals (`runs/evals.json`)
 
-Re-run a finished goal's planning with a change: the Planner (with the variant applied, tools limited to Read/Grep/Glob, no host tools, any other tool refused) in a throwaway detached worktree at the goal's starting commit (`~/.agentroom/worktrees/<repo>/.evals/<id>`), capped at `engine.learning.evalBudgetUsd` (default $0.50). The output sits next to the goal's original plan in a compare dialog. One at a time; ledger rows use bot id `eval` ("Replay evals" on Insights).
+Re-run a finished goal's planning with a change: the Planner (with the variant applied, tools limited to Read/Grep/Glob, no host tools, any other tool refused) in a throwaway detached worktree at the goal's starting commit (`~/.cox/worktrees/<repo>/.evals/<id>`), capped at `engine.learning.evalBudgetUsd` (default $0.50). The output sits next to the goal's original plan in a compare dialog. One at a time; ledger rows use bot id `eval` ("Replay evals" on Insights).
 
 ## API
 
@@ -83,13 +83,13 @@ Re-run a finished goal's planning with a change: the Planner (with the variant a
 | `GET/POST /api/engine/experiments`, `PATCH/DELETE …/:id` | Experiments with results |
 | `GET /api/engine/suggestions`, `POST …/:id/apply` `{ mode: apply\|experiment }`, `POST …/:id/dismiss` | Suggestions |
 | `GET/POST /api/engine/evals` | Replay evals |
-| `POST /__agentroom/mcp/:token` | Host-tool MCP bridge (local only) |
+| `POST /__cox/mcp/:token` | Host-tool MCP bridge (local only) |
 
 ## UI
 
 - **Settings → Providers:** provider rows (Ready / Not installed / Not signed in, Experimental badge) that expand to guarantees, notes, provider settings (Codex sandbox + network, Gemini approval mode + sandbox, endpoint/model/turns for OpenAI-compatible, token prices) and a write-only API key field; provider + model + fallback chain per phase; fallback switches; cost of a typical goal.
 - **Insights → Experiments:** suggestions, experiments with a variant table and verdict, replay evals with a side-by-side compare. Insights → Overview is unchanged.
-- `agentroom doctor` lists each provider's state.
+- `cox doctor` lists each provider's state.
 
 ## Files
 

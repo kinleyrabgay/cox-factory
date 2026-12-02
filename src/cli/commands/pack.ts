@@ -24,7 +24,7 @@ export function installPackOnInit(project: Project, pack: string | undefined) {
   const hits = suggestPacks(project.root);
   if (hits.length) {
     console.log('');
-    for (const h of hits) console.log(`Tip: this looks like a ${h.pack.manifest.title} project (${h.reason}). Add its team: agentroom pack add ${h.pack.manifest.name}`);
+    for (const h of hits) console.log(`Tip: this looks like a ${h.pack.manifest.title} project (${h.reason}). Add its team: cox pack add ${h.pack.manifest.name}`);
   }
 }
 

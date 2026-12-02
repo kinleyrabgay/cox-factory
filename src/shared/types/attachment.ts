@@ -1,6 +1,6 @@
 import type { AttachmentKind } from '../enums.js';
 
-/** A file the human attached to a message (pasted screenshot, dropped PDF, …). Stored locally in `.agentroom/runs/uploads/`. */
+/** A file the human attached to a message (pasted screenshot, dropped PDF, …). Stored locally in `.cox/runs/uploads/`. */
 export interface Attachment {
   id: string;
   name: string;

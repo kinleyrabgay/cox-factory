@@ -10,7 +10,7 @@ import { plainText, spokenLine } from './phrases.js';
 export interface AlertServiceDeps {
   hub: Hub;
   channel: AlertChannel;
-  /** `.agentroom/runs/alerts.json` — personal, not committed. */
+  /** `.cox/runs/alerts.json` — personal, not committed. */
   prefsFile: string;
   projectName: string;
   /** UI address opened when a notification is clicked (where supported). */
@@ -19,7 +19,7 @@ export interface AlertServiceDeps {
 }
 
 /**
- * Alerts that reach the human when they're not looking at AgentRoom:
+ * Alerts that reach the human when they're not looking at Cox:
  * native OS notifications, a sound, and an optional spoken line.
  */
 export class AlertService {
@@ -61,7 +61,7 @@ export class AlertService {
 
   /** Fire a sample alert regardless of presence. */
   test() {
-    this.alert({ title: 'AgentRoom alerts are on', body: 'You will hear from your bots like this.', spoken: 'Team Lead: alerts are working', force: true });
+    this.alert({ title: 'Cox alerts are on', body: 'You will hear from your bots like this.', spoken: 'Team Lead: alerts are working', force: true });
   }
 
   private onNotification(n: Notification) {

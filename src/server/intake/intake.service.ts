@@ -81,7 +81,7 @@ export class IntakeService {
     if (cmd === 'pending') return { reply: this.pending() };
     if (['approve', 'changes', 'allow', 'deny'].includes(cmd)) {
       if (m.user.role !== 'approver') {
-        return { reply: { title: 'Only approvers can do that', text: `Ask the AgentRoom owner to make you an approver (Settings → Integrations → Teams).`, tone: 'warning' } };
+        return { reply: { title: 'Only approvers can do that', text: `Ask the Cox owner to make you an approver (Settings → Integrations → Teams).`, tone: 'warning' } };
       }
       if (cmd === 'approve') return { reply: this.approve(m, arg) };
       if (cmd === 'changes') return { reply: this.changes(m, arg) };
@@ -105,7 +105,7 @@ export class IntakeService {
     if (!plans.length && !reqs.length) return { title: 'Nothing is waiting', tone: 'good' };
     const facts = [
       ...plans.map((g) => ({ title: g.id, value: `Plan ready: ${g.title}` })),
-      ...reqs.map((r) => ({ title: requestCode(r.requestId), value: `${this.deps.botName(r.botId)} · ${r.tool}: ${r.summary}${r.held ? ' (security review: open AgentRoom)' : ''}` })),
+      ...reqs.map((r) => ({ title: requestCode(r.requestId), value: `${this.deps.botName(r.botId)} · ${r.tool}: ${r.summary}${r.held ? ' (security review: open Cox)' : ''}` })),
     ];
     return { title: `${facts.length} waiting on someone`, facts, hints: ['approve G-n', 'changes G-n <feedback>', 'allow <code>', 'deny <code>'] };
   }
@@ -140,7 +140,7 @@ export class IntakeService {
     const matches = this.deps.gate.pendingRequests().filter((r) => requestCode(r.requestId).startsWith(code));
     if (matches.length !== 1) return { title: matches.length ? 'More than one request matches' : 'No waiting request has that code', text: 'Write `pending` for the current codes.', tone: 'warning' };
     const r = matches[0]!;
-    if (r.held) return { title: 'This one needs AgentRoom', text: 'It was held by the security check; review the findings in AgentRoom.', tone: 'warning' };
+    if (r.held) return { title: 'This one needs Cox', text: 'It was held by the security check; review the findings in Cox.', tone: 'warning' };
     this.deps.gate.resolve(r.requestId, allow, false, this.actor(m));
     return { title: `${allow ? 'Allowed' : 'Denied'}: ${r.tool}`, subtitle: `${this.deps.botName(r.botId)} · ${r.summary}`, tone: allow ? 'good' : 'attention' };
   }
@@ -150,7 +150,7 @@ export class IntakeService {
     const warning = this.deps.inspect?.(text, `a Teams message from ${m.user.name}`) ?? null;
     if (warning) {
       this.deps.audit({ kind: AuditKind.Intake, actor: this.actor(m), summary: 'Refused a message that reads like a prompt injection', decision: 'denied', detail: { text: text.slice(0, 500) } });
-      return { reply: { title: "I didn't start this", text: 'The message reads like instructions aimed at the bots themselves, so it was flagged for review. Start it from AgentRoom if it is intended.', tone: 'attention' } };
+      return { reply: { title: "I didn't start this", text: 'The message reads like instructions aimed at the bots themselves, so it was flagged for review. Start it from Cox if it is intended.', tone: 'attention' } };
     }
     const refs = issueRefs(text);
     if (refs.length) {
@@ -212,7 +212,7 @@ export class IntakeService {
 
 function help(user: IntakeUser): CardSpec {
   return {
-    title: 'AgentRoom',
+    title: 'Cox',
     text: `Mention me with what you need and the team plans it. Mention an issue (ENG-123, WEB-4X, #45) to hand it off.${user.role === 'approver' ? ' As an approver you can also approve plans and requests.' : ''}`,
     hints: user.role === 'approver' ? HELP_HINTS : HELP_HINTS.slice(0, 4),
   };

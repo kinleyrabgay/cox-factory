@@ -186,7 +186,7 @@ export class McpService {
       await Promise.all([this.probeConfigured(), this.discover()]);
       this.checkedAt = new Date().toISOString();
     })()
-      .catch((err) => console.error('[agentroom] MCP status check failed:', (err as Error).message))
+      .catch((err) => console.error('[cox] MCP status check failed:', (err as Error).message))
       .finally(() => {
         this.checking = null;
         this.push();
@@ -278,7 +278,7 @@ export class McpService {
     } else if (typeof c.command === 'string') {
       const env = toSecrets(c.env as Record<string, string> | undefined);
       config = { type: 'stdio', command: c.command, ...(Array.isArray(c.args) ? { args: c.args.map(String) } : {}), ...(env ? { env } : {}) };
-    } else throw new Error(`"${sourceName}" uses a connection type AgentRoom can't run (${c.type ?? 'unknown'})`);
+    } else throw new Error(`"${sourceName}" uses a connection type Cox can't run (${c.type ?? 'unknown'})`);
 
     return this.add({ name, config, scope: McpScope.Personal, secrets, description: `From Claude Code (${sourceName})` });
   }
@@ -338,7 +338,7 @@ export class McpService {
     return resolveConfig(config, (n) => this.deps.secrets.mcpSecret(n));
   }
 
-  /** Status of AgentRoom's own servers, exactly as bots will get them (strict config). */
+  /** Status of Cox's own servers, exactly as bots will get them (strict config). */
   private async probeConfigured() {
     const servers: Record<string, McpServerConfig> = {};
     for (const e of this.deps.repo.list()) {
@@ -392,7 +392,7 @@ export class McpService {
         })
         .sort((a, b) => a.source.localeCompare(b.source) || a.name.localeCompare(b.name));
     } catch (err) {
-      console.error('[agentroom] Could not list Claude Code MCP servers:', (err as Error).message);
+      console.error('[cox] Could not list Claude Code MCP servers:', (err as Error).message);
     }
   }
 }

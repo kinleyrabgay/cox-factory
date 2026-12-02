@@ -1,7 +1,7 @@
 import type { FindingCategory, FindingSeverity, FindingSource, FindingStatus, RiskLevel } from '../enums.js';
 import type { AuditActor } from './ledger.js';
 
-/** One security issue. Stored in `.agentroom/runs/security.json`; pushed to the UI as StateType.Findings. */
+/** One security issue. Stored in `.cox/runs/security.json`; pushed to the UI as StateType.Findings. */
 export interface SecurityFinding {
   id: string;
   ts: string;

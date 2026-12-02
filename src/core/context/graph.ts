@@ -11,9 +11,9 @@ export const GRAPH_VERSION = 1 as const;
 
 /** Where the context lives: shared cards + index (committed) and the local fact graph. */
 export function contextPaths(root: string) {
-  const agentroom = path.join(path.resolve(root), '.agentroom');
-  const dir = path.join(agentroom, 'context');
-  const runsDir = path.join(agentroom, 'runs', 'context');
+  const cox = path.join(path.resolve(root), '.cox');
+  const dir = path.join(cox, 'context');
+  const runsDir = path.join(cox, 'runs', 'context');
   return {
     dir,
     index: path.join(dir, 'INDEX.md'),

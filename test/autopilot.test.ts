@@ -13,7 +13,7 @@ import { GoalSchema, SettingsSchema } from '../src/shared/schemas.js';
 import { NotificationKind } from '../src/shared/enums.js';
 import type { Goal, GoalAutopilot, SentryIssueDetail } from '../src/shared/types/index.js';
 
-const tmp = (p = 'agentroom-ap-') => fs.mkdtempSync(path.join(os.tmpdir(), p));
+const tmp = (p = 'cox-ap-') => fs.mkdtempSync(path.join(os.tmpdir(), p));
 
 const verification = (failsOnBase: boolean | null, passesOnHead: boolean | null) => ({ failsOnBase, passesOnHead, at: new Date().toISOString() });
 
@@ -229,7 +229,7 @@ describe('AutopilotService', () => {
     fs.writeFileSync(path.join(dir, 'test', 'cart.test.ts'), '');
     const h = autopilotHarness({ verify: async () => ({ failsOnBase: true, passesOnHead: true, detail: 'ok' }) });
     const goal = await h.svc.startFromSentry('10', { by: 'Tester' });
-    h.goals.set(goal.id, { ...h.goals.get(goal.id)!, worktree: { path: dir, branch: 'agentroom/g-1' } });
+    h.goals.set(goal.id, { ...h.goals.get(goal.id)!, worktree: { path: dir, branch: 'cox/g-1' } });
     h.svc.report(goal.id, { reproduced: true, how: 'Empty cart', testFile: 'test/cart.test.ts', testCommand: 'npx vitest run test/cart.test.ts' });
     await h.svc.beforeReport(h.goals.get(goal.id)!, dir);
     const after = h.goals.get(goal.id)!.autopilot!;
@@ -239,7 +239,7 @@ describe('AutopilotService', () => {
     await h.svc.afterDone(h.goals.get(goal.id)!);
     expect(h.prs).toEqual([]);
     expect(h.notes.at(-1)!.title).toMatch(/fix ready/);
-    expect(h.svc.prSection(h.goals.get(goal.id)!)).toMatch(/Verified by AgentRoom.*fails.*passes/s);
+    expect(h.svc.prSection(h.goals.get(goal.id)!)).toMatch(/Verified by Cox.*fails.*passes/s);
   });
 
   it('opens the PR on its own only when the trigger and settings allow it', async () => {
@@ -273,7 +273,7 @@ describe('AutopilotService', () => {
 // ---------- automation: autopilot + spike triggers ----------
 
 function automation(over: Partial<AutomationDeps>) {
-  const dir = tmp('agentroom-ap-auto-');
+  const dir = tmp('cox-ap-auto-');
   let now = new Date(2026, 9, 20, 10, 0);
   const deps: AutomationDeps = {
     repo: new AutomationRepository(

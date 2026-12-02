@@ -108,7 +108,7 @@ export function registerSkill(program: Command) {
       const out = packSkill(dir, path.resolve(opts.out), { ...(opts.release ? { version: opts.release } : {}), ...(opts.baseUrl ? { baseUrl: opts.baseUrl } : {}), ...(opts.author ? { author: opts.author } : {}) });
       console.log(`✔ ${path.relative(process.cwd(), out.tarball)}\n✔ ${path.relative(process.cwd(), out.entryFile)}`);
       console.log('\nTo publish: host the .tgz, add the entry to your registry index.json (its "skills" list), and commit.');
-      console.log('Others install it with: agentroom skill install index:<registry>/' + String(out.entry.name));
+      console.log('Others install it with: cox skill install index:<registry>/' + String(out.entry.name));
       console.log('Marketplaces that take SKILL.md uploads (skills.sh via a GitHub repo, Agensi and others) accept the folder as is.');
     });
 

@@ -39,7 +39,7 @@ export class FsBotRepository implements BotRepository {
       try {
         bots.push(this.read(dir, file));
       } catch (err) {
-        console.warn(`[agentroom] skipping invalid bots/${dir}/bot.md: ${(err as Error).message}`);
+        console.warn(`[cox] skipping invalid bots/${dir}/bot.md: ${(err as Error).message}`);
       }
     }
     return bots;
@@ -95,7 +95,7 @@ export class FsBotRepository implements BotRepository {
     writeJson(manifest, {
       name: `${BOT_PLUGIN_PREFIX}${bot.id}`,
       version: APP_VERSION,
-      description: `Skills owned by the ${bot.name} bot. Managed by AgentRoom.`,
+      description: `Skills owned by the ${bot.name} bot. Managed by Cox.`,
     });
   }
 

@@ -16,7 +16,7 @@ const HOLD_TEXT: Record<QueueHoldReason, string> = {
   [QueueHoldReason.Failed]: "Paused after the run failed",
   [QueueHoldReason.Stopped]: "Paused after you stopped the run",
   [QueueHoldReason.Limited]: "Paused until the usage limit resets",
-  [QueueHoldReason.Restart]: "Paused after AgentRoom restarted",
+  [QueueHoldReason.Restart]: "Paused after Cox restarted",
 }
 
 /**

@@ -2,11 +2,11 @@ import type { WorkPhase } from '../enums.js';
 
 /** What a provider guarantees about approvals, shown in Settings → Providers. */
 export interface ProviderGuarantees {
-  /** AgentRoom asks you before each risky shell command / file write. */
+  /** Cox asks you before each risky shell command / file write. */
   perCommandApproval: boolean;
-  /** Where writes and commands are confined when AgentRoom can't approve them one by one. */
+  /** Where writes and commands are confined when Cox can't approve them one by one. */
   sandbox: string;
-  /** AgentRoom's own tools (tasks, delegation, ask_human…) are available and keep their gates. */
+  /** Cox's own tools (tasks, delegation, ask_human…) are available and keep their gates. */
   hostTools: boolean;
   /** Chats continue across runs (session resume). */
   resume: boolean;

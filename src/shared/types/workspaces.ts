@@ -12,11 +12,11 @@ export interface WorkspaceRepo {
   id: string;
   name: string;
   root: string;
-  /** The workspace's host repo: the team, board, settings and budgets live in its `.agentroom/`. */
+  /** The workspace's host repo: the team, board, settings and budgets live in its `.cox/`. */
   primary: boolean;
   /** Current branch of the human's working copy, null outside git. */
   branch: string | null;
-  /** The repo has its own `.agentroom/` (context cards, local config). */
+  /** The repo has its own `.cox/` (context cards, local config). */
   initialized: boolean;
   /** Command that serves this repo's app, for QA. */
   devCommand?: string;
@@ -43,7 +43,7 @@ export interface ProjectSummary {
   repos: { id: string; path: string; devCommand?: string; url?: string }[];
   /** This server runs it. */
   current: boolean;
-  /** `agentroom start --project <workspace>/<name>`. */
+  /** `cox start --project <workspace>/<name>`. */
   start: string;
 }
 
@@ -64,7 +64,7 @@ export interface WorkspacesView {
 /** How a cross-repo dependency was found (`manual`: added by a person). */
 export type CrossRepoKind = 'http' | 'openapi' | 'graphql' | 'trpc' | 'package' | 'manual';
 
-/** Guessed by AgentRoom, confirmed by a person, or added by a person. */
+/** Guessed by Cox, confirmed by a person, or added by a person. */
 export type CrossRepoStatus = 'guessed' | 'confirmed' | 'manual';
 
 export interface CrossRepoEvidence {
@@ -95,7 +95,7 @@ export interface CrossRepoEdge {
   note?: string;
 }
 
-/** People's decisions on cross-repo links, committed in the primary repo (`.agentroom/context/workspace-links.json`). */
+/** People's decisions on cross-repo links, committed in the primary repo (`.cox/context/workspace-links.json`). */
 export interface WorkspaceLinks {
   confirmed: string[];
   hidden: string[];

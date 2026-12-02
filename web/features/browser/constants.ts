@@ -1,5 +1,5 @@
-/** postMessage protocol between the AgentRoom UI and the bridge script inside preview pages. */
-export const BRIDGE_TAG = "__agentroom"
+/** postMessage protocol between the Cox UI and the bridge script inside preview pages. */
+export const BRIDGE_TAG = "__cox"
 
 /** UI → page. */
 export const ToPage = {
@@ -24,7 +24,7 @@ export type NavAction = (typeof NavAction)[keyof typeof NavAction]
 export const PARKED_STYLE: React.CSSProperties = { left: -20000, top: 0, width: 1280, height: 800, visibility: "hidden" }
 export const SLOT_POLL_MS = 500
 
-/** Pages can't navigate AgentRoom itself (no allow-top-navigation). */
+/** Pages can't navigate Cox itself (no allow-top-navigation). */
 export const IFRAME_SANDBOX = "allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
 
 /** Limits applied to data coming from pages (untrusted). */

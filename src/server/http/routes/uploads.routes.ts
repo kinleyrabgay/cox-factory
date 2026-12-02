@@ -46,7 +46,7 @@ export function uploadRoutes(app: Hono, uploads: UploadStore) {
         'content-disposition': disposition,
         'cache-control': 'private, max-age=86400',
         'x-content-type-options': 'nosniff',
-        // Never let an uploaded HTML/SVG run as a page in AgentRoom's origin.
+        // Never let an uploaded HTML/SVG run as a page in Cox's origin.
         'content-security-policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox",
       },
     });

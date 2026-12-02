@@ -34,8 +34,8 @@ interface LoopTool {
 const OUTPUT_LIMIT = 20_000;
 
 /**
- * Any OpenAI-compatible chat endpoint (Ollama, LM Studio, vLLM, OpenRouter…), driven by AgentRoom's
- * own tool loop. Experimental. Because AgentRoom runs every tool itself, every file write and shell
+ * Any OpenAI-compatible chat endpoint (Ollama, LM Studio, vLLM, OpenRouter…), driven by Cox's
+ * own tool loop. Experimental. Because Cox runs every tool itself, every file write and shell
  * command goes through the same approval gate as Claude, and file tools are confined to the run's folder.
  */
 export class OpenAICompatProvider implements Provider {

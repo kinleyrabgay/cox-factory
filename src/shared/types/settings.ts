@@ -1,11 +1,11 @@
 import type { z } from 'zod';
 import type { SettingsSchema } from '../schemas.js';
 
-/** Team-wide settings, committed in `.agentroom/settings.json`. */
+/** Team-wide settings, committed in `.cox/settings.json`. */
 export type Settings = z.infer<typeof SettingsSchema>;
 export type SettingsPatch = { [K in keyof Settings]?: Partial<Settings[K]> };
 
-/** Personal/secret integration settings, local only (`.agentroom/runs/secrets.json`). Secrets are write-only over the API. */
+/** Personal/secret integration settings, local only (`.cox/runs/secrets.json`). Secrets are write-only over the API. */
 export interface IntegrationSecrets {
   slackWebhook?: string;
   teamsWebhook?: string;

@@ -153,7 +153,7 @@ export function countLines(patch: string) {
 
 /** Unified diff of two buffers via `git diff --no-index`, file headers removed (starts at the first @@). */
 export async function unifiedDiff(before: Buffer, after: Buffer): Promise<string> {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-turn-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-turn-'));
   const a = path.join(dir, 'a');
   const b = path.join(dir, 'b');
   try {

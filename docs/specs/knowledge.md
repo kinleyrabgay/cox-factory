@@ -18,12 +18,12 @@ The Context page has four tabs in the top bar: **Map · Ask · Tour · Docs**. R
 
 ## C1. Ask the codebase
 
-- **Bot:** Claude Agent SDK `query()` with **no built-in tools** (`tools: []`), one in-process MCP server (`agentroom-ask`) holding the five `context_*` tools plus `code_grep` and `code_read`, `allowedTools` set to exactly those, `canUseTool` denying anything else, `settingSources: []`, no session saved, thinking off, `maxTurns` 16, `maxBudgetUsd` min(0.30, what's left today).
-- **Why custom grep/read instead of Read/Grep:** Claude Code allows `Read` inside the cwd without asking, so a gate can't stop it reading `.env`. `code_grep` / `code_read` only touch files in the fact graph, which already excludes secrets, ignored files and `.agentroom/runs`.
+- **Bot:** Claude Agent SDK `query()` with **no built-in tools** (`tools: []`), one in-process MCP server (`cox-ask`) holding the five `context_*` tools plus `code_grep` and `code_read`, `allowedTools` set to exactly those, `canUseTool` denying anything else, `settingSources: []`, no session saved, thinking off, `maxTurns` 16, `maxBudgetUsd` min(0.30, what's left today).
+- **Why custom grep/read instead of Read/Grep:** Claude Code allows `Read` inside the cwd without asking, so a gate can't stop it reading `.env`. `code_grep` / `code_read` only touch files in the fact graph, which already excludes secrets, ignored files and `.cox/runs`.
 - **Prompt:** INDEX.md first (cached prefix), then rules: cite `path:LINE` in backticks, cards are a map and the code wins, say "Not sure:" instead of guessing, short Markdown.
 - **After the answer:** Markdown links are turned into plain citations, chatty openers ("Perfect! Now I have…") are dropped, every `path:line`, `path:a-b` and `path#symbol` is checked against the graph (shortened paths resolve when unique), modules are ranked by citations. `unsure` = hedged or no citation that checks out.
 - **Cost:** a ledger row with `botId: "context"` (shows as "Repo context" on Insights, counts against the daily cap). Model = `settings.context.cardModel` (Haiku by default).
-- **History:** `.agentroom/runs/context/asks.json`, newest 100, filtered to the asking git user.
+- **History:** `.cox/runs/context/asks.json`, newest 100, filtered to the asking git user.
 - **Pin to notes:** appends one line (question, first paragraph of the answer, up to 3 citations in that module, date) to the module's Human notes, which bots treat as rules. Audited.
 - **Turn into goal:** opens New goal with the question and answer as the brief (`NewGoalDialog` gained an `initialBrief` prop).
 - **Entry points:** the Ask tab, ⌘K "Ask the codebase: “<what you typed>”", Ask a bot → "Ask the codebase" in the module panel, the Tour's "Check your understanding".
@@ -33,14 +33,14 @@ The Context page has four tabs in the top bar: **Map · Ask · Tour · Docs**. R
 - `docs/architecture.md`: Overview (files, modules, languages, areas), Dependency diagram (Mermaid; modules when ≤ 24, otherwise folders two levels deep, 40 heaviest links, import counts on arrows), Modules (table per area with card purpose or derived purpose), Key flows (call paths from entry modules following the heaviest import that leads further, routes per module with `path:line`, the most-imported modules with their first card entry point).
 - `docs/decisions.md`: the 25 latest decisions across cards, then all of them by module.
 - No model calls: everything comes from the graph and cards.
-- Generated parts sit between `<!-- agentroom:begin <id> -->` / `<!-- agentroom:end <id> -->`. Text outside them is never touched. Regenerating some sections replaces only those blocks; missing blocks are appended.
+- Generated parts sit between `<!-- cox:begin <id> -->` / `<!-- cox:end <id> -->`. Text outside them is never touched. Regenerating some sections replaces only those blocks; missing blocks are appended.
 - The UI shows a unified line diff (removed lines first, 3 lines of context, gaps) and per-section checkboxes (only changed sections can be picked). Nothing is written until **Write changes**; each write is audited. The files are written to the working tree for the human to review and commit.
 
 ## C3. Onboarding tour
 
 - Order: **Start here** (code modules nothing imports that import others, up to 4), **Core** (imported by ≥ 3 modules, up to 6), **Features** (breadth-first distance from the entry points, then fan-in), **Around the edges** (tests, docs, config, assets).
 - Each step: why it's here, purpose (card or derived), up to 3 key files (card entry points first, then the files most used from outside), and a question that opens Ask.
-- Progress per git user in `.agentroom/runs/context/tour.json` (done steps and the current one). Steps without a card offer **Write card · ~2¢** for just that module.
+- Progress per git user in `.cox/runs/context/tour.json` (done steps and the current one). Steps without a card offer **Write card · ~2¢** for just that module.
 
 ## API
 

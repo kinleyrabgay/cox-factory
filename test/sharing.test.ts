@@ -10,7 +10,7 @@ import { FsConfigRepository } from '../src/core/repositories/config.repository.j
 import { FsSettingsRepository } from '../src/core/repositories/settings.repository.js';
 import { excludeFile, makePrivate, removePrivate, sharingMode } from '../src/core/sharing.js';
 
-const tmp = (p = 'agentroom-share-') => fs.mkdtempSync(path.join(os.tmpdir(), p));
+const tmp = (p = 'cox-share-') => fs.mkdtempSync(path.join(os.tmpdir(), p));
 const board = { version: 2, goals: [{ id: 'G-1' }], tasks: [] };
 
 describe('board migration', () => {
@@ -91,22 +91,22 @@ describe('personal settings', () => {
 
 describe('private mode', () => {
   const repo = () => {
-    const dir = tmp('agentroom-private-');
+    const dir = tmp('cox-private-');
     execFileSync('git', ['init', '-q'], { cwd: dir });
     return dir;
   };
 
-  it('excludes .agentroom/ locally, idempotently, and share() undoes it', () => {
+  it('excludes .cox/ locally, idempotently, and share() undoes it', () => {
     const dir = repo();
     expect(sharingMode(dir)).toBe('team');
     expect(makePrivate(dir)).toBe(true);
     expect(makePrivate(dir)).toBe(true);
     const exclude = fs.readFileSync(excludeFile(dir)!, 'utf8');
-    expect(exclude.match(/\/\.agentroom\//g)).toHaveLength(1);
+    expect(exclude.match(/\/\.cox\//g)).toHaveLength(1);
     expect(sharingMode(dir)).toBe('private');
     removePrivate(dir);
     removePrivate(dir);
-    expect(fs.readFileSync(excludeFile(dir)!, 'utf8')).not.toMatch(/agentroom/);
+    expect(fs.readFileSync(excludeFile(dir)!, 'utf8')).not.toMatch(/cox/);
     expect(sharingMode(dir)).toBe('team');
   });
 
@@ -117,7 +117,7 @@ describe('private mode', () => {
     expect(fs.existsSync(path.join(dir, '.gitignore'))).toBe(false);
     expect(p.sharing()).toBe('private');
     p.share();
-    expect(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8')).toMatch(/\.agentroom\/runs\//);
+    expect(fs.readFileSync(path.join(dir, '.gitignore'), 'utf8')).toMatch(/\.cox\/runs\//);
     expect(p.sharing()).toBe('team');
   });
 });

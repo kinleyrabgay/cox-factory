@@ -16,7 +16,7 @@ export interface WorkspaceState {
 
 export const useWorkspaceStore = create<WorkspaceState>(() => ({ workspace: null, loaded: false, repo: null }))
 
-const storageKey = (workspace: string) => `agentroom.workspace.${workspace}.repo`
+const storageKey = (workspace: string) => `cox.workspace.${workspace}.repo`
 let loading: Promise<void> | null = null
 
 export const primaryRepoId = (workspace: WorkspaceView | null): string | undefined => workspace?.repos.find((r) => r.primary)?.id

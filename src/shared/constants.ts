@@ -1,14 +1,19 @@
 /** Constants shared by the CLI, server and web UI. Keep this file dependency-free. */
 
-export const APP_NAME = 'AgentRoom';
+export const APP_NAME = 'Cox';
 export const APP_VERSION = '0.0.4';
 
-/** Folder AgentRoom creates in the user's project. */
-export const PROJECT_DIR = '.agentroom';
-/** Claude plugin name of the shared skill library (`.agentroom/`). Skills are addressed as `agentroom:<skill>`. */
-export const LIBRARY_PLUGIN = 'agentroom';
-/** Prefix of a bot's own plugin (its folder). Bot skills are addressed as `agentroom-bot-<id>:<skill>`. */
-export const BOT_PLUGIN_PREFIX = 'agentroom-bot-';
+/** Folder Cox creates in the user's project. */
+export const PROJECT_DIR = '.cox';
+/** Cox was called AgentRoom up to 0.0.4: the project folder and home folder were `.agentroom`. Moved on open. */
+export const LEGACY_PROJECT_DIR = '.agentroom';
+export const LEGACY_HOME_DIR = '.agentroom';
+/** Marker prefix AgentRoom wrote into CLAUDE.md, AGENTS.md and docs (`<!-- agentroom:… -->`). */
+export const LEGACY_MARKER = 'agentroom';
+/** Claude plugin name of the shared skill library (`.cox/`). Skills are addressed as `cox:<skill>`. */
+export const LIBRARY_PLUGIN = 'cox';
+/** Prefix of a bot's own plugin (its folder). Bot skills are addressed as `cox-bot-<id>:<skill>`. */
+export const BOT_PLUGIN_PREFIX = 'cox-bot-';
 
 export const DEFAULT_PORT = 4317;
 export const DEFAULT_MODEL = 'claude-opus-5-5';
@@ -22,10 +27,10 @@ export const PUBLIC_HOST = 'localhost';
 
 export const API_PREFIX = '/api';
 export const WS_PATH = '/ws';
-export const TOKEN_HEADER = 'x-agentroom-token';
+export const TOKEN_HEADER = 'x-cox-token';
 export const TOKEN_QUERY = 't';
 /** Multi-repo workspaces: which repo a context request is about (unset = the primary repo). */
-export const REPO_HEADER = 'x-agentroom-repo';
+export const REPO_HEADER = 'x-cox-repo';
 
 /** Skill and bot folder names: lowercase letters, digits and dashes. */
 export const SLUG_PATTERN = /^[a-z0-9][a-z0-9-]*$/;

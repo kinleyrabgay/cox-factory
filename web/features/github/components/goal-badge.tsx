@@ -18,7 +18,7 @@ const GOAL_TONE: Partial<Record<GoalStatus, Tone>> = {
 }
 const RUNNING = new Set<GoalStatus>([GoalStatus.Planning, GoalStatus.Building, GoalStatus.Securing, GoalStatus.Testing, GoalStatus.Verifying, GoalStatus.Reporting])
 
-/** "G-3 · Building": the AgentRoom goal a card or issue was handed to. Opens it in Work. */
+/** "G-3 · Building": the Cox goal a card or issue was handed to. Opens it in Work. */
 export function GoalBadge({ goal, className }: { goal: Goal; className?: string }) {
   const showOnTasks = useAppStore((s) => s.showOnTasks)
   const tone = GOAL_TONE[goal.status] ?? "brand"

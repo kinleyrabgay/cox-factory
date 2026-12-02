@@ -16,7 +16,7 @@ const REPO_MAP_RULES = [
   'If a card says ⚠ stale, verify it against the code.',
 ].join(' ');
 
-/** The system-prompt addendum every bot gets: who it is on the team, what AgentRoom tools mean, project instructions. */
+/** The system-prompt addendum every bot gets: who it is on the team, what Cox tools mean, project instructions. */
 export function buildContext(bot: Bot, team: Bot[], claudeMdPath: string, mcpServers: string[] = [], memory = '', repoMap = ''): string {
   const roster = team.map((b) => `- ${b.id}: ${b.name} (${b.role})${b.id === bot.id ? ' ← you' : ''}`).join('\n');
   const reports = team.filter((b) => b.reportsTo === bot.id);

@@ -9,7 +9,7 @@ import { resolveUrl, swapOrigin } from './url.js';
 type Pending = { resolve: (v: string) => void; reject: (e: Error) => void; timer: NodeJS.Timeout };
 
 /**
- * Lightweight in-app browser. Each bot's page runs in an iframe inside the AgentRoom UI,
+ * Lightweight in-app browser. Each bot's page runs in an iframe inside the Cox UI,
  * served through a per-site proxy. Bot commands travel server → UI → iframe (postMessage) and back.
  */
 export class PreviewService {
@@ -67,7 +67,7 @@ export class PreviewService {
     });
   }
 
-  /** Run a command inside the bot's page. Requires the AgentRoom UI to be open. */
+  /** Run a command inside the bot's page. Requires the Cox UI to be open. */
   command(botId: string, cmd: BridgeCmd, actor: BridgeActor, ms = BRIDGE_COMMAND_TIMEOUT_MS): Promise<string> {
     if (!this.state(botId)) return Promise.reject(new Error('No page is open. Call browser_open first.'));
     const id = randomUUID();
@@ -80,7 +80,7 @@ export class PreviewService {
       if (!this.hub.toPrimary({ kind: ServerMessageKind.BridgeCmd, botId, id, cmd, actor })) {
         clearTimeout(timer);
         this.pending.delete(id);
-        reject(new Error('The AgentRoom UI is not open in a browser tab, so the in-app browser is unavailable. Ask the human to open it.'));
+        reject(new Error('The Cox UI is not open in a browser tab, so the in-app browser is unavailable. Ask the human to open it.'));
       }
     });
   }

@@ -28,7 +28,7 @@ import {
 } from '../src/core/context/index.js';
 import { maskSource } from '../src/core/context/lexer.js';
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-ctx-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cox-ctx-'));
 
 function write(root: string, files: Record<string, string>) {
   for (const [rel, content] of Object.entries(files)) {

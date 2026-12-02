@@ -13,7 +13,7 @@ export interface ConfigRepository {
 }
 
 /**
- * `.agentroom/config.json` (committed) plus `runs/config.local.json` (yours). The local file only
+ * `.cox/config.json` (committed) plus `runs/config.local.json` (yours). The local file only
  * holds the keys you set, so team changes to everything else still reach you.
  */
 export class FsConfigRepository implements ConfigRepository {

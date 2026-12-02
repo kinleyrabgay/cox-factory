@@ -66,7 +66,7 @@ export function TeamsSettings() {
             )}
           </p>
           <p className="text-[13px] text-muted-foreground">
-            Mention <span className="font-medium text-foreground">@AgentRoom</span> in a channel to start a goal or hand off an issue; plans and pull requests come back to the channel. Only people you list here can use it.
+            Mention <span className="font-medium text-foreground">@Cox</span> in a channel to start a goal or hand off an issue; plans and pull requests come back to the channel. Only people you list here can use it.
           </p>
         </div>
         {status && <Switch checked={status.config.enabled} onCheckedChange={(v) => void update({ enabled: v })} aria-label="Turn Teams on" />}
@@ -89,7 +89,7 @@ export function TeamsSettings() {
           </Step>
           <Step n={5} done title="Behaviour">
             <div className="space-y-3">
-              <ToggleRow id="teams-plan" label="Stop after the plan" hint="Goals from Teams wait for an approver (in Teams or AgentRoom) before anything is built." checked={status.config.stopAfterPlan} onChange={(v) => void update({ stopAfterPlan: v })} />
+              <ToggleRow id="teams-plan" label="Stop after the plan" hint="Goals from Teams wait for an approver (in Teams or Cox) before anything is built." checked={status.config.stopAfterPlan} onChange={(v) => void update({ stopAfterPlan: v })} />
               <ToggleRow id="teams-all" label="Post updates for every goal" hint="Not just the ones started from Teams." checked={status.config.announceAll} onChange={(v) => void update({ announceAll: v })} />
             </div>
           </Step>
@@ -136,10 +136,10 @@ function PublicUrlStep({ status, onSave }: { status: TeamsStatus; onSave: (url: 
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted-foreground">
-        Teams posts mentions to an HTTPS address. Point a tunnel with a fixed name at this machine (for example a named <code className="font-mono text-xs">cloudflared</code> tunnel or a reserved ngrok domain forwarding to AgentRoom&apos;s port) and paste its base URL. Only the signed <code className="font-mono text-xs">/teams/inbound</code> endpoint answers through it.
+        Teams posts mentions to an HTTPS address. Point a tunnel with a fixed name at this machine (for example a named <code className="font-mono text-xs">cloudflared</code> tunnel or a reserved ngrok domain forwarding to Cox&apos;s port) and paste its base URL. Only the signed <code className="font-mono text-xs">/teams/inbound</code> endpoint answers through it.
       </p>
       <div className="flex gap-2">
-        <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://agentroom.example.com" className="font-mono text-xs" aria-label="Public base URL" />
+        <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://cox.example.com" className="font-mono text-xs" aria-label="Public base URL" />
         <Button size="sm" variant="outline" onClick={() => void onSave(url.trim())} disabled={url.trim() === status.config.publicUrl}>
           Save
         </Button>
@@ -208,7 +208,7 @@ function OutgoingStep({ status, onStatus }: { status: TeamsStatus; onStatus: (s:
       <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
         <li>In Teams, open the team → ⋯ → <span className="text-foreground">Manage team</span> → <span className="text-foreground">Apps</span> → <span className="text-foreground">Create an outgoing webhook</span>.</li>
         <li>
-          Name it <span className="font-medium text-foreground">AgentRoom</span>, paste the callback URL from step 1, and create it.
+          Name it <span className="font-medium text-foreground">Cox</span>, paste the callback URL from step 1, and create it.
         </li>
         <li>Teams shows a security token once. Paste it here.</li>
       </ol>

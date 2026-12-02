@@ -131,7 +131,7 @@ export class RemoteService {
     const name = (id?: string) => this.deps.bots().find((b) => b.id === id)?.name ?? id ?? 'A bot';
     const tasks = this.deps.tasks();
     return {
-      // Security-held requests need the full review in AgentRoom; they're listed but not answerable here.
+      // Security-held requests need the full review in Cox; they're listed but not answerable here.
       approvals: this.deps.gate
         .pendingRequests()
         .filter((p) => !p.held)

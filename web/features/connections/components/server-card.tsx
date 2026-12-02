@@ -50,7 +50,7 @@ import { endpoint } from "../lib/meta"
 import { usePresets } from "../lib/use-presets"
 import { StatusBadge } from "./status-badge"
 
-/** One MCP server AgentRoom gives its bots: status, what to do about it, tools, and which bots get it. */
+/** One MCP server Cox gives its bots: status, what to do about it, tools, and which bots get it. */
 export function ServerCard({ server: s, signingIn }: { server: McpServerState; signingIn: boolean }) {
   const [confirm, setConfirm] = useState(false)
   const run = (p: Promise<unknown>) => p.catch((e) => toast.error((e as Error).message))
@@ -74,7 +74,7 @@ export function ServerCard({ server: s, signingIn }: { server: McpServerState; s
                 </Badge>
               </TooltipTrigger>
               <TooltipContent>
-                {team ? "In .agentroom/mcp.json (committed): everyone on the team gets it." : "Only on this machine (.agentroom/runs/mcp.local.json)."}
+                {team ? "In .cox/mcp.json (committed): everyone on the team gets it." : "Only on this machine (.cox/runs/mcp.local.json)."}
               </TooltipContent>
             </Tooltip>
           </div>
@@ -126,7 +126,7 @@ export function ServerCard({ server: s, signingIn }: { server: McpServerState; s
           <AlertDialogHeader>
             <AlertDialogTitle>Remove {s.name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Bots lose its tools from their next message. {team ? "It is removed from .agentroom/mcp.json for the whole team." : ""} Stored tokens stay in
+              Bots lose its tools from their next message. {team ? "It is removed from .cox/mcp.json for the whole team." : ""} Stored tokens stay in
               your local secrets.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -298,7 +298,7 @@ function SecretsForm({ server: s, names, onDone }: { server: McpServerState; nam
             Cancel
           </Button>
         )}
-        <span className="text-xs text-muted-foreground">Stored only on this machine in .agentroom/runs/secrets.json.</span>
+        <span className="text-xs text-muted-foreground">Stored only on this machine in .cox/runs/secrets.json.</span>
       </div>
     </form>
   )

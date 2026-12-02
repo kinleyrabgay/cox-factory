@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 function repo(): string {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-know-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-know-'));
   roots.push(root);
   const files: Record<string, string> = {
     'src/core/db.ts': "export function query(sql: string) {\n  return sql;\n}\nexport const POOL = 1;\n",
@@ -210,8 +210,8 @@ describe('generated docs', () => {
     const input = { graph: g, cards: {}, repoName: 'demo' };
     const sections = docSections('architecture', input);
     const first = mergeDoc('architecture', null, sections);
-    const edited = first.replace('# Architecture', '# Architecture\n\nWritten by a human.').replace(/(<!-- agentroom:begin flows -->)[\s\S]*?(<!-- agentroom:end flows -->)/, '$1\nold flows\n$2');
-    const tampered = edited.replace(/(<!-- agentroom:begin overview -->)[\s\S]*?(<!-- agentroom:end overview -->)/, '$1\nold overview\n$2');
+    const edited = first.replace('# Architecture', '# Architecture\n\nWritten by a human.').replace(/(<!-- cox:begin flows -->)[\s\S]*?(<!-- cox:end flows -->)/, '$1\nold flows\n$2');
+    const tampered = edited.replace(/(<!-- cox:begin overview -->)[\s\S]*?(<!-- cox:end overview -->)/, '$1\nold overview\n$2');
     expect([...changedSections(tampered, sections)].sort()).toEqual(['flows', 'overview']);
     const next = mergeDoc('architecture', tampered, sections, ['flows']);
     expect(next).toContain('Written by a human.');

@@ -7,7 +7,7 @@ export const MAX_FILE_BYTES = 256 * 1024;
 const SKIP_DIRS = new Set([
   'node_modules',
   '.git',
-  '.agentroom',
+  '.cox',
   'dist',
   'build',
   'out',

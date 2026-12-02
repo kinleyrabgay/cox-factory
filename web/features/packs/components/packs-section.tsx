@@ -93,7 +93,7 @@ function PackList() {
           <ul className="mt-1.5 space-y-0.5">
             {result.conflicts.map((c) => (
               <li key={c} className="font-mono text-xs">
-                .agentroom/{c}
+                .cox/{c}
               </li>
             ))}
           </ul>
@@ -105,7 +105,7 @@ function PackList() {
         ))}
       </ul>
       <p className="text-xs text-muted-foreground">
-        From the terminal: <code className="font-mono">agentroom pack add &lt;name or folder&gt;</code>. A pack is a folder with <code className="font-mono">pack.json</code>, so your team can write its own.
+        From the terminal: <code className="font-mono">cox pack add &lt;name or folder&gt;</code>. A pack is a folder with <code className="font-mono">pack.json</code>, so your team can write its own.
       </p>
     </div>
   )

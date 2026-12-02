@@ -14,7 +14,7 @@ import { requireToken } from '../src/server/http/auth.js';
 import { GoalStatus, NotificationKind } from '../src/shared/enums.js';
 import type { Bot } from '../src/shared/types/index.js';
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-extras-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cox-extras-'));
 const bot = { id: 'developer', name: 'Developer', role: 'developer', dir: '03-developer', order: 3, prompt: '', skills: [], tools: [], localSkills: [] } as unknown as Bot;
 
 describe('bot memory', () => {
@@ -144,9 +144,9 @@ describe('phone approvals', () => {
     remotePublicRoutes(app, remote);
 
     // A remote token is not a session token.
-    expect((await app.request('/api/info', { headers: { 'x-agentroom-token': token } })).status).toBe(401);
+    expect((await app.request('/api/info', { headers: { 'x-cox-token': token } })).status).toBe(401);
     // Through the tunnel, the API is not even there.
-    expect((await app.request('/api/info', { headers: { 'x-agentroom-token': 'session-token', 'cf-ray': 'x' } })).status).toBe(404);
+    expect((await app.request('/api/info', { headers: { 'x-cox-token': 'session-token', 'cf-ray': 'x' } })).status).toBe(404);
     // The remote API needs the remote token.
     expect((await app.request('/remote-api/pending', { headers: { 'cf-ray': 'x' } })).status).toBe(401);
     const ok = await app.request('/remote-api/pending', { headers: { 'cf-ray': 'x', [REMOTE_TOKEN_HEADER]: token } });

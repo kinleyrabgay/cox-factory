@@ -78,12 +78,12 @@ describe('upload detection', () => {
 describe('UploadStore', () => {
   it('saves, resolves and serves metadata', () => {
     const root = tmp();
-    const store = new UploadStore(path.join(root, '.agentroom/runs/uploads'), root);
+    const store = new UploadStore(path.join(root, '.cox/runs/uploads'), root);
     const a = store.save({ name: 'shot.png', mime: 'image/png', bytes: png(64, 32) });
     expect(isUploadId(a.id)).toBe(true);
     expect(a).toMatchObject({ name: 'shot.png', kind: AttachmentKind.Image, width: 64, height: 32 });
     const r = store.get(a.id)!;
-    expect(r.relPath).toBe(`.agentroom/runs/uploads/${a.id}/shot.png`);
+    expect(r.relPath).toBe(`.cox/runs/uploads/${a.id}/shot.png`);
     expect(fs.readFileSync(r.path).equals(png(64, 32))).toBe(true);
   });
 
@@ -137,7 +137,7 @@ describe('upload routes', () => {
 
   it('uploads with the header token and serves the file with ?t= on GET only', async () => {
     const { app } = makeApp();
-    const res = await app.request('/api/uploads', { method: 'POST', body: form('shot.png', png(8, 4), 'image/png'), headers: { 'x-agentroom-token': 'tok' } });
+    const res = await app.request('/api/uploads', { method: 'POST', body: form('shot.png', png(8, 4), 'image/png'), headers: { 'x-cox-token': 'tok' } });
     expect(res.status).toBe(200);
     const a = await res.json();
     expect(a).toMatchObject({ kind: 'image', width: 8, height: 4 });
@@ -151,15 +151,15 @@ describe('upload routes', () => {
     expect((await app.request(`/api/uploads/${a.id}/meta?t=tok`)).status).toBe(401);
     expect((await app.request(`/api/uploads?t=tok`, { method: 'POST', body: form('x.txt', Buffer.from('x'), 'text/plain') })).status).toBe(401);
     expect((await app.request(`/api/uploads/${a.id}?t=wrong`)).status).toBe(401);
-    expect((await app.request(`/api/uploads/${a.id}/meta`, { headers: { 'x-agentroom-token': 'tok' } })).status).toBe(200);
+    expect((await app.request(`/api/uploads/${a.id}/meta`, { headers: { 'x-cox-token': 'tok' } })).status).toBe(200);
     // Encoded traversal never qualifies for the query token, and is not found with the header token.
     expect((await app.request(`/api/uploads/..%2F..%2Fsecrets?t=tok`)).status).toBe(401);
-    expect((await app.request(`/api/uploads/..%2F..%2Fsecrets`, { headers: { 'x-agentroom-token': 'tok' } })).status).toBe(404);
+    expect((await app.request(`/api/uploads/..%2F..%2Fsecrets`, { headers: { 'x-cox-token': 'tok' } })).status).toBe(404);
   });
 
   it('rejects requests without a file', async () => {
     const { app } = makeApp();
-    const res = await app.request('/api/uploads', { method: 'POST', body: new FormData(), headers: { 'x-agentroom-token': 'tok' } });
+    const res = await app.request('/api/uploads', { method: 'POST', body: new FormData(), headers: { 'x-cox-token': 'tok' } });
     expect(res.status).toBe(400);
   });
 });
@@ -172,7 +172,7 @@ describe('content blocks', () => {
     size: 1,
     kind,
     path: `/abs/${name}`,
-    relPath: `.agentroom/runs/uploads/x/${name}`,
+    relPath: `.cox/runs/uploads/x/${name}`,
   });
   const files: Record<string, Buffer> = { '/abs/a.png': png(1, 1), '/abs/b.pdf': pdf(), '/abs/c.md': Buffer.from('# hi'), '/abs/d.zip': Buffer.from('PK') };
 
@@ -185,7 +185,7 @@ describe('content blocks', () => {
     expect(blocks.map((b) => b.type)).toEqual(['text', 'image', 'document', 'text']);
     const intro = blocks[0] as { text: string };
     expect(intro.text).toContain('What is this?');
-    expect(intro.text).toContain('Attached: d.zip (file) — saved at .agentroom/runs/uploads/x/d.zip');
+    expect(intro.text).toContain('Attached: d.zip (file) — saved at .cox/runs/uploads/x/d.zip');
     expect(blocks[1]).toMatchObject({ source: { type: 'base64', media_type: 'image/png', data: png(1, 1).toString('base64') } });
     expect(blocks[2]).toMatchObject({ source: { media_type: 'application/pdf' }, title: 'b.pdf' });
     expect((blocks[3] as { text: string }).text).toBe('--- c.md ---\n# hi');
@@ -293,6 +293,6 @@ describe('goal attachments', () => {
     const planner = provider.requests.find((r) => r.bot.role === 'planner')!;
     expect(planner.attachments?.map((x) => x.id)).toEqual([a.id]);
     expect(planner.prompt).toContain('## Files the human attached to this goal');
-    expect(planner.prompt).toContain(`.agentroom/runs/uploads/${a.id}/bug.png`);
+    expect(planner.prompt).toContain(`.cox/runs/uploads/${a.id}/bug.png`);
   });
 });

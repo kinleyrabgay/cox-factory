@@ -16,8 +16,8 @@ import { duration, pct, usd } from "../lib/format"
 import { SpendChart } from "./spend-chart"
 import { ExperimentsPanel } from "@/features/engine/components/experiments-panel"
 
-const PERIOD_KEY = "agentroom.insights.period"
-const TAB_KEY = "agentroom.insights.tab"
+const PERIOD_KEY = "cox.insights.period"
+const TAB_KEY = "cox.insights.tab"
 type InsightsTab = "overview" | "experiments"
 
 function savedTab(): InsightsTab {

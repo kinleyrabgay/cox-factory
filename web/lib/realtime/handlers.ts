@@ -85,7 +85,7 @@ export function handleServerMessage(msg: ServerMessage) {
     case ServerMessageKind.BridgeCmd: {
       const dispatch = getBridgeDispatcher()
       if (dispatch) dispatch(msg.botId, msg.id, msg.cmd, msg.actor)
-      else send({ type: ClientMessageType.BridgeResult, id: msg.id, ok: false, error: "The preview is not mounted in the AgentRoom UI." })
+      else send({ type: ClientMessageType.BridgeResult, id: msg.id, ok: false, error: "The preview is not mounted in the Cox UI." })
       return
     }
 

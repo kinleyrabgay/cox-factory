@@ -1,4 +1,4 @@
-# AgentRoom roadmap: trust, control and daily use
+# Cox roadmap: trust, control and daily use
 
 > What comes after P4: see the [platform plan](platform-plan.md) (intake, proof, knowledge, team, engine, cloud).
 
@@ -55,7 +55,7 @@ Settings page sections:
   write, push, PR, GitHub write and approval, with who decided it (git user, "auto" by policy,
   "session rule", or "remote"), plus the goal, bot and time.
 - **Settings store:**
-  - `.agentroom/settings.json` (committed, team-wide): budgets, model per phase, security policy,
+  - `.cox/settings.json` (committed, team-wide): budgets, model per phase, security policy,
     schedules defaults.
   - `runs/secrets.json` (local, never committed): webhook URLs, SMTP, tunnel.
 - New sidebar groups, the Settings page shell, and the Audit log page.
@@ -89,7 +89,7 @@ Settings page sections:
 
 ### P2: Diff review, PRs and isolation (done)
 
-1. **Worktree per goal:** `git worktree add runs/worktrees/<G-n> -b agentroom/<g-n>`.
+1. **Worktree per goal:** `git worktree add runs/worktrees/<G-n> -b cox/<g-n>`.
    - The main `node_modules` is symlinked in, and bots run there, never in the user's working copy.
    - Goals can run in parallel.
 2. **Checkpoints:**
@@ -111,7 +111,7 @@ Settings page sections:
    Configurable in Settings and overridable per goal.
 3. **Replay and timeline:** a scrubber over a goal's ledger and events, with one lane per bot (tool
    calls, messages, approvals, checkpoints and their diffs), running cost, and playback.
-4. **Goal templates:** `.agentroom/goal-templates/*.md` (committed, editable), each with form fields
+4. **Goal templates:** `.cox/goal-templates/*.md` (committed, editable), each with form fields
    and planner guidance.
 5. **Bot memory:**
    - `bots/<dir>/memory.md` (committed) is added to the bot's context.
@@ -120,9 +120,9 @@ Settings page sections:
 
 ### P4: Automation and insights (done, except PR review from a link)
 
-1. **Schedules:** `.agentroom/schedules.json` (committed). Cron jobs that send a prompt to a bot or
+1. **Schedules:** `.cox/schedules.json` (committed). Cron jobs that send a prompt to a bot or
    start a goal from a template (presets: nightly e2e in the in-app browser, weekly dependency check).
-   Run history is kept, and failures raise an alert. Jobs only run while AgentRoom is running.
+   Run history is kept, and failures raise an alert. Jobs only run while Cox is running.
 2. **Visual QA:**
    - A `browser_screenshot` tool renders the page via `html-to-image`, served by the preview proxy.
    - Screenshots are saved under `runs/screenshots/` and attached to tasks as before/after. "Before"
@@ -145,12 +145,12 @@ Settings page sections:
 ## Principles
 
 - Nothing is written to GitHub, Slack, email or a public URL without an explicit, logged action.
-- Committed configuration (`.agentroom/*`) is separate from personal or secret data (`runs/`,
+- Committed configuration (`.cox/*`) is separate from personal or secret data (`runs/`,
   never committed).
 - Every gate shows *why*: the finding, the rule, the risk score.
 
 ## Status (2026-10-20)
 
-- **Done:** P0–P4 except PR review from a link. Worktrees live outside the repo (`~/.agentroom/worktrees/<repo>-<hash>/<G-n>`) so tools that ignore `.gitignore` never see a second copy of the code.
+- **Done:** P0–P4 except PR review from a link. Worktrees live outside the repo (`~/.cox/worktrees/<repo>-<hash>/<G-n>`) so tools that ignore `.gitignore` never see a second copy of the code.
 - **Automation:** schedules and triggers run on this machine; background mode is a macOS LaunchAgent. Triggers poll Sentry and the GitHub board every 5 minutes and stop after the plan by default.
 - **Next:** a cloud runner (the `runner` field on schedules and triggers is already in the committed config), background mode on Linux/Windows, PR review from a link, email digests over SMTP.

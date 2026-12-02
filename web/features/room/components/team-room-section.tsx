@@ -27,7 +27,7 @@ const ROLES: { value: MemberRole; label: string; sublabel: string }[] = [
 const DAYS = [1, 7, 30, 90].map((d) => ({ value: d, label: d === 1 ? "1 day" : `${d} days` }))
 const POLL_MS = 5000
 
-/** Settings → Team room: share this AgentRoom with teammates (LAN or tunnel), invite, roles, revoke. */
+/** Settings → Team room: share this Cox with teammates (LAN or tunnel), invite, roles, revoke. */
 export function TeamRoomSection() {
   const [status, setStatus] = useState<RoomStatus | null>(null)
   const [invite, setInvite] = useState<RoomInvite | null>(null)
@@ -176,7 +176,7 @@ function LanRow({ status, busy, run }: { status: RoomStatus; busy: string | null
           {status.lan.enabled ? (
             <span className="font-mono">{status.lan.url}</span>
           ) : options.length ? (
-            "Same Wi‑Fi or office network. Off until you turn it on, every time AgentRoom starts."
+            "Same Wi‑Fi or office network. Off until you turn it on, every time Cox starts."
           ) : (
             "No network connection found."
           )}

@@ -6,7 +6,7 @@ import { aliasTool, classifyFailure, RunEvents, systemText, type RunUsage } from
 /** Loaded lazily: `@openai/codex-sdk` is an optional dependency. A variable keeps bundlers from inlining it. */
 const SDK = '@openai/codex-sdk';
 
-// The subset of the Codex SDK AgentRoom uses (see @openai/codex-sdk dist/index.d.ts).
+// The subset of the Codex SDK Cox uses (see @openai/codex-sdk dist/index.d.ts).
 type CodexItem =
   | { id: string; type: 'agent_message'; text: string }
   | { id: string; type: 'reasoning'; text: string }
@@ -39,7 +39,7 @@ const defaultFactory: CodexFactory = async (opts) => {
   try {
     mod = (await import(SDK)) as typeof mod;
   } catch {
-    throw new ProviderUnavailableError('Codex is not installed. Run: npm install -g @openai/codex-sdk (or add it next to AgentRoom).', 'not-installed');
+    throw new ProviderUnavailableError('Codex is not installed. Run: npm install -g @openai/codex-sdk (or add it next to Cox).', 'not-installed');
   }
   return new mod.Codex(opts);
 };
@@ -48,9 +48,9 @@ const EFFORTS = new Set(['minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
 
 /**
  * Runs bots on OpenAI Codex (`codex exec` under the hood, via @openai/codex-sdk). Experimental.
- * Codex runs its own agent loop, so AgentRoom can't approve single commands: writes and shell are
+ * Codex runs its own agent loop, so Cox can't approve single commands: writes and shell are
  * confined by Codex's sandbox to the goal's folder, with network off unless enabled in Settings.
- * AgentRoom's host tools are served to it over MCP (HostToolBridge).
+ * Cox's host tools are served to it over MCP (HostToolBridge).
  */
 export class CodexProvider implements Provider {
   readonly id = ProviderId.Codex;
@@ -108,7 +108,7 @@ export class CodexProvider implements Provider {
 /** Codex model ids look like gpt-*, o*, codex-*; a Claude model id means "use Codex's own default". */
 export const isCodexModel = (m: string | undefined): m is string => !!m && !/^claude|^(opus|sonnet|haiku|fable)\b/i.test(m);
 
-/** Map Codex's JSONL events to AgentRoom events. Exported for tests. */
+/** Map Codex's JSONL events to Cox events. Exported for tests. */
 export async function consumeCodexEvents(stream: AsyncIterable<CodexEvent>, events: RunEvents, usage: RunUsage, prices: { inPerMtok: number; outPerMtok: number }): Promise<RunResult> {
   let final = '';
   let failure: string | undefined;

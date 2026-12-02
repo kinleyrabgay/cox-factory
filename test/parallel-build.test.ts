@@ -59,7 +59,7 @@ class ScriptProvider implements Provider {
 
 describe('parallel builders', () => {
   it('builds non-overlapping tasks side by side and commits each task its own files', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-par-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-par-'));
     sh(root, 'init', '-q', '-b', 'main');
     sh(root, 'config', 'user.email', 't@example.com');
     sh(root, 'config', 'user.name', 'T');

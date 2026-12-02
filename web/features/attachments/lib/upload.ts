@@ -25,9 +25,9 @@ export function uploadFile(file: File, onProgress: (p: number) => void): { promi
         // non-JSON body (e.g. an older server's 404 page)
       }
       if (xhr.status >= 200 && xhr.status < 300 && data.id) resolve(data as Attachment)
-      else reject(new Error(data.error ?? (xhr.status === 404 ? "This AgentRoom server can't take attachments yet — restart it after updating." : `Upload failed (${xhr.status})`)))
+      else reject(new Error(data.error ?? (xhr.status === 404 ? "This Cox server can't take attachments yet — restart it after updating." : `Upload failed (${xhr.status})`)))
     }
-    xhr.onerror = () => reject(new Error("Upload failed — is AgentRoom still running?"))
+    xhr.onerror = () => reject(new Error("Upload failed — is Cox still running?"))
     xhr.onabort = () => reject(new Error("Upload cancelled"))
     const form = new FormData()
     form.append("file", file, file.name)

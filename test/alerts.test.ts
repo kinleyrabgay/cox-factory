@@ -49,7 +49,7 @@ describe('AlertService', () => {
     const { hub, channel, notify } = setup();
     notify(NotificationKind.PlanReady, 'Plan ready: G-1');
     expect(channel.notified).toHaveLength(1);
-    expect(channel.notified[0]).toMatchObject({ title: 'Plan ready: G-1', sound: 'Glass', subtitle: 'AgentRoom · demo' });
+    expect(channel.notified[0]).toMatchObject({ title: 'Plan ready: G-1', sound: 'Glass', subtitle: 'Cox · demo' });
 
     const client = { send() {} };
     hub.add(client);

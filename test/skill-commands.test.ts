@@ -9,8 +9,8 @@ const bot = { id: 'qa', skills: ['testing'], localSkills: [{ ...skill('cart-smok
 
 describe('expandSkillCommands', () => {
   it('turns assigned and own skills into instructions', () => {
-    expect(expandSkillCommands(bot, '/testing check the cart', library)).toBe('Use the `agentroom:testing` skill for this.\n\ncheck the cart');
-    expect(expandSkillCommands(bot, '/cart-smoke', library)).toBe('Use the `agentroom-bot-qa:cart-smoke` skill for this.');
+    expect(expandSkillCommands(bot, '/testing check the cart', library)).toBe('Use the `cox:testing` skill for this.\n\ncheck the cart');
+    expect(expandSkillCommands(bot, '/cart-smoke', library)).toBe('Use the `cox-bot-qa:cart-smoke` skill for this.');
   });
   it('inlines unassigned library skills and keeps unknown tokens', () => {
     const out = expandSkillCommands(bot, '/planning /nope do it', library);

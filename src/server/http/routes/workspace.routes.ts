@@ -27,7 +27,7 @@ export function workspaceRoutes(app: Hono, workspace: WorkspaceService, audit: H
       const { project, sharedWith } = workspace.create(String(name ?? ''), Array.isArray(paths) ? paths : [], { ...(primary ? { primary } : {}), ...(ws ? { workspace: ws } : {}) });
       const ref = `${project.workspace}/${project.name}`;
       audit(AuditKind.Settings, `Created project ${ref} (${project.repos.map((r) => r.id).join(', ')})`);
-      return { project, sharedWith, start: `agentroom start --project ${ref}` };
+      return { project, sharedWith, start: `cox start --project ${ref}` };
     });
   });
   const editProject = async (c: Context, ref: string | undefined) => {

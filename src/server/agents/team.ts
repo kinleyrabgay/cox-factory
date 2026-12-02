@@ -38,7 +38,7 @@ export interface TeamDeps {
   security?: SecurityService;
   /** Files the human attached to messages. */
   uploads?: UploadStore;
-  /** External MCP servers (Sentry, …) added in AgentRoom. */
+  /** External MCP servers (Sentry, …) added in Cox. */
   mcp?: McpService;
   /** Repo context: the map in every bot's instructions and the context_* tools. */
   context?: ContextService;

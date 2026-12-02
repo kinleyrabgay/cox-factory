@@ -8,9 +8,9 @@ import { readJson, writeJson } from '../fs/json.js';
 export type SettingsScope = 'team' | 'personal';
 
 export interface SettingsRepository {
-  /** Team settings with your personal overrides on top (what AgentRoom uses). */
+  /** Team settings with your personal overrides on top (what Cox uses). */
   get(): Settings;
-  /** Team settings only (`.agentroom/settings.json`). */
+  /** Team settings only (`.cox/settings.json`). */
   team(): Settings;
   /**
    * Deep-merge a partial update, validate, persist. `team` (default) writes the committed file;
@@ -24,7 +24,7 @@ export interface SettingsRepository {
 }
 
 /**
- * `.agentroom/settings.json` is the team's (committed); `runs/settings.local.json` holds your personal
+ * `.cox/settings.json` is the team's (committed); `runs/settings.local.json` holds your personal
  * overrides (only the keys you changed). Missing files = defaults / no overrides.
  */
 export class FsSettingsRepository implements SettingsRepository {
@@ -48,7 +48,7 @@ export class FsSettingsRepository implements SettingsRepository {
     try {
       return SettingsSchema.parse(deepMerge(withReplacedPhases(this.team(), local), local));
     } catch (err) {
-      console.error(`[agentroom] Ignoring invalid personal settings (${this.localFile}): ${describe(err)}`);
+      console.error(`[cox] Ignoring invalid personal settings (${this.localFile}): ${describe(err)}`);
       return this.team();
     }
   }

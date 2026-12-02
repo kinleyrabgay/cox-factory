@@ -30,8 +30,8 @@ export function TokenGate({ children }: { children: React.ReactNode }) {
             </EmptyMedia>
             <EmptyTitle>This tab&apos;s session ended</EmptyTitle>
             <EmptyDescription>
-              AgentRoom was restarted or stopped, so this tab&apos;s link no longer works. Open the new URL printed by{" "}
-              <code className="font-mono">agentroom start</code>, and close this tab.
+              Cox was restarted or stopped, so this tab&apos;s link no longer works. Open the new URL printed by{" "}
+              <code className="font-mono">cox start</code>, and close this tab.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -48,7 +48,7 @@ export function TokenGate({ children }: { children: React.ReactNode }) {
             </EmptyMedia>
             <EmptyTitle>Missing session token</EmptyTitle>
             <EmptyDescription>
-              Open the full URL printed by <code className="font-mono">agentroom start</code> in your terminal.
+              Open the full URL printed by <code className="font-mono">cox start</code> in your terminal.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>

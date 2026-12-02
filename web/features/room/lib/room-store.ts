@@ -53,7 +53,7 @@ export function applyRoom(push: RoomPush) {
   }
 }
 
-/** A teammate's browser (not the person running AgentRoom). */
+/** A teammate's browser (not the person running Cox). */
 export const isMember = (me: RoomMe | null) => !!me && me.role !== "owner"
 
 /** May approve, answer and start goals (owner or approver). Unknown yet counts as yes: the server decides. */

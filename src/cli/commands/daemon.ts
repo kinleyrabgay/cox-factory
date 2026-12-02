@@ -3,9 +3,9 @@ import { ProviderId } from '../../shared/enums.js';
 import { BACKGROUND_SUPPORTED, UNSUPPORTED_MESSAGE, backgroundStatus, installBackground, uninstallBackground } from '../../server/runner/background.js';
 import { currentProject, ensureInitialized } from '../context.js';
 
-/** `agentroom daemon install|uninstall|status`: keep AgentRoom running in the background (macOS). */
+/** `cox daemon install|uninstall|status`: keep Cox running in the background (macOS). */
 export function registerDaemon(program: Command) {
-  const daemon = program.command('daemon').description('run AgentRoom in the background so schedules fire while the UI is closed (macOS)');
+  const daemon = program.command('daemon').description('run Cox in the background so schedules fire while the UI is closed (macOS)');
 
   const opts = (o: { port?: string; provider?: string }) => {
     const project = currentProject();
@@ -27,14 +27,14 @@ export function registerDaemon(program: Command) {
 
   daemon
     .command('install')
-    .description('start AgentRoom at login and keep it running')
+    .description('start Cox at login and keep it running')
     .option('--port <n>', 'port (default from config)')
     .option('-p, --provider <name>', 'agent provider')
     .action(async (o) => {
       guard();
       const st = await installBackground(opts(o));
       console.log(`Background mode is ${st.running ? 'running' : 'installed'} (${st.label}).`);
-      console.log(`Open it any time with: agentroom start   ·   log: ${st.logFile}`);
+      console.log(`Open it any time with: cox start   ·   log: ${st.logFile}`);
     });
 
   daemon

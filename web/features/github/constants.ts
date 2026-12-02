@@ -30,6 +30,6 @@ export const OPTION_COLORS: Record<string, string> = {
 }
 
 /** localStorage key for the last chosen assignee filter. */
-export const ASSIGNEE_STORAGE_KEY = "agentroom-github-assignee"
+export const ASSIGNEE_STORAGE_KEY = "cox-github-assignee"
 
 export const URL_PLACEHOLDER = "https://github.com/orgs/acme/projects/12"

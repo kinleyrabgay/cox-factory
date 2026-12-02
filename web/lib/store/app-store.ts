@@ -32,7 +32,7 @@ export interface AppState {
   /** True once the token was read on the client (it may be empty). */
   tokenChecked: boolean
   /**
-   * The server refused this tab's token (usually: AgentRoom restarted with a new one). The tab stops
+   * The server refused this tab's token (usually: Cox restarted with a new one). The tab stops
    * calling the API and reconnecting, since every refused call counts as a failed sign-in and enough
    * of them lock this machine out, including the tab that has the new link.
    */
@@ -61,7 +61,7 @@ export interface AppState {
   mcp: McpSnapshot | null
   /** Schedules, triggers and run history (StateType.Automation push). */
   automation: AutomationSnapshot | null
-  /** Team-wide settings (`.agentroom/settings.json`); null until loaded. */
+  /** Team-wide settings (`.cox/settings.json`); null until loaded. */
   settings: Settings | null
   /** Models the current provider offers (GET /api/models), fetched once. */
   models: ProviderModels | null
@@ -105,7 +105,7 @@ export function setFindings(value: unknown) {
   }
   if (!warnedFindings) {
     warnedFindings = true
-    console.warn("[AgentRoom] Security findings unavailable from this server; showing none.")
+    console.warn("[Cox] Security findings unavailable from this server; showing none.")
   }
 }
 

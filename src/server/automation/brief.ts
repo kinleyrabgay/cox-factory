@@ -67,5 +67,5 @@ export function digestText(project: string, b: Brief, url: string): string {
     b.goalsFailed ? `${b.goalsFailed} failed` : '',
     `$${b.spentUsd.toFixed(2)} spent`,
   ].filter(Boolean);
-  return `AgentRoom · ${project}: ${parts.join(', ')}. Open: ${url}`;
+  return `Cox · ${project}: ${parts.join(', ')}. Open: ${url}`;
 }

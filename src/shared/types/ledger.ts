@@ -1,6 +1,6 @@
 import type { ActorType, AuditKind, WorkPhase } from '../enums.js';
 
-/** One bot run. Appended to `.agentroom/runs/ledger.jsonl`; the basis for budgets, insights and replay. */
+/** One bot run. Appended to `.cox/runs/ledger.jsonl`; the basis for budgets, insights and replay. */
 export interface LedgerEntry {
   id: string;
   /** Run end, ISO. */
@@ -40,7 +40,7 @@ export interface AuditActor {
   name: string;
 }
 
-/** Append-only audit record (`.agentroom/runs/audit.jsonl`). */
+/** Append-only audit record (`.cox/runs/audit.jsonl`). */
 export interface AuditEntry {
   id: string;
   ts: string;
@@ -51,7 +51,7 @@ export interface AuditEntry {
   botId?: string;
   goalId?: string;
   taskId?: string;
-  /** One line, human readable: "git push origin agentroom/g-1". */
+  /** One line, human readable: "git push origin cox/g-1". */
   summary: string;
   decision?: 'allowed' | 'denied';
   /** Structured detail (tool input, finding, etc.). */

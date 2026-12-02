@@ -10,7 +10,7 @@ import { installedInfo, packSkill, sha256, validateSkill } from '../src/server/r
 import type { Fetcher } from '../src/server/registry/client.js';
 import { RegistryService, refFromSource } from '../src/server/registry/registry.service.js';
 
-const tmp = (p = 'agentroom-reg-') => fs.mkdtempSync(path.join(os.tmpdir(), p));
+const tmp = (p = 'cox-reg-') => fs.mkdtempSync(path.join(os.tmpdir(), p));
 const SKILL = '---\nname: lint-fix\ndescription: Fix lint errors the way this team likes them fixed.\n---\n# Lint fix\n\nRun the linter, fix errors, re-run until clean.\n';
 
 function files(extra: Record<string, string> = {}): FileMap {

@@ -23,7 +23,7 @@ export interface FindingsStoreDeps {
 }
 
 /**
- * Security findings for the project, in `.agentroom/runs/security.json`.
+ * Security findings for the project, in `.cox/runs/security.json`.
  * Rescans dedupe against existing findings and mark the ones that disappeared as fixed.
  */
 export class FindingsStore {

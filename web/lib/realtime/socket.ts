@@ -19,7 +19,7 @@ export function send(msg: ClientMessage) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg))
 }
 
-/** Open (and keep reopening) the live channel to the AgentRoom server. */
+/** Open (and keep reopening) the live channel to the Cox server. */
 export function connect() {
   const { token, sessionEnded } = useAppStore.getState()
   if (!token || ws || sessionEnded) return
@@ -64,7 +64,7 @@ export function connect() {
       useRoomStore.setState({ removed: true })
       return
     }
-    // The owner's token was refused (AgentRoom restarted): stop instead of retrying a dead token forever.
+    // The owner's token was refused (Cox restarted): stop instead of retrying a dead token forever.
     if (e.code === WS_UNAUTHORIZED) {
       endSession()
       return

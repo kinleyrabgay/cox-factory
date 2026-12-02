@@ -17,7 +17,7 @@ export interface Notification {
   answer?: string;
 }
 
-/** Personal alert preferences (stored per machine in `.agentroom/runs/alerts.json`, not committed). */
+/** Personal alert preferences (stored per machine in `.cox/runs/alerts.json`, not committed). */
 export interface AlertPrefs {
   /** Native OS notifications (macOS Notification Center / notify-send). */
   system: boolean;
@@ -27,7 +27,7 @@ export interface AlertPrefs {
   soundName: string;
   /** Speak a short line, e.g. "QA: tests passed". */
   voice: boolean;
-  /** Only alert when no AgentRoom tab is focused. */
+  /** Only alert when no Cox tab is focused. */
   onlyWhenAway: boolean;
 }
 
@@ -37,7 +37,7 @@ export interface AlertCapabilities {
   system: boolean;
   sound: boolean;
   voice: boolean;
-  /** terminal-notifier is installed: clicking a notification opens AgentRoom. */
+  /** terminal-notifier is installed: clicking a notification opens Cox. */
   clickToOpen: boolean;
   sounds: string[];
 }

@@ -43,10 +43,10 @@ export function RunnerCallout({ compact }: { compact?: boolean }) {
             {!st
               ? ""
               : on
-                ? "Schedules and triggers run even when the AgentRoom tab is closed, while this Mac is awake."
+                ? "Schedules and triggers run even when the Cox tab is closed, while this Mac is awake."
                 : st.supported
-                  ? "Schedules only run while AgentRoom is open. Turn this on to run them with the tab closed."
-                  : "Background mode is macOS-only for now. Keep AgentRoom running for schedules to fire."}
+                  ? "Schedules only run while Cox is open. Turn this on to run them with the tab closed."
+                  : "Background mode is macOS-only for now. Keep Cox running for schedules to fire."}
           </p>
         )}
       </div>

@@ -14,7 +14,7 @@ import { cleanScenario, defaultScenarios } from './scenario.js';
 
 export interface ProofServiceDeps {
   root: string;
-  /** `.agentroom/runs`. */
+  /** `.cox/runs`. */
   runsDir: string;
   settings: () => Settings;
   /** Folder for throwaway "before" checkouts. */
@@ -32,7 +32,7 @@ export interface ProofTarget {
 
 const FILE_RE = /^[A-Za-z0-9._-]+\.(png|gif|json)$/;
 /** Marker the PR body uses until images are published (replaced at PR time). */
-export const PROOF_MARK = '<!-- agentroom:proof -->';
+export const PROOF_MARK = '<!-- cox:proof -->';
 
 /**
  * Proof of work: start the app from the goal's folder, run scenarios in a headless browser,

@@ -308,7 +308,7 @@ function TrackerToolbar({ tracker }: { tracker: TrackerId }) {
           </Button>
         )}
         <span className="ml-auto">
-          <ToneBadge size="sm" tone={syncOn ? "brand" : "neutral"} title={syncOn ? "Goals from these issues update them; see the setup menu" : "AgentRoom only reads from this tracker"}>
+          <ToneBadge size="sm" tone={syncOn ? "brand" : "neutral"} title={syncOn ? "Goals from these issues update them; see the setup menu" : "Cox only reads from this tracker"}>
             {syncOn ? "Status sync on" : "Read-only"}
           </ToneBadge>
         </span>

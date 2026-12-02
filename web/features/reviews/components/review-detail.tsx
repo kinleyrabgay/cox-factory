@@ -133,7 +133,7 @@ function Header({ review: r, onBack }: { review: PrReview; onBack: () => void })
             <FolderXIcon />
           </Button>
         )}
-        {!isRunning(r) && <ConfirmDelete title={`Delete the review of #${r.number}?`} description="Removes the draft from AgentRoom. Anything already posted stays on GitHub." onConfirm={remove} />}
+        {!isRunning(r) && <ConfirmDelete title={`Delete the review of #${r.number}?`} description="Removes the draft from Cox. Anything already posted stays on GitHub." onConfirm={remove} />}
       </div>
     </header>
   )

@@ -8,7 +8,7 @@ import type { RunResult } from '../provider.js';
 type SdkResult = Extract<SDKMessage, { type: 'result' }>;
 
 /**
- * Translates Claude Agent SDK messages into AgentRoom events (logged) and stream deltas (live).
+ * Translates Claude Agent SDK messages into Cox events (logged) and stream deltas (live).
  * One instance per run; holds the run's session id, final result and context fill.
  */
 export class ClaudeStreamMapper {

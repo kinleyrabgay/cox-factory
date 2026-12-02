@@ -61,7 +61,7 @@ export class ContextReader {
     if (graph) this.graph = graph;
   }
 
-  /** The current graph (null until `agentroom context build` has run). */
+  /** The current graph (null until `cox context build` has run). */
   current(): ContextGraph | null {
     const file = contextPaths(this.root).graph;
     let mtime = 0;
@@ -99,7 +99,7 @@ export class ContextReader {
 
   private need(): ContextGraph {
     const g = this.current();
-    if (!g) throw new Error('No repo context yet. Run `agentroom context build`.');
+    if (!g) throw new Error('No repo context yet. Run `cox context build`.');
     return g;
   }
 

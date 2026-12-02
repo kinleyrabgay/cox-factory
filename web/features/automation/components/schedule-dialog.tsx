@@ -135,7 +135,7 @@ function ScheduleForm({ draft, onDone }: { draft: ScheduleDraft; onDone: () => v
         <DialogTitle className="flex items-center gap-2">
           <CalendarClockIcon className="size-4 text-brand" /> {draft.id ? "Edit schedule" : "New schedule"}
         </DialogTitle>
-        <DialogDescription>Runs on this Mac while AgentRoom is running. Turn on background mode so it runs with the tab closed.</DialogDescription>
+        <DialogDescription>Runs on this Mac while Cox is running. Turn on background mode so it runs with the tab closed.</DialogDescription>
       </DialogHeader>
 
       <div className="space-y-5">

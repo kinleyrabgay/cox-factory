@@ -109,7 +109,7 @@ export interface GrepHit {
 }
 
 /**
- * Searches indexed files only (so ignored files, secrets and `.agentroom/runs` are never read).
+ * Searches indexed files only (so ignored files, secrets and `.cox/runs` are never read).
  * `pattern` is a regex when it compiles, else a literal; case-insensitive unless it has capitals.
  */
 export function grepIndexed(root: string, graph: ContextGraph, pattern: string, opts: { path?: string; limit?: number } = {}): GrepHit[] {

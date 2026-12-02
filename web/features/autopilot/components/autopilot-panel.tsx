@@ -79,7 +79,7 @@ export function AutopilotPanel({ goal }: { goal: Goal }) {
           <Step
             state={!v ? "wait" : v.failsOnBase === true ? "ok" : "fail"}
             title="Fails on the starting commit"
-            detail={!v ? "Checked by AgentRoom, not the bot." : v.failsOnBase === true ? "The test catches the bug." : v.failsOnBase === false ? "The test passes without the fix, so it doesn't prove the bug." : "Couldn't run it on the starting commit."}
+            detail={!v ? "Checked by Cox, not the bot." : v.failsOnBase === true ? "The test catches the bug." : v.failsOnBase === false ? "The test passes without the fix, so it doesn't prove the bug." : "Couldn't run it on the starting commit."}
           />
           <Step
             state={!v ? "wait" : v.passesOnHead === true ? "ok" : "fail"}

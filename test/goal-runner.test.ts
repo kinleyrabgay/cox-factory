@@ -38,7 +38,7 @@ class FakeProvider implements Provider {
 }
 
 function setup(scripts: Record<string, Script>) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-goal-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-goal-'));
   const project = new Project(root);
   project.init();
   // Make every tool call allowed without asking.
@@ -188,7 +188,7 @@ describe('GoalRunner', () => {
 
 describe('ask_human', () => {
   it('blocks until the human answers', async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-ask-'));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-ask-'));
     const project = new Project(root);
     project.init();
     const hub = new Hub(project.paths.runs);

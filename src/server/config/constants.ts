@@ -11,7 +11,7 @@ export const TOOL_OUTPUT_LIMIT = 4000;
 /** CLAUDE.md characters included in a bot's context. */
 export const CLAUDE_MD_LIMIT = 8000;
 
-/** Debounce for pushing `.agentroom/` file changes to the UI. */
+/** Debounce for pushing `.cox/` file changes to the UI. */
 export const WATCH_DEBOUNCE_MS = 120;
 
 /** Account plan usage refresh cadence (only while a UI is connected). */
@@ -28,12 +28,12 @@ export const ACTION_SETTLE_MS = 450;
 export const WAIT_FOR_DEFAULT_MS = 5000;
 export const WAIT_FOR_GRACE_MS = 3000;
 
-/** Name of the in-process MCP server that exposes AgentRoom's host tools. */
-export const HOST_MCP_SERVER = 'agentroom';
+/** Name of the in-process MCP server that exposes Cox's host tools. */
+export const HOST_MCP_SERVER = 'cox';
 export const HOST_TOOL_PREFIX = `mcp__${HOST_MCP_SERVER}__`;
 
 /** Routes served by every preview proxy. */
-export const BRIDGE_SCRIPT_PATH = '/__agentroom/bridge.js';
+export const BRIDGE_SCRIPT_PATH = '/__cox/bridge.js';
 
 /** WebSocket close code for a bad session token. */
 export const WS_UNAUTHORIZED = 4401;

@@ -1,6 +1,6 @@
 # Security Policy
 
-AgentRoom runs AI agents that can edit files and run commands on your machine, so we take security
+Cox runs AI agents that can edit files and run commands on your machine, so we take security
 reports seriously.
 
 ## Supported versions
@@ -12,7 +12,7 @@ reports seriously.
 ## Reporting a vulnerability
 
 **Please don't open a public issue.** Report privately through
-[GitHub Security Advisories](https://github.com/kinleyrabgay/agentroom/security/advisories/new).
+[GitHub Security Advisories](https://github.com/kinleyrabgay/coxswain/security/advisories/new).
 
 Include:
 
@@ -36,5 +36,5 @@ In scope:
 Out of scope:
 
 - Actions a bot takes after you approved them, or while `permissionMode` is `auto`
-- Issues in third-party dependencies with no AgentRoom-specific impact (report those upstream)
+- Issues in third-party dependencies with no Cox-specific impact (report those upstream)
 - Attacks that need prior local access to your user account

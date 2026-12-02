@@ -66,7 +66,7 @@ export class PrReviewService {
   constructor(private readonly deps: PrReviewDeps) {
     this.store = readJson<Store>(deps.file, { reviews: [] });
     // A server restart interrupts runs: they become failed, never stuck.
-    for (const r of this.store.reviews) if (r.state === 'preparing' || r.state === 'reviewing') Object.assign(r, { state: 'failed', error: 'AgentRoom restarted during the review. Run it again.' });
+    for (const r of this.store.reviews) if (r.state === 'preparing' || r.state === 'reviewing') Object.assign(r, { state: 'failed', error: 'Cox restarted during the review. Run it again.' });
   }
 
   private now() {
@@ -160,7 +160,7 @@ export class PrReviewService {
           break;
         }
       }
-      if (!workspaceRepo) throw new Error(`That PR is in ${repo}, but this project is ${origin}. Open AgentRoom in that repo (or add it to the workspace) to review it.`);
+      if (!workspaceRepo) throw new Error(`That PR is in ${repo}, but this project is ${origin}. Open Cox in that repo (or add it to the workspace) to review it.`);
     }
     const bot = this.reviewer(input.botId);
     const busy = this.store.reviews.find((r) => r.repo === repo && r.number === ref.number && (r.state === 'preparing' || r.state === 'reviewing'));
@@ -296,7 +296,7 @@ export class PrReviewService {
     const r = this.get(id);
     if (r.state !== 'ready') throw new Error(r.state === 'posted' ? 'Already posted.' : 'The review isn’t ready yet.');
     if (!EVENTS.includes(input.event)) throw new Error('Unknown review type.');
-    const body = [r.summary.trim(), ...(r.general.length ? ['', '**Other notes**', ...r.general.map((g) => `- ${g}`)] : []), '', '_Drafted with AgentRoom, reviewed by a human before posting._']
+    const body = [r.summary.trim(), ...(r.general.length ? ['', '**Other notes**', ...r.general.map((g) => `- ${g}`)] : []), '', '_Drafted with Cox, reviewed by a human before posting._']
       .join('\n')
       .trim();
     if (input.event !== 'APPROVE' && !body && !r.comments.length) throw new Error('Write a summary or at least one comment.');

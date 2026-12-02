@@ -29,8 +29,8 @@ export function RunnerSection() {
           />
         )}
         <p className="text-xs text-muted-foreground">
-          From a terminal: <code className="font-mono">agentroom daemon install</code>, <code className="font-mono">status</code> or <code className="font-mono">uninstall</code>. With background mode on,{" "}
-          <code className="font-mono">agentroom start</code> opens the running instance instead of starting a second one. Runs while this Mac is awake.
+          From a terminal: <code className="font-mono">cox daemon install</code>, <code className="font-mono">status</code> or <code className="font-mono">uninstall</code>. With background mode on,{" "}
+          <code className="font-mono">cox start</code> opens the running instance instead of starting a second one. Runs while this Mac is awake.
         </p>
       </div>
     </SettingsCard>

@@ -210,7 +210,7 @@ function ServerForm({ choice, onBack, onDone }: { choice: Choice; onBack?: () =>
       <div className="space-y-1.5">
         <Label>Who gets it</Label>
         <div className="grid grid-cols-2 gap-2">
-          <ScopeOption active={scope === McpScope.Team} onClick={() => setScope(McpScope.Team)} icon={UsersIcon} title="Team" text="Saved in .agentroom/mcp.json and committed. Tokens stay on each machine." />
+          <ScopeOption active={scope === McpScope.Team} onClick={() => setScope(McpScope.Team)} icon={UsersIcon} title="Team" text="Saved in .cox/mcp.json and committed. Tokens stay on each machine." />
           <ScopeOption active={scope === McpScope.Personal} onClick={() => setScope(McpScope.Personal)} icon={UserIcon} title="Only me" text="Saved in runs/ on this machine, never committed." />
         </div>
       </div>

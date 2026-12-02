@@ -18,7 +18,7 @@ import { NotificationService } from '../src/server/services/notification.service
 import { SecretsStore } from '../src/server/services/secrets.store.js';
 import { GoalRunner } from '../src/server/workflow/goal-runner.js';
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-p0-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cox-p0-'));
 
 type Script = (req: RunRequest) => Promise<RunResult>;
 
@@ -32,7 +32,7 @@ class ScriptedProvider implements Provider {
     if (this.script) return this.script(req);
     req.emit({ type: AgentEventType.ToolCall, botId: req.bot.id, toolUseId: 't1', name: ToolName.Read, summary: 'a.ts', input: {} });
     req.emit({ type: AgentEventType.ToolCall, botId: req.bot.id, toolUseId: 't2', name: ToolName.Read, summary: 'b.ts', input: {} });
-    req.emit({ type: AgentEventType.ToolCall, botId: req.bot.id, toolUseId: 't3', name: ToolName.Skill, summary: 'testing', input: { skill: 'agentroom:testing' } });
+    req.emit({ type: AgentEventType.ToolCall, botId: req.bot.id, toolUseId: 't3', name: ToolName.Skill, summary: 'testing', input: { skill: 'cox:testing' } });
     const usage = { botId: req.bot.id, provider: 'claude', cacheWrite: 5, contextWindow: 200000 };
     req.emit({ type: AgentEventType.Usage, ...usage, model: 'side-model', input: 1, output: 2, cacheRead: 0, costUsd: 0.001, runs: 0 });
     req.emit({ type: AgentEventType.Usage, ...usage, model: req.model, input: 100, output: 50, cacheRead: 10, costUsd: 0.25, runs: 1 });
@@ -124,7 +124,7 @@ describe('run ledger', () => {
       cacheRead: 10,
       cacheWrite: 10,
       turns: 3,
-      skills: ['agentroom:testing'],
+      skills: ['cox:testing'],
       tools: { Read: 2, Skill: 1 },
     });
     expect(row.durationMs).toBeGreaterThanOrEqual(0);
@@ -234,7 +234,7 @@ describe('audit log', () => {
     g.resolve(requests[0], true, true);
     await edit;
     await g.ask('developer', ToolName.Edit, { file_path: 'src/b.ts' }, signal); // session rule now
-    const push = g.ask('developer', ToolName.Bash, { command: 'npm test && git push origin agentroom/g-2' }, signal);
+    const push = g.ask('developer', ToolName.Bash, { command: 'npm test && git push origin cox/g-2' }, signal);
     g.resolve(requests[1], false);
     await push;
     const pending = g.ask('developer', ToolName.Bash, { command: 'rm -rf build' }, signal);

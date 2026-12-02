@@ -29,7 +29,7 @@ import { estimateGoalCost, suggest } from '../src/server/engine/suggestions.js';
 import { EngineService } from '../src/server/engine/engine.service.js';
 import { SecretsStore } from '../src/server/services/secrets.store.js';
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-engine-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cox-engine-'));
 const settings = (patch: Record<string, unknown> = {}): Settings => SettingsSchema.parse(patch);
 const engineDeps = (s = settings()): ProviderDeps => ({ engine: () => s.engine, secret: () => undefined });
 
@@ -183,7 +183,7 @@ describe('host tool bridge (MCP over HTTP)', () => {
     const bridge = new HostToolBridge(() => 'http://127.0.0.1:4317');
     const reg = bridge.register([tool])!;
     const token = reg.url.split('/').pop()!;
-    expect(reg.url).toMatch(/^http:\/\/127\.0\.0\.1:4317\/__agentroom\/mcp\/[\w-]+$/);
+    expect(reg.url).toMatch(/^http:\/\/127\.0\.0\.1:4317\/__cox\/mcp\/[\w-]+$/);
     const init = await bridge.handle(token, { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } });
     expect((init!.json as { result: { protocolVersion: string } }).result.protocolVersion).toBe('2025-03-26');
     expect(await bridge.handle(token, { jsonrpc: '2.0', method: 'notifications/initialized' })).toBeNull();
@@ -209,7 +209,7 @@ describe('Codex adapter', () => {
     for (const e of evs) yield e;
   }
 
-  it('maps thread items to AgentRoom events and usage', async () => {
+  it('maps thread items to Cox events and usage', async () => {
     const events: AgentEvent[] = [];
     const req = fakeReq(bot, events);
     const ev = new RunEvents(req, 'codex', 'gpt-5-codex');
@@ -251,7 +251,7 @@ describe('Codex adapter', () => {
     });
     const tool = { name: 'ask_human', description: 'Ask', schema: {}, handler: async () => '' };
     await expect(provider.run(fakeReq(bot, [], { hostTools: [tool], model: 'claude-opus-4' }))).rejects.toMatchObject({ reason: 'rate-limit' });
-    expect((config!.mcp_servers as Record<string, { url: string }>).agentroom!.url).toMatch(/__agentroom\/mcp\//);
+    expect((config!.mcp_servers as Record<string, { url: string }>).cox!.url).toMatch(/__cox\/mcp\//);
     expect(bridge.size).toBe(0);
   });
 
@@ -266,9 +266,9 @@ describe('Codex adapter', () => {
 describe('Gemini adapter', () => {
   const bot = { id: 'qa', name: 'QA', prompt: 'You test.', skills: [], localSkills: [], tools: [] } as unknown as Bot;
 
-  it('builds headless args limited to AgentRoom servers', () => {
-    expect(geminiArgs({ prompt: 'p', model: 'gemini-2.5-pro', approvalMode: 'auto_edit', sandbox: true, servers: ['agentroom'] })).toEqual([
-      '--prompt', 'p', '--output-format', 'stream-json', '--approval-mode', 'auto_edit', '--model', 'gemini-2.5-pro', '--sandbox', '--allowed-mcp-server-names', 'agentroom',
+  it('builds headless args limited to Cox servers', () => {
+    expect(geminiArgs({ prompt: 'p', model: 'gemini-2.5-pro', approvalMode: 'auto_edit', sandbox: true, servers: ['cox'] })).toEqual([
+      '--prompt', 'p', '--output-format', 'stream-json', '--approval-mode', 'auto_edit', '--model', 'gemini-2.5-pro', '--sandbox', '--allowed-mcp-server-names', 'cox',
     ]);
   });
 
@@ -296,7 +296,7 @@ describe('Gemini adapter', () => {
     const tool = { name: 'task_list', description: 'List', schema: {}, handler: async () => '' };
     const res = await provider.run(fakeReq(bot, events, { hostTools: [tool] }));
     expect(res).toMatchObject({ ok: true, result: 'All good.' });
-    expect(settingsSeen!.mcpServers.agentroom).toMatchObject({ trust: true });
+    expect(settingsSeen!.mcpServers.cox).toMatchObject({ trust: true });
     expect(events.filter((e) => e.type === AgentEventType.Message).map((e) => (e as { text: string }).text)).toEqual(['Looking now.', 'All good.']);
     expect(events.find((e) => e.type === AgentEventType.ToolCall)).toMatchObject({ name: 'Bash' });
   });

@@ -10,7 +10,7 @@ export function PersonAvatar({
 }: {
   name: string
   email: string
-  /** Show a presence dot: true = looking at AgentRoom now, false = connected but away. */
+  /** Show a presence dot: true = looking at Cox now, false = connected but away. */
   active?: boolean
   className?: string
 }) {

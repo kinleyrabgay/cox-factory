@@ -72,17 +72,17 @@ function gitRepo(prefix: string, files: Record<string, string>) {
   return root;
 }
 
-// Workspaces live in $AGENTROOM_HOME/workspaces; goal worktrees in $HOME/.agentroom/worktrees. Keep both in temp.
-const saved = { home: process.env.HOME, arHome: process.env.AGENTROOM_HOME };
+// Workspaces live in $COX_HOME/workspaces; goal worktrees in $HOME/.cox/worktrees. Keep both in temp.
+const saved = { home: process.env.HOME, arHome: process.env.COX_HOME };
 beforeAll(() => {
-  const home = tmp('agentroom-home-');
+  const home = tmp('cox-home-');
   process.env.HOME = home;
-  process.env.AGENTROOM_HOME = path.join(home, '.agentroom');
+  process.env.COX_HOME = path.join(home, '.cox');
 });
 afterAll(() => {
   process.env.HOME = saved.home;
-  if (saved.arHome === undefined) delete process.env.AGENTROOM_HOME;
-  else process.env.AGENTROOM_HOME = saved.arHome;
+  if (saved.arHome === undefined) delete process.env.COX_HOME;
+  else process.env.COX_HOME = saved.arHome;
 });
 
 describe('workspace and project config', () => {
@@ -100,7 +100,7 @@ describe('workspace and project config', () => {
     expect(project.workspace).toBe(DEFAULT_WORKSPACE);
     expect(project.repos.map((r) => r.id)).toEqual([slugify(path.basename(a)), slugify(path.basename(b))]);
     expect(project.primary).toBe(project.repos[0]!.id);
-    expect(fs.existsSync(path.join(process.env.AGENTROOM_HOME!, 'workspaces', 'default', 'projects', 'shop.json'))).toBe(true);
+    expect(fs.existsSync(path.join(process.env.COX_HOME!, 'workspaces', 'default', 'projects', 'shop.json'))).toBe(true);
     // Same folder name elsewhere gets a suffixed id.
     const more = addRepos('shop', [twin]);
     expect(more.repos[2]!.id).toBe(`${project.repos[0]!.id}-2`);
@@ -162,7 +162,7 @@ describe('workspace and project config', () => {
 
   it('migrates old workspace files into the default workspace as projects', () => {
     const a = repo(tmp('legacy-web-'));
-    const dir = path.join(process.env.AGENTROOM_HOME!, 'workspaces');
+    const dir = path.join(process.env.COX_HOME!, 'workspaces');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'legacy.json'), JSON.stringify({ name: 'legacy', repos: [{ id: 'web', path: a, url: 'http://localhost:3000' }], primary: 'web', createdAt: 'x' }));
     fs.writeFileSync(path.join(dir, 'broken.json'), '{nope');
@@ -193,7 +193,7 @@ describe('workspace and project config', () => {
     const view = svc.workspaces();
     expect(view.current).toEqual({ workspace: 'svc', project: 'app' });
     const app = view.workspaces.find((w) => w.name === 'svc')!.projects[0]!;
-    expect(app).toMatchObject({ name: 'app', current: true, start: 'agentroom start --project svc/app' });
+    expect(app).toMatchObject({ name: 'app', current: true, start: 'cox start --project svc/app' });
 
     // A new project in the same workspace that reuses a repo is told about the other project.
     const made = svc.create('admin', [web], { workspace: 'svc' });
@@ -211,9 +211,9 @@ describe('workspace and project config', () => {
   it('prepares other repos without scaffolding a team (gitignored runs/)', () => {
     const repo = gitRepo('member-', { 'a.ts': 'export const a = 1;\n' });
     expect(prepareMember(repo, () => false)).toBe(true);
-    expect(fs.existsSync(path.join(repo, '.agentroom', 'runs'))).toBe(true);
-    expect(fs.existsSync(path.join(repo, '.agentroom', 'bots'))).toBe(false);
-    expect(fs.readFileSync(path.join(repo, '.gitignore'), 'utf8')).toContain('.agentroom/runs/');
+    expect(fs.existsSync(path.join(repo, '.cox', 'runs'))).toBe(true);
+    expect(fs.existsSync(path.join(repo, '.cox', 'bots'))).toBe(false);
+    expect(fs.readFileSync(path.join(repo, '.gitignore'), 'utf8')).toContain('.cox/runs/');
     expect(prepareMember(repo, () => false)).toBe(false);
     const priv = gitRepo('member-priv-', { 'a.ts': '' });
     prepareMember(priv, () => true);
@@ -334,8 +334,8 @@ describe('cross-repo edges', () => {
     expect(workspace.graph().repos.map((r) => r.built)).toEqual([false, false]);
     for (const root of [web, api]) {
       const g = buildGraph(root);
-      fs.mkdirSync(path.join(root, '.agentroom', 'runs', 'context'), { recursive: true });
-      fs.writeFileSync(path.join(root, '.agentroom', 'runs', 'context', 'graph.json'), JSON.stringify(g));
+      fs.mkdirSync(path.join(root, '.cox', 'runs', 'context'), { recursive: true });
+      fs.writeFileSync(path.join(root, '.cox', 'runs', 'context', 'graph.json'), JSON.stringify(g));
     }
     const view = workspace.graph();
     expect(view.repos.every((r) => r.built && r.modules.length > 0)).toBe(true);
@@ -360,8 +360,8 @@ describe('cross-repo edges', () => {
     const make = (root: string) => new ContextService({ root, settings: () => project.settings.get() });
     const workspace = new WorkspaceService({ registry, primaryContext: make(web), makeContext: (r) => make(r.root) });
     for (const root of [web, api]) {
-      fs.mkdirSync(path.join(root, '.agentroom', 'runs', 'context'), { recursive: true });
-      fs.writeFileSync(path.join(root, '.agentroom', 'runs', 'context', 'graph.json'), JSON.stringify(buildGraph(root)));
+      fs.mkdirSync(path.join(root, '.cox', 'runs', 'context'), { recursive: true });
+      fs.writeFileSync(path.join(root, '.cox', 'runs', 'context', 'graph.json'), JSON.stringify(buildGraph(root)));
     }
     const [guess] = workspace.crossEdges();
     expect(guess).toMatchObject({ status: 'guessed', kind: 'http' });
@@ -371,7 +371,7 @@ describe('cross-repo edges', () => {
     expect(workspace.crossEdges()[0]!.status).toBe('confirmed');
     expect(workspace.promptBlock()).toContain('(confirmed, http');
     // Committed in the primary repo, so the team shares it.
-    const file = path.join(web, '.agentroom', 'context', 'workspace-links.json');
+    const file = path.join(web, '.cox', 'context', 'workspace-links.json');
     expect(JSON.parse(fs.readFileSync(file, 'utf8')).confirmed).toEqual([guess!.key]);
 
     workspace.decideLink(guess!.key!, 'hide');
@@ -407,8 +407,8 @@ describe('workspace routes', () => {
     const make = (root: string) => new ContextService({ root, settings: () => project.settings.get() });
     const workspace = new WorkspaceService({ registry, primaryContext: make(web), makeContext: (r) => make(r.root) });
     for (const root of [web, api]) {
-      fs.mkdirSync(path.join(root, '.agentroom', 'runs', 'context'), { recursive: true });
-      fs.writeFileSync(path.join(root, '.agentroom', 'runs', 'context', 'graph.json'), JSON.stringify(buildGraph(root)));
+      fs.mkdirSync(path.join(root, '.cox', 'runs', 'context'), { recursive: true });
+      fs.writeFileSync(path.join(root, '.cox', 'runs', 'context', 'graph.json'), JSON.stringify(buildGraph(root)));
     }
     const { Hono } = await import('hono');
     const { contextRoutes } = await import('../src/server/http/routes/context.routes.js');
@@ -505,7 +505,7 @@ describe('a goal across repos', () => {
     project.init();
     project.config.update({ permissionMode: 'auto' });
     sh(web, 'add', '-A');
-    sh(web, 'commit', '-q', '-m', 'agentroom');
+    sh(web, 'commit', '-q', '-m', 'cox');
     const registry = ProjectRegistry.fromProject({ name: 'shop', workspace: 'default', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
     const ctx = (root: string) => new ContextService({ root, settings: () => project.settings.get() });
     const workspace = new WorkspaceService({ registry, primaryContext: ctx(web), makeContext: (r) => ctx(r.root) });
@@ -565,9 +565,9 @@ describe('a goal across repos', () => {
     await waitFor(() => project.goals.get(goal.id)!.status === GoalStatus.Done);
     const final = project.goals.get(goal.id)!;
     const apiPart = final.repos?.api;
-    expect(apiPart?.worktree?.branch).toBe('agentroom/g-1');
+    expect(apiPart?.worktree?.branch).toBe('cox/g-1');
     expect(apiPart?.baseRef).toBeTruthy();
-    expect(final.worktree?.branch).toBe('agentroom/g-1');
+    expect(final.worktree?.branch).toBe('cox/g-1');
 
     const tasks = project.tasks.list({ goalId: goal.id });
     const apiTask = tasks.find((t) => t.repo === 'api')!;
@@ -609,7 +609,7 @@ describe('a goal across repos', () => {
     // Cleanup removes both folders, branches stay.
     await runner.cleanup(goal.id);
     expect(fs.existsSync(apiPart!.worktree!.path)).toBe(false);
-    expect(sh(api, 'branch', '--list', 'agentroom/g-1')).toContain('agentroom/g-1');
+    expect(sh(api, 'branch', '--list', 'cox/g-1')).toContain('cox/g-1');
 
     // Review comments remember their repo; Request changes makes one fix task per repo.
     expect(() => runner.addComment(goal.id, { file: 'src/server.ts', body: 'x', repo: 'ios' }, 'K')).toThrow(/Unknown repo/);
@@ -635,7 +635,7 @@ describe('security across repos', () => {
     project.init();
     project.config.update({ permissionMode: 'auto' });
     sh(web, 'add', '-A');
-    sh(web, 'commit', '-q', '-m', 'agentroom');
+    sh(web, 'commit', '-q', '-m', 'cox');
     const registry = ProjectRegistry.fromProject({ name: 'shop', workspace: 'default', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
     const hub = new Hub(project.paths.runs);
     const notifications = new NotificationService(hub, project.paths.inboxFile);
@@ -714,7 +714,7 @@ describe('security across repos', () => {
     await expect(runner.openPr(goal.id, { repo: 'api' })).rejects.toThrow(/blocks? this pull request/);
 
     // A bot pushing from the goal's api folder is held too.
-    const hold = await security.gate('git push origin agentroom/g-1', { goalId: goal.id });
+    const hold = await security.gate('git push origin cox/g-1', { goalId: goal.id });
     expect(hold?.reason).toMatch(/repo api/);
   }, 30_000);
 });

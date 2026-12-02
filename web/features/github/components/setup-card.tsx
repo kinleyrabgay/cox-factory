@@ -19,7 +19,7 @@ export function SetupCard() {
         <div className="rounded-2xl border bg-card p-5">
           <ConnectForm />
           <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-            Saved to <code className="font-mono">.agentroom/github/project.json</code> so your team shares it. AgentRoom uses your{" "}
+            Saved to <code className="font-mono">.cox/github/project.json</code> so your team shares it. Cox uses your{" "}
             <code className="font-mono">gh</code> login and only writes to GitHub when you assign or unassign yourself.
           </p>
         </div>

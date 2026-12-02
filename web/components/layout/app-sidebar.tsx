@@ -300,7 +300,7 @@ function FooterStatus() {
             <span className="group-data-[collapsible=icon]:hidden">{connected ? "Live" : "Reconnecting"}</span>
           </span>
         </TooltipTrigger>
-        <TooltipContent side="right">{connected ? "Connected to the AgentRoom server" : "Server unreachable — retrying"}</TooltipContent>
+        <TooltipContent side="right">{connected ? "Connected to the Cox server" : "Server unreachable — retrying"}</TooltipContent>
       </Tooltip>
       <Button
         variant="ghost"

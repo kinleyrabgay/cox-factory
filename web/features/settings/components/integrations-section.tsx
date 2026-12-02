@@ -135,7 +135,7 @@ function DigestChannels() {
       })}
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <MailIcon className="size-3.5" />
-        Email digests use SMTP settings in <code className="font-mono">.agentroom/runs/secrets.json</code>
+        Email digests use SMTP settings in <code className="font-mono">.cox/runs/secrets.json</code>
         {status?.email ? " (configured)." : "."}
       </p>
     </div>
@@ -152,7 +152,7 @@ function DigestSchedule() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <Label htmlFor="digest-on">Send a daily digest</Label>
-          <p className="text-xs text-muted-foreground">e.g. “3 goals done, 2 PRs ready, 1 needs you, $4.92 spent”, with a link back to AgentRoom.</p>
+          <p className="text-xs text-muted-foreground">e.g. “3 goals done, 2 PRs ready, 1 needs you, $4.92 spent”, with a link back to Cox.</p>
         </div>
         <div className="flex items-center gap-2">
           <SaveIndicator status={status} />

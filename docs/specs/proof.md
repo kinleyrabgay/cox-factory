@@ -20,7 +20,7 @@ Plan → Review → Build → Security → Test → **Verify** → Report.
 
 | Check | Measures | Can fail? |
 |---|---|---|
-| Accessibility | axe-core when installed (project or next to AgentRoom), else built-in rules: alt text, button/link names, form labels, `lang`, duplicate label ids. Serious and critical issues only. | Yes: new issues vs the starting commit > `maxNewA11yIssues`. Without a baseline it can only warn. |
+| Accessibility | axe-core when installed (project or next to Cox), else built-in rules: alt text, button/link names, form labels, `lang`, duplicate label ids. Serious and critical issues only. | Yes: new issues vs the starting commit > `maxNewA11yIssues`. Without a baseline it can only warn. |
 | Performance | LCP, CLS and transfer size from the Performance API | No, warn only (it's a dev server) |
 | Visual change | Pixel diff per page vs the starting commit | No: flags pages above `maxVisualDiffPct` for a look |
 | Coverage | Runs `quality.coverageCommand` on both sides; reads `coverage/coverage-summary.json` or `lcov.info` | Yes: drop > `maxCoverageDrop` points (off by default) |
@@ -30,10 +30,10 @@ Failing checks add a `Quality: …` factor to the risk score: 10 points each, at
 
 ## PR
 
-`prDraft` appends a **Proof** section: a ✅/❌ line per scenario and a check table, followed by the `<!-- agentroom:proof -->` marker.
+`prDraft` appends a **Proof** section: a ✅/❌ line per scenario and a check table, followed by the `<!-- cox:proof -->` marker.
 
 When the PR is opened (`openPr`) with `proof.publish = "branch"` (the default):
-1. The GIF and the last before/after frames are committed to the orphan branch `agentroom/proof` under `G-n-r<round>/`. This uses git plumbing and a temporary index, so it doesn't touch any working copy, and it builds on origin's tip so other goals' proof stays.
+1. The GIF and the last before/after frames are committed to the orphan branch `cox/proof` under `G-n-r<round>/`. This uses git plumbing and a temporary index, so it doesn't touch any working copy, and it builds on origin's tip so other goals' proof stays.
 2. The branch is pushed, and the push is audited.
 3. The marker section is replaced with `github.com/<repo>/blob/<sha>/…?raw=true` image links.
 
@@ -62,8 +62,8 @@ Two settings blocks, both on the Team / Just me overlay.
 
 ## Dependencies
 
-- `playwright-core` is an **optional dependency**, loaded at runtime: next to AgentRoom (including a global install), else from the project. It uses the system Chrome, Chromium, Edge or Brave, or `AGENTROOM_CHROME`; no browser download.
-- `agentroom doctor` reports whether proof recording is available.
+- `playwright-core` is an **optional dependency**, loaded at runtime: next to Cox (including a global install), else from the project. It uses the system Chrome, Chromium, Edge or Brave, or `COX_CHROME`; no browser download.
+- `cox doctor` reports whether proof recording is available.
 - The PNG decoder, GIF encoder (LZW, fixed 256-colour palette) and image diff are pure JS (`src/server/proof/image.ts`).
 
 ## API

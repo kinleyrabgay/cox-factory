@@ -1,9 +1,9 @@
 /**
- * Shared team room: teammates join the owner's AgentRoom over the LAN or a tunnel.
+ * Shared team room: teammates join the owner's Cox over the LAN or a tunnel.
  * The owner's machine executes everything; members watch, approve and comment.
  */
 
-/** owner: the person running AgentRoom. approver: approve, plan, comment, start goals. viewer: read only. */
+/** owner: the person running Cox. approver: approve, plan, comment, start goals. viewer: read only. */
 export type RoomRole = 'owner' | 'approver' | 'viewer';
 
 /** Who is making a request. */

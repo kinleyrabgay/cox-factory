@@ -12,8 +12,8 @@ export interface ClaudeSkillOptions {
 }
 
 /**
- * Library skills come from the `.agentroom/` plugin (`agentroom:<name>`); a bot's own skills
- * come from its folder as a plugin (`agentroom-bot-<id>:<name>`). Pure, for testability.
+ * Library skills come from the `.cox/` plugin (`cox:<name>`); a bot's own skills
+ * come from its folder as a plugin (`cox-bot-<id>:<name>`). Pure, for testability.
  */
 export function buildSkillOptions(bot: Bot, locations: SkillLocations): ClaudeSkillOptions {
   const plugins: ClaudeSkillOptions['plugins'] = [{ type: 'local', path: locations.libraryPluginDir, skipMcpDiscovery: true }];

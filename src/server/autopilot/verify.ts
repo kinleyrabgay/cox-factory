@@ -4,7 +4,7 @@ import path from 'node:path';
 import * as gg from '../git/goal-git.js';
 
 /**
- * Test commands AgentRoom runs on its own (no approval) to check a reported failing test.
+ * Test commands Cox runs on its own (no approval) to check a reported failing test.
  * Only well-known test runners, split into arguments and run without a shell, so a bot can't
  * smuggle another command in.
  */
@@ -38,7 +38,7 @@ export function parseTestCommand(command: string): { argv: string[] } | { error:
   if (c.length > 300) return { error: 'The test command is too long.' };
   if (SHELL_META.test(c)) return { error: 'The test command may only be a test runner with arguments (no ; | & $ > or quotes).' };
   if (/["']/.test(c)) return { error: 'The test command may only be a test runner with arguments (no ; | & $ > or quotes).' };
-  if (!RUNNERS.some((r) => r.test(c))) return { error: `"${c.split(' ').slice(0, 3).join(' ')}" isn't a known test runner, so AgentRoom won't run it on its own.` };
+  if (!RUNNERS.some((r) => r.test(c))) return { error: `"${c.split(' ').slice(0, 3).join(' ')}" isn't a known test runner, so Cox won't run it on its own.` };
   const argv = c.split(' ');
   // No absolute paths or parent escapes in arguments.
   if (argv.some((a) => a.startsWith('/') || a.split('/').includes('..'))) return { error: 'Test arguments must be paths inside the project.' };

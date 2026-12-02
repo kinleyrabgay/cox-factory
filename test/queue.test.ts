@@ -14,7 +14,7 @@ import type { Provider, RunRequest, RunResult } from '../src/server/providers/pr
 import { Hub } from '../src/server/realtime/hub.js';
 import { NotificationService } from '../src/server/services/notification.service.js';
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-queue-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cox-queue-'));
 const tick = () => new Promise((r) => setTimeout(r, 0));
 async function until(cond: () => boolean, ms = 2000) {
   const end = Date.now() + ms;

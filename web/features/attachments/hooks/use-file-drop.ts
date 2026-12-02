@@ -6,7 +6,7 @@ const hasFiles = (e: React.DragEvent) => [...e.dataTransfer.types].includes("Fil
 
 /**
  * Drag-and-drop of files from the OS. Only reacts to real files (not skill chips or cards dragged
- * inside AgentRoom). Spread `handlers` on the drop zone.
+ * inside Cox). Spread `handlers` on the drop zone.
  */
 export function useFileDrop(onFiles: (files: File[]) => void) {
   const [over, setOver] = useState(false)

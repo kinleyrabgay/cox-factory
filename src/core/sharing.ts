@@ -5,11 +5,11 @@ import { PROJECT_DIR } from '../shared/constants.js';
 
 export type SharingMode = 'team' | 'private';
 
-const MARK = '# agentroom (private)';
+const MARK = '# cox (private)';
 const LINE = `/${PROJECT_DIR}/`;
 
 /**
- * Private mode keeps `.agentroom/` out of git for you only: it's listed in `.git/info/exclude`
+ * Private mode keeps `.cox/` out of git for you only: it's listed in `.git/info/exclude`
  * (a local, never-committed ignore file), so teammates see nothing and `.gitignore` isn't touched.
  */
 export function excludeFile(root: string): string | null {

@@ -35,7 +35,7 @@ const has = (cmd: string) => {
 
 const MAC_SOUNDS = ['Glass', 'Ping', 'Hero', 'Submarine', 'Funk', 'Pop', 'Purr', 'Tink', 'Blow', 'Bottle', 'Frog', 'Morse', 'Sosumi', 'Basso'];
 
-/** macOS: terminal-notifier when installed (click opens AgentRoom), else osascript; `say` for voice; afplay for sounds. */
+/** macOS: terminal-notifier when installed (click opens Cox), else osascript; `say` for voice; afplay for sounds. */
 export class MacChannel implements AlertChannel {
   private readonly notifier = has('terminal-notifier');
 
@@ -45,7 +45,7 @@ export class MacChannel implements AlertChannel {
 
   notify(a: SystemAlert) {
     if (this.notifier) {
-      const args = ['-title', a.title, '-message', a.body || ' ', '-group', a.group ?? 'agentroom'];
+      const args = ['-title', a.title, '-message', a.body || ' ', '-group', a.group ?? 'cox'];
       if (a.subtitle) args.push('-subtitle', a.subtitle);
       if (a.sound) args.push('-sound', a.sound);
       if (a.url) args.push('-open', a.url);
@@ -87,7 +87,7 @@ export class LinuxChannel implements AlertChannel {
   }
 
   notify(a: SystemAlert) {
-    if (this.notifySend) run('notify-send', ['-a', 'AgentRoom', a.subtitle ? `${a.title} · ${a.subtitle}` : a.title, a.body]);
+    if (this.notifySend) run('notify-send', ['-a', 'Cox', a.subtitle ? `${a.title} · ${a.subtitle}` : a.title, a.body]);
     if (a.sound) this.play(a.sound);
   }
 

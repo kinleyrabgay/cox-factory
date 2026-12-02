@@ -56,15 +56,15 @@ describe('preview proxy', () => {
     expect(state.target).toBe(target);
     const res = await fetch(state.proxy + '/');
     const html = await res.text();
-    expect(html).toContain('<head><script src="/__agentroom/bridge.js"></script><title>Hi</title>');
+    expect(html).toContain('<head><script src="/__cox/bridge.js"></script><title>Hi</title>');
     expect(res.headers.get('x-frame-options')).toBeNull();
     expect(res.headers.get('content-security-policy')).toBeNull();
     expect(res.headers.get('set-cookie')).toBe('sid=1; SameSite=Lax');
 
     const js = await fetch(state.proxy + '/app.js').then((r) => r.text());
     expect(js).toBe('console.log(1)');
-    const bridge = await fetch(state.proxy + '/__agentroom/bridge.js').then((r) => r.text());
-    expect(bridge).toContain('__agentroomBridge');
+    const bridge = await fetch(state.proxy + '/__cox/bridge.js').then((r) => r.text());
+    expect(bridge).toContain('__coxBridge');
   });
 
   it('rewrites redirects back through the proxy', async () => {
@@ -135,15 +135,15 @@ describe('cross-origin forwarder', () => {
     await new Promise<void>((r) => app.listen(0, '127.0.0.1', r));
     const apiUrl = `http://127.0.0.1:${(api.address() as { port: number }).port}/api/v1/users/sign_in`;
     const proxy = await startProxy(new URL(`http://localhost:${(app.address() as { port: number }).port}`));
-    const fwd = `${proxy.origin}/__agentroom/forward?u=${encodeURIComponent(apiUrl)}`;
+    const fwd = `${proxy.origin}/__cox/forward?u=${encodeURIComponent(apiUrl)}`;
     try {
       expect((await fetch(fwd, { method: 'POST', body: '{}' })).status).toBe(403);
 
-      const first = await fetch(fwd, { method: 'POST', body: '{"email":"a"}', headers: { 'x-agentroom-forward': '1', 'content-type': 'application/json', cookie: 'local=secret' } });
+      const first = await fetch(fwd, { method: 'POST', body: '{"email":"a"}', headers: { 'x-cox-forward': '1', 'content-type': 'application/json', cookie: 'local=secret' } });
       expect(await first.json()).toEqual({ ok: true });
       expect(first.headers.get('set-cookie')).toBeNull();
       expect(first.headers.get('access-control-allow-origin')).toBeNull();
-      await fetch(fwd, { headers: { 'x-agentroom-forward': '1' } });
+      await fetch(fwd, { headers: { 'x-cox-forward': '1' } });
 
       expect(seen[0]).toEqual({ origin: proxy.target.origin, cookie: undefined, body: '{"email":"a"}' });
       expect(seen[1]!.cookie).toBe('session=abc');

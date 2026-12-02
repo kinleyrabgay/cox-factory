@@ -47,7 +47,7 @@ export class EngineService {
     this.experiments = new ExperimentStore(path.join(runs, 'experiments.json'), () => deps.project.library.list().map((s) => s.name));
     this.outcomes = new OutcomeTracker(path.join(runs, 'outcomes.json'), deps.probe ?? cliProbe(deps.project.root));
     this.evalsFile = path.join(runs, 'evals.json');
-    this.evals = readJson<EvalRun[]>(this.evalsFile, []).map((e) => (e.status === 'running' ? { ...e, status: 'failed' as const, error: 'Interrupted (AgentRoom restarted).' } : e));
+    this.evals = readJson<EvalRun[]>(this.evalsFile, []).map((e) => (e.status === 'running' ? { ...e, status: 'failed' as const, error: 'Interrupted (Cox restarted).' } : e));
   }
 
   private get settings() {

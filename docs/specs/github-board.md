@@ -1,17 +1,17 @@
 # GitHub Board
 
-Mirror a GitHub Project (v2) inside AgentRoom, so the team pulls real work from it. A card, or several,
+Mirror a GitHub Project (v2) inside Cox, so the team pulls real work from it. A card, or several,
 can be handed to the Team Lead, which starts a goal run (plan → review → build → test → report).
 
-GitHub stays the source of truth. AgentRoom **reads** the board. The only thing it **writes** is
+GitHub stays the source of truth. Cox **reads** the board. The only thing it **writes** is
 assigning yourself to a card or unassigning yourself.
 
 ## Setup
 
 - Workspace → **GitHub**. Paste a project URL: `https://github.com/orgs/<org>/projects/<n>` or
   `https://github.com/users/<user>/projects/<n>`.
-- AgentRoom checks the URL, shows the project's title and columns, then saves it.
-- All calls go through the user's `gh` CLI (GraphQL via `gh api graphql`), so AgentRoom stores no tokens.
+- Cox checks the URL, shows the project's title and columns, then saves it.
+- All calls go through the user's `gh` CLI (GraphQL via `gh api graphql`), so Cox stores no tokens.
 - If the `project` scope is missing, the UI shows `gh auth refresh -s project`.
 
 ## Data and caching
@@ -22,7 +22,7 @@ The two kinds of data are treated differently.
 
 The Status field's options are the board's columns.
 
-- Stored as JSON in `.agentroom/github/project.json`. It's **committed**, so teammates get the same
+- Stored as JSON in `.cox/github/project.json`. It's **committed**, so teammates get the same
   layout without fetching it themselves.
 - Contents: `url`, `owner`, `ownerType` (`org` | `user`), `number`, `title`, `projectId`,
   `statusField` (`{ id, name }`), `columns` (`[{ id, name, color? }]` in GitHub order),
@@ -35,7 +35,7 @@ The Status field's options are the board's columns.
 
 ### Items (cards): live data, cached for speed
 
-- Cached in `.agentroom/runs/github-items.json` (not committed: it's per user and changes often).
+- Cached in `.cox/runs/github-items.json` (not committed: it's per user and changes often).
 - On open, the board renders from the cache **instantly**, then refreshes in the background.
 - Refreshes happen:
   - when the GitHub view is opened,

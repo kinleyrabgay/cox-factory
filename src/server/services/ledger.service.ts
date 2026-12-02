@@ -12,7 +12,7 @@ export interface LedgerFilter {
 }
 
 /**
- * One row per finished bot run, appended to `.agentroom/runs/ledger.jsonl`.
+ * One row per finished bot run, appended to `.cox/runs/ledger.jsonl`.
  * Budgets, insights and replay are computed from it.
  */
 export class LedgerService {

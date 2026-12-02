@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/kinleyrabgay/agentroom/main/assets/brand/agentroom-mark.svg" width="88" height="88" alt="AgentRoom logo">
+<img src="https://raw.githubusercontent.com/kinleyrabgay/coxswain/main/assets/brand/cox-mark.svg" width="88" height="88" alt="Cox logo">
 
-# AgentRoom
+# Cox
 
 **A local control room for your AI coding agents.**
 
@@ -10,7 +10,7 @@ Run a team of bots (Team Lead, Planner, Developer, Security Auditor, QA, Reviewe
 Watch every tool call live, approve risky actions, hand GitHub cards and Sentry errors to the team,<br>
 and schedule work for later: wake up to a reviewed branch and a PR, not surprise edits.
 
-[![npm](https://img.shields.io/npm/v/@kinleyrabgay/agentroom.svg?logo=npm)](https://www.npmjs.com/package/@kinleyrabgay/agentroom)
+[![npm](https://img.shields.io/npm/v/@kinleyrabgay/coxswain.svg?logo=npm)](https://www.npmjs.com/package/@kinleyrabgay/coxswain)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg?logo=typescript&logoColor=white)](tsconfig.json)
@@ -37,7 +37,7 @@ and schedule work for later: wake up to a reviewed branch and a PR, not surprise
 <details>
 <summary>Expand</summary>
 
-- [Why AgentRoom?](#-why-agentroom)
+- [Why Cox?](#-why-cox)
 - [Quick start](#-quick-start)
   - [Requirements](#requirements)
   - [Install from source](#install-from-source)
@@ -80,8 +80,8 @@ and schedule work for later: wake up to a reviewed branch and a PR, not surprise
 - [CLI reference](#-cli-reference)
 - [Project layout](#-project-layout)
 - [Configuration](#%EF%B8%8F-configuration)
-  - [config.json](#agentroomconfigjson)
-  - [settings.json](#agentroomsettingsjson)
+  - [config.json](#coxconfigjson)
+  - [settings.json](#coxsettingsjson)
   - [Bot files](#bot-files-botsidbotmd)
   - [Skill files](#skill-files-skillsnameskillmd)
   - [Environment variables](#environment-variables)
@@ -101,16 +101,16 @@ and schedule work for later: wake up to a reviewed branch and a PR, not surprise
 
 ---
 
-## 💡 Why AgentRoom?
+## 💡 Why Cox?
 
-A single coding agent in a terminal is hard to supervise. You can't see what it's doing, and once you give it more autonomy you can't easily step in. AgentRoom gives agents a structure and gives you a window into them.
+A single coding agent in a terminal is hard to supervise. You can't see what it's doing, and once you give it more autonomy you can't easily step in. Cox gives agents a structure and gives you a window into them.
 
 | | |
 |---|---|
 | 👥 **A team, not a lone agent** | Bots have roles and a reporting line. The Team Lead plans and delegates; the others build, test and review. |
 | 👀 **Everything is visible** | Every message, tool call, file edit and shell command streams into a local web UI as it happens. |
 | ✋ **You stay in control** | Edits and shell commands wait for approval. Dangerous commands (`git push`, `rm -rf`, `gh pr merge`, …) always ask. |
-| 📁 **Plain files, shared with your team** | Bots, skills and the task board live in `.agentroom/`. Commit it and everyone runs the same team. |
+| 📁 **Plain files, shared with your team** | Bots, skills and the task board live in `.cox/`. Commit it and everyone runs the same team. |
 | 🔒 **Local first** | The server binds to `127.0.0.1` and needs a per-run token. Bots reuse your own git, `gh` and Claude login; tokens you add (Sentry, MCP, webhooks) stay in a local, gitignored file. |
 
 ---
@@ -129,27 +129,27 @@ A single coding agent in a terminal is hard to supervise. You can't see what it'
 ### Install
 
 ```bash
-npm install -g @kinleyrabgay/agentroom
+npm install -g @kinleyrabgay/coxswain
 ```
 
-The command is `agentroom`. Or run it once without installing: `npx @kinleyrabgay/agentroom start`.
+The command is `cox`. Or run it once without installing: `npx @kinleyrabgay/coxswain start`.
 
 ### Install from source
 
 ```bash
-git clone https://github.com/kinleyrabgay/agentroom.git
-cd agentroom
+git clone https://github.com/kinleyrabgay/coxswain.git
+cd cox
 npm install && npm --prefix web install
 npm run build        # builds the UI (dist/ui) and the CLI (dist/cli.js)
-npm link             # puts `agentroom` on your PATH
+npm link             # puts `cox` on your PATH
 ```
 
 ### First run
 
 ```bash
 cd your-project
-agentroom doctor     # ✔/✘ for node, git, git user, git repo, gh auth, claude CLI, API key, .agentroom/
-agentroom start      # scaffolds .agentroom/ if missing, starts the server, opens the UI
+cox doctor     # ✔/✘ for node, git, git user, git repo, gh auth, claude CLI, API key, .cox/
+cox start      # scaffolds .cox/ if missing, starts the server, opens the UI
 ```
 
 The URL printed on start contains the session token (`?t=…`). If the browser doesn't open, copy that URL.
@@ -170,7 +170,7 @@ The URL printed on start contains the session token (`?t=…`). If the browser d
 
 ### Team of bots
 
-`agentroom init` scaffolds six bots from [`templates/bots/`](templates/bots):
+`cox init` scaffolds six bots from [`templates/bots/`](templates/bots):
 
 | Bot | Avatar | Default tools | Default skills | Reports to |
 |---|---|---|---|---|
@@ -186,7 +186,7 @@ The URL printed on start contains the session token (`?t=…`). If the browser d
 - A bot that has reports gets a `delegate` tool to hand work to them.
 - Every bot gets the task tools (`task_list`, `task_get`, `task_create`, `task_update`, …) and can reach you through `ask_human` and `notify_human`.
 - Each bot keeps its own session, so conversations continue across messages. **Reset** clears it.
-- Add bots with `agentroom bot add` or from the UI. Each bot is one Markdown file.
+- Add bots with `cox bot add` or from the UI. Each bot is one Markdown file.
 
 <details>
 <summary><b>Context each bot receives</b></summary>
@@ -195,7 +195,7 @@ The URL printed on start contains the session token (`?t=…`). If the browser d
 - Its role, its manager and its reports
 - The first 8,000 characters of your project's `CLAUDE.md`, if present
 - Its assigned skills, loaded through the Claude plugin system
-- Descriptions of AgentRoom's host tools
+- Descriptions of Cox's host tools
 
 </details>
 
@@ -242,7 +242,7 @@ stateDiagram-v2
 |---|---|
 | `planning` | The Planner explores the repo and writes a plan plus ordered tasks with acceptance criteria. |
 | `awaiting_approval` | Nothing runs until you **approve**, or **replan** with feedback. |
-| `building` | The Developer works through `dev` and `bug` tasks in order (side by side with [parallel builders](#parallel-builders)), committing on the goal's branch (`agentroom/<goal-id>`). Bots never push. |
+| `building` | The Developer works through `dev` and `bug` tasks in order (side by side with [parallel builders](#parallel-builders)), committing on the goal's branch (`cox/<goal-id>`). Bots never push. |
 | `securing` | The Security Auditor reviews the diff and the automated findings, records real issues with `security_finding`, and turns must-fix ones into `bug` tasks. |
 | `testing` | QA verifies acceptance criteria. Failures become `bug` tasks and go back to the Developer. |
 | `verifying` | The app is started from the goal's folder and QA's scenario is recorded in headless Chrome, with quality checks. See [Proof of work](#proof-of-work-and-quality-gates). |
@@ -254,7 +254,7 @@ After **2 fix rounds** with QA still failing, the runner stops and asks you to r
 
 ### Repo context map
 
-Bots stop re-exploring your repo on every task. AgentRoom keeps a map of the codebase that bots read first, and keeps it in sync after each goal.
+Bots stop re-exploring your repo on every task. Cox keeps a map of the codebase that bots read first, and keeps it in sync after each goal.
 
 | Layer | Made by | What it holds |
 |---|---|---|
@@ -266,7 +266,7 @@ Bots stop re-exploring your repo on every task. AgentRoom keeps a map of the cod
 - **Always honest:** a card whose files changed is served with `⚠ stale since <sha>: changed …`, never silently. Claims citing code that doesn't exist are dropped.
 - **Stays fresh:** after a goal finishes, the touched modules get a decision line and a sync runs. Only changed files are re-read, and a card is rewritten only when the module's public surface changed or much of its code did.
 - **Context page:** the module map with fresh / stale / no-card status, card inspector with clickable citations and a code peek, **Wrong?** on any claim (the rewrite won't repeat it), **Rules bots must follow here** notes that are never overwritten, an editable decision log, **Impact** mode (pick files → affected modules and tests to run), **What bots see** and code search (`/`).
-- **Shared with the team:** `.agentroom/context/INDEX.md` and `modules/*.md` are committed, so one person pays for the cards and everyone's bots use them. The fact graph is a local cache in `runs/` rebuilt in under a second.
+- **Shared with the team:** `.cox/context/INDEX.md` and `modules/*.md` are committed, so one person pays for the cards and everyone's bots use them. The fact graph is a local cache in `runs/` rebuilt in under a second.
 - **Settings → Context:** on/off, auto-sync after goals, card model, max cards per sync. Card costs show in the ledger as "Repo context" and count against the daily budget. `.env`, keys and credential files are never indexed.
 
 ### Ask the codebase, docs and tour
@@ -279,7 +279,7 @@ Built on the context map ([spec](docs/specs/knowledge.md)):
 
 ### Task board
 
-Tasks live in `.agentroom/runs/board.json` (local, not committed: your goals are your own working state) and show as a Kanban board (`todo` → `doing` → `review` → `done`). To share work with the team, use the GitHub board or open a PR. Projects from 0.0.2 move `tasks/board.json` there automatically on first start; commit the deletion once.
+Tasks live in `.cox/runs/board.json` (local, not committed: your goals are your own working state) and show as a Kanban board (`todo` → `doing` → `review` → `done`). To share work with the team, use the GitHub board or open a PR. Projects from 0.0.2 move `tasks/board.json` there automatically on first start; commit the deletion once.
 
 <details>
 <summary><b>Task fields</b></summary>
@@ -308,7 +308,7 @@ Every goal remembers the commit it started from, so its whole diff can be scanne
 
 - **Secrets and risky code:** rules for tokens and keys (GitHub, cloud, private keys, …) and dangerous patterns in changed lines.
 - **Dependency guard:** new or changed packages in manifests, including likely typosquats of popular packages.
-- Rescans dedupe findings and mark ones that disappeared as fixed. Findings are stored in `.agentroom/runs/security.json`.
+- Rescans dedupe findings and mark ones that disappeared as fixed. Findings are stored in `.cox/runs/security.json`.
 
 **Risk score (0–100)**
 
@@ -358,11 +358,11 @@ Drop or paste files into any chat or the new-goal dialog.
 | Text up to 200 KB | Inlined text |
 | Anything else | Saved to disk; the bot gets the path and reads it with its tools |
 
-Limits: 20 MB per file, 10 files per message. Files are stored locally in `.agentroom/runs/uploads/` (gitignored) and deleted after 30 days.
+Limits: 20 MB per file, 10 files per message. Files are stored locally in `.cox/runs/uploads/` (gitignored) and deleted after 30 days.
 
 ### Skills
 
-Skills use the [Claude `SKILL.md` format](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview). `.agentroom/` is loaded as a local Claude plugin, and each bot only sees the skills assigned to it.
+Skills use the [Claude `SKILL.md` format](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview). `.cox/` is loaded as a local Claude plugin, and each bot only sees the skills assigned to it.
 
 | Built-in skill | Use |
 |---|---|
@@ -373,8 +373,8 @@ Skills use the [Claude `SKILL.md` format](https://docs.claude.com/en/docs/agents
 | `repo-explore` | Quickly map an unfamiliar repository |
 | `testing` | Find, write and run tests for a change |
 
-- **Library skills** live in `.agentroom/skills/<name>/` and are addressed as `agentroom:<name>`.
-- **Bot skills** live in a bot's own folder and are addressed as `agentroom-bot-<id>:<name>`. Use `agentroom skill add <name> --bot <id>`, or **Customize** a library skill for one bot in the UI.
+- **Library skills** live in `.cox/skills/<name>/` and are addressed as `cox:<name>`.
+- **Bot skills** live in a bot's own folder and are addressed as `cox-bot-<id>:<name>`. Use `cox skill add <name> --bot <id>`, or **Customize** a library skill for one bot in the UI.
 - Assign skills by dragging them onto a bot.
 
 ### In-app browser
@@ -386,7 +386,7 @@ Bots with the `Browser` tool drive a lightweight preview that runs as an iframe 
 
 1. `browser_open` starts a small reverse proxy for that site on `127.0.0.1`.
 2. The proxy strips frame-blocking headers, rewrites redirects and cookies to stay on the proxy, and pipes WebSockets so hot reload keeps working.
-3. It injects a bridge script (`/__agentroom/bridge.js`) into HTML pages.
+3. It injects a bridge script (`/__cox/bridge.js`) into HTML pages.
 4. The server sends commands to the bridge over the UI's WebSocket; the bridge runs them in the page and returns results.
 5. A cursor in the bot's color animates each click and keystroke.
 
@@ -401,20 +401,20 @@ Bots with the `Browser` tool drive a lightweight preview that runs as an iframe 
 Opening and reading pages run without asking. Clicking and typing ask for approval (**Always allow Browser** covers them for the session). `browser_eval` always asks under its own **Browser JS** group.
 
 > [!IMPORTANT]
-> The AgentRoom tab must stay open for bots to browse, because the page runs inside it.
+> The Cox tab must stay open for bots to browse, because the page runs inside it.
 
 - Pages on `localhost` are served under `localhost` too, so apps that check `location.hostname` behave as in a normal tab.
 - Cross-origin API calls from the page (fetch/XHR) go through the proxy with your app's real origin (for example `http://localhost:4200`), so CORS allow-lists written for the dev server keep working. Cookies those APIs set are kept server-side for that API only; your browser's localhost cookies are never forwarded.
 
 ### GitHub board
 
-Mirror a **GitHub Project (v2)** in AgentRoom and hand cards to the Team Lead to start goal runs.
+Mirror a **GitHub Project (v2)** in Cox and hand cards to the Team Lead to start goal runs.
 
 1. Open **Workspace → GitHub** and paste a project URL: `https://github.com/orgs/<org>/projects/<n>` or `https://github.com/users/<user>/projects/<n>`.
-2. AgentRoom validates it, shows the title and columns, and saves `.agentroom/github/project.json` (committed, so teammates share it).
+2. Cox validates it, shows the title and columns, and saves `.cox/github/project.json` (committed, so teammates share it).
 3. Select one or more cards and **Hand off**. The Team Lead receives a brief with each card's body and its latest 5 comments, then starts a goal.
 
-- GitHub stays the source of truth. AgentRoom reads the board and only writes self-assign/unassign.
+- GitHub stays the source of truth. Cox reads the board and only writes self-assign/unassign.
 - All calls go through your `gh` CLI (`gh api graphql`). No tokens are stored.
 - Missing `project` scope? Run `gh auth refresh -s project`.
 
@@ -425,12 +425,12 @@ Full spec: [docs/specs/github-board.md](docs/specs/github-board.md).
 **Workspace → Sentry** lists your Sentry issues so you can hand them to a bot to fix.
 
 1. Paste a Sentry user auth token with the `org:read`, `project:read` and `event:read` scopes. It's stored only on your machine as `SENTRY_ACCESS_TOKEN` in `runs/secrets.json`; the Sentry MCP server uses the same secret.
-2. Pick the organization and projects (optionally a default environment). This is saved to `.agentroom/sentry.json`, which is committed.
+2. Pick the organization and projects (optionally a default environment). This is saved to `.cox/sentry.json`, which is committed.
 3. Search with Sentry syntax and filter by project, environment, status, level, assignee and time period, then sort. Each issue card shows the error, its culprit, event and user counts, a 24-hour sparkline, and New / Regressed / Unhandled badges.
 4. Open an issue to see its stack trace (in-app frames first, with source context), breadcrumbs, tags, request and contexts.
 5. **Hand off** one or more issues to any bot, or to a new one such as a "Bug Fixer". Sending them to the Team Lead starts a goal titled `Fix WEB-1A2: …`. The brief includes the in-app frames and breadcrumbs (wrapped as untrusted data) plus steps for fixing them, and asks the bot to reference the short ID in the commit so Sentry links the fix.
 
-- AgentRoom only reads from Sentry. It never changes issue status.
+- Cox only reads from Sentry. It never changes issue status.
 - Sentry's data regions (US/EU) and self-hosted Sentry are supported.
 
 ### MCP servers (Connections)
@@ -439,17 +439,17 @@ Full spec: [docs/specs/github-board.md](docs/specs/github-board.md).
 
 - **Add** a preset (Sentry with OAuth sign-in, or Sentry with an access token), a custom URL, or a command. You can also import a server from **Found in Claude Code** (claude.ai connectors, user/project config, plugins).
 - **Status** is shown for each server: Connected (with its tools), Needs sign-in (**Sign in** opens the OAuth page and the status updates automatically), Needs a token, Can't connect (with the error), or Off. The sidebar badge counts servers that need you.
-- **Bots** can be all bots or specific ones. **Team** servers live in `.agentroom/mcp.json` (committed, with `${secret:NAME}` references only); **Personal** servers live in `runs/mcp.local.json`.
+- **Bots** can be all bots or specific ones. **Team** servers live in `.cox/mcp.json` (committed, with `${secret:NAME}` references only); **Personal** servers live in `runs/mcp.local.json`.
 - **Approvals:** tools the server marks read-only run without asking under `ask-writes`. Everything else asks first, and "Always allow" covers that whole server. Every call is written to the audit log (kind `mcp`), and results are checked for prompt injection.
 
 ### Proof of work and quality gates
 
 After QA passes, the **Verify** phase records the feature working ([spec](docs/specs/proof.md)):
 
-- QA writes a short browser scenario once (`goto`, `click`, `fill`, `expect`, `screenshot`…). AgentRoom starts the app from the goal's folder on a free port, runs the scenario in headless Chrome (your installed Chrome via `playwright-core`) and encodes a GIF. With **before** on, it also screenshots the starting commit.
+- QA writes a short browser scenario once (`goto`, `click`, `fill`, `expect`, `screenshot`…). Cox starts the app from the goal's folder on a free port, runs the scenario in headless Chrome (your installed Chrome via `playwright-core`) and encodes a GIF. With **before** on, it also screenshots the starting commit.
 - Quality checks: accessibility (new issues vs the base), performance (warn only), visual diff, and opt-in coverage and bundle size. A failing check raises the risk score; with the quality gate on, the goal pauses until you **Resume** or **Accept and continue** (audited).
 - A failing scenario becomes a Bug task and another fix round. Infrastructure problems (no browser, the app won't start) never fail a goal.
-- The **Proof** tab shows the recording, steps, before/after and checks; the PR gets a Proof section with images on the orphan `agentroom/proof` branch, or kept local. Settings → Proof and Quality.
+- The **Proof** tab shows the recording, steps, before/after and checks; the PR gets a Proof section with images on the orphan `cox/proof` branch, or kept local. Settings → Proof and Quality.
 
 ### Intake: Teams, Linear, Jira and PR review
 
@@ -463,12 +463,12 @@ Work arrives where your team already is ([spec](docs/specs/intake.md)):
 
 Start from a team made for your stack, and share skills ([spec](docs/specs/packs.md)):
 
-- **Packs:** built-in **Next.js SaaS** and **Flutter app** packs bring bots, skills, goal templates and sensitive paths. `agentroom init --pack <name>` or `agentroom pack add`. `pack update` merges with your edits; on a conflict your file stays and the pack's version is written next to it as `<file>.pack-incoming`.
-- **Skill registry:** install from an AgentRoom index (sha256-verified), skills.sh, GitHub or a `.zip`/`.tgz`. You see the full `SKILL.md`, every file and any injection warnings first; nothing is ever run. `agentroom skill publish` packs a skill and its index entry for your own registry (nothing is uploaded). Skills → **Browse skills…** in the UI.
+- **Packs:** built-in **Next.js SaaS** and **Flutter app** packs bring bots, skills, goal templates and sensitive paths. `cox init --pack <name>` or `cox pack add`. `pack update` merges with your edits; on a conflict your file stays and the pack's version is written next to it as `<file>.pack-incoming`.
+- **Skill registry:** install from a Cox index (sha256-verified), skills.sh, GitHub or a `.zip`/`.tgz`. You see the full `SKILL.md`, every file and any injection warnings first; nothing is ever run. `cox skill publish` packs a skill and its index entry for your own registry (nothing is uploaded). Skills → **Browse skills…** in the UI.
 
 ### Parallel builders
 
-Add a second developer (`agentroom bot add "Developer 2" --role developer`) and ready tasks whose `files` don't overlap build side by side in the goal's folder. Each task is committed with the files its own run wrote; shell commands' writes go in one commit shared by the batch, and the remaining budget is split between the builders. Tasks without `files`, and multi-repo workspace goals, build one at a time.
+Add a second developer (`cox bot add "Developer 2" --role developer`) and ready tasks whose `files` don't overlap build side by side in the goal's folder. Each task is committed with the files its own run wrote; shell commands' writes go in one commit shared by the batch, and the remaining budget is split between the builders. Tasks without `files`, and multi-repo workspace goals, build one at a time.
 
 ### Appearance
 
@@ -476,7 +476,7 @@ Add a second developer (`agentroom bot add "Developer 2" --role developer`) and 
 
 ### Branches, diff review and PRs
 
-Each goal works on its own branch (`agentroom/g-4`) in its own folder outside your repo (`~/.agentroom/worktrees/<repo>-<hash>/G-4`), so bots never touch your working copy and several goals can run at once. `node_modules` is linked in, not copied.
+Each goal works on its own branch (`cox/g-4`) in its own folder outside your repo (`~/.cox/worktrees/<repo>-<hash>/G-4`), so bots never touch your working copy and several goals can run at once. `node_modules` is linked in, not copied.
 
 - **Checkpoints:** every finished task is one commit (`T-3: …`). **Revert T-3** undoes just that task.
 - **Changes tab:** the goal's diff grouped by task and by file, unified or split. Click a line to comment; **Request changes from Developer** sends the comments back as a fix round.
@@ -496,12 +496,12 @@ Caps per goal and per day in **Settings → Budgets**, plus a per-goal override 
 Run the team without you. **Automation** in the sidebar lists schedules, triggers and every run.
 
 - **Schedule from anywhere:** type a time in the goal box ("Start the dependency rules tomorrow at 9", "every weekday at 8:30") and Send becomes **Schedule**. Hand-offs have **Now / Later**, and New goal has **Schedule…**.
-- **Just me or Team:** new schedules and triggers are personal (`.agentroom/runs/`, never committed). Switch one to **Team** to commit it (`.agentroom/schedules.json` / `triggers.json`) with you as its owner: it runs only on the owner's machine, so a team of five never runs it five times. Teammates see *On Kinley's machine* and can **Run it here instead** to take it over.
+- **Just me or Team:** new schedules and triggers are personal (`.cox/runs/`, never committed). Switch one to **Team** to commit it (`.cox/schedules.json` / `triggers.json`) with you as its owner: it runs only on the owner's machine, so a team of five never runs it five times. Teammates see *On Kinley's machine* and can **Run it here instead** to take it over.
 - **Schedules** run once or repeat (every day, weekdays, weekly, or a cron rule), and can start a goal, message a bot or hand off GitHub cards or Sentry issues. **Build without waiting for my approval** is off by default: the team plans and waits for you.
 - **Triggers** read like a sentence: *When Sentry reports a new fatal issue, hand it to Bug Fixer and stop after the plan.* Sources: new Sentry issues, GitHub cards moved to a column, failed goals. Limits: runs per day, budget per run, quiet hours.
 - **History** shows each run with its result, goal and cost; failures also land in the Inbox.
-- **Background mode** (macOS): `agentroom daemon install` (or **Settings → Runner**) adds a LaunchAgent so schedules fire with the tab closed while the Mac is awake. `agentroom start` then opens the running instance.
-- A missed one-off (AgentRoom was off for more than 12 hours) is skipped and listed, never run late by surprise.
+- **Background mode** (macOS): `cox daemon install` (or **Settings → Runner**) adds a LaunchAgent so schedules fire with the tab closed while the Mac is awake. `cox start` then opens the running instance.
+- A missed one-off (Cox was off for more than 12 hours) is skipped and listed, never run late by surprise.
 
 ### Morning brief and digest
 
@@ -513,15 +513,15 @@ Each bot keeps `bots/<dir>/memory.md` (committed): conventions it learned about 
 
 ### Goal templates
 
-**New goal** offers Bug fix, New endpoint, Refactor and Dependency upgrade, each with its own fields and guidance for the Planner. Templates live in `.agentroom/goal-templates/*.md` and can be edited or added.
+**New goal** offers Bug fix, New endpoint, Refactor and Dependency upgrade, each with its own fields and guidance for the Planner. Templates live in `.cox/goal-templates/*.md` and can be edited or added.
 
 ### Shared team room
 
-Teammates join your AgentRoom from their own browser to watch, approve, comment and start goals. Your machine still runs everything: bots, git, tokens and secrets never leave it ([spec](docs/specs/multiplayer.md)).
+Teammates join your Cox from their own browser to watch, approve, comment and start goals. Your machine still runs everything: bots, git, tokens and secrets never leave it ([spec](docs/specs/multiplayer.md)).
 
 | Role | Can |
 |---|---|
-| **Owner** | Everything (the person who ran `agentroom start`; only from this machine) |
+| **Owner** | Everything (the person who ran `cox start`; only from this machine) |
 | **Approver** | Approve or deny, answer questions, approve plans, start goals, message bots, Stop, comment |
 | **Viewer** | Read goals, changes, proof, the map, insights and comments |
 
@@ -531,7 +531,7 @@ Teammates join your AgentRoom from their own browser to watch, approve, comment 
 
 ### Sentry autopilot and design match
 
-- **Incident autopilot** ([spec](docs/specs/autopilot.md)): a Sentry trigger (new issue, or a spike) or **Run autopilot** on an issue starts a reproduce-first goal. AgentRoom checks the test itself: it must fail on the starting commit and pass on the fix. A confidence score comes from that evidence, the blast radius on the map and the risk score. A PR opens on its own only when the trigger, Settings → Autopilot (off by default), the score and the check all allow it.
+- **Incident autopilot** ([spec](docs/specs/autopilot.md)): a Sentry trigger (new issue, or a spike) or **Run autopilot** on an issue starts a reproduce-first goal. Cox checks the test itself: it must fail on the starting commit and pass on the fix. A confidence score comes from that evidence, the blast radius on the map and the risk score. A PR opens on its own only when the trigger, Settings → Autopilot (off by default), the score and the check all allow it.
 - **Implement a design:** a goal template with a Figma frame link or an uploaded image. Verify renders the page at the frame size and scores it against the design, with a diff image, side by side on the Proof tab.
 
 ### Providers and the learning loop
@@ -544,9 +544,9 @@ Teammates join your AgentRoom from their own browser to watch, approve, comment 
 A workspace holds projects; a project is several repos worked on as one: one team, one board, one map ([spec](docs/specs/workspaces.md)).
 
 ```bash
-agentroom workspace create acme
-agentroom project create acme/shop ./web ./api ./mobile   # the first repo hosts the team
-agentroom start --project acme/shop
+cox workspace create acme
+cox project create acme/shop ./web ./api ./mobile   # the first repo hosts the team
+cox start --project acme/shop
 ```
 
 - The Planner plans per repo; each repo a goal touches gets its own folder, branch, checkpoints, changes and linked PR (Part i of n).
@@ -575,7 +575,7 @@ Every tool call passes through a server-side **permission gate**.
 - **Always allow** approves a whole group (for example `Bash` or `Browser`) for the rest of the server session.
 - **Sticky** asks, for `alwaysAsk` commands, can never be session-allowed.
 - `alwaysAsk` matches every segment of a command (split on `;`, `&&`, `||`, `|` and newlines) after stripping env assignments and `sudo` / `env` / `exec` / `command` wrappers. So `cd x && FOO=1 sudo git push` still asks.
-- AgentRoom's own host tools (task, delegate, human) never ask.
+- Cox's own host tools (task, delegate, human) never ask.
 
 ### Inbox and desktop alerts
 
@@ -583,11 +583,11 @@ Bots notify you when a plan is ready, they have a question, they're blocked, or 
 
 | Platform | System notification | Sound | Voice |
 |---|---|---|---|
-| macOS | `terminal-notifier` (click opens AgentRoom) or `osascript` | ✅ 14 system sounds | ✅ `say` |
+| macOS | `terminal-notifier` (click opens Cox) or `osascript` | ✅ 14 system sounds | ✅ `say` |
 | Linux | `notify-send` | ✅ `canberra-gtk-play` / `paplay` | ✅ `spd-say` / `espeak` |
 | Other | — | — | — |
 
-Alerts are personal preferences and default to **only when I'm away** (the AgentRoom tab isn't focused).
+Alerts are personal preferences and default to **only when I'm away** (the Cox tab isn't focused).
 
 ### Usage, ledger and audit log
 
@@ -600,27 +600,27 @@ Alerts are personal preferences and default to **only when I'm away** (the Agent
 ## 📟 CLI reference
 
 ```text
-agentroom <command> [options]
+cox <command> [options]
 ```
 
 <details open>
-<summary><b><code>agentroom init</code></b>: scaffold <code>.agentroom/</code></summary>
+<summary><b><code>cox init</code></b>: scaffold <code>.cox/</code></summary>
 
-Copies default bots, skills and config into `.agentroom/` and adds `runs/` to `.gitignore`. Never overwrites existing files, so it's safe to re-run after upgrading to pick up new templates.
+Copies default bots, skills and config into `.cox/` and adds `runs/` to `.gitignore`. Never overwrites existing files, so it's safe to re-run after upgrading to pick up new templates.
 
-- `--private`: keep the whole `.agentroom/` out of git for just you, via `.git/info/exclude` (your `.gitignore` is not touched). `agentroom start --private` does the same when it sets up a new project.
-
-</details>
-
-<details open>
-<summary><b><code>agentroom share</code></b>: switch a private setup to shared</summary>
-
-Removes the private exclude line and adds `.agentroom/runs/` to `.gitignore`, so you can commit bots, skills and settings for the team. `agentroom doctor` shows which mode you're in.
+- `--private`: keep the whole `.cox/` out of git for just you, via `.git/info/exclude` (your `.gitignore` is not touched). `cox start --private` does the same when it sets up a new project.
 
 </details>
 
 <details open>
-<summary><b><code>agentroom start</code></b>: start the server and UI</summary>
+<summary><b><code>cox share</code></b>: switch a private setup to shared</summary>
+
+Removes the private exclude line and adds `.cox/runs/` to `.gitignore`, so you can commit bots, skills and settings for the team. `cox doctor` shows which mode you're in.
+
+</details>
+
+<details open>
+<summary><b><code>cox start</code></b>: start the server and UI</summary>
 
 | Option | Default | Description |
 |---|---|---|
@@ -628,17 +628,17 @@ Removes the private exclude line and adds `.agentroom/runs/` to `.gitignore`, so
 | `-m, --model <id>` | from config | Default model for bots |
 | `--port <n>` | `4317` (from config) | Server port |
 | `--no-open` | — | Don't open the browser |
-| `--private` | — | When setting up, keep `.agentroom/` out of git for just you |
+| `--private` | — | When setting up, keep `.cox/` out of git for just you |
 | `--workspace <name>` | — | Open a [multi-repo workspace](#multi-repo-workspaces) instead of this folder |
 
-If AgentRoom is already running for the repo (for example in background mode), `start` opens that instance instead of starting a second one.
+If Cox is already running for the repo (for example in background mode), `start` opens that instance instead of starting a second one.
 
 </details>
 
 <details>
-<summary><b><code>agentroom daemon install</code> / <code>uninstall</code> / <code>status</code></b>: background mode (macOS)</summary>
+<summary><b><code>cox daemon install</code> / <code>uninstall</code> / <code>status</code></b>: background mode (macOS)</summary>
 
-Installs a LaunchAgent (`~/Library/LaunchAgents/dev.agentroom.<repo>-<hash>.plist`) that runs `agentroom start --no-open` for this repo at login and keeps it running, so schedules and triggers fire with the tab closed. Output goes to `.agentroom/runs/daemon.log`.
+Installs a LaunchAgent (`~/Library/LaunchAgents/dev.cox.<repo>-<hash>.plist`) that runs `cox start --no-open` for this repo at login and keeps it running, so schedules and triggers fire with the tab closed. Output goes to `.cox/runs/daemon.log`.
 
 | Option | Default | Description |
 |---|---|---|
@@ -648,7 +648,7 @@ Installs a LaunchAgent (`~/Library/LaunchAgents/dev.agentroom.<repo>-<hash>.plis
 </details>
 
 <details>
-<summary><b><code>agentroom bot add &lt;name&gt;</code> / <code>bot list</code></b>: manage bots</summary>
+<summary><b><code>cox bot add &lt;name&gt;</code> / <code>bot list</code></b>: manage bots</summary>
 
 | Option | Default | Description |
 |---|---|---|
@@ -656,14 +656,14 @@ Installs a LaunchAgent (`~/Library/LaunchAgents/dev.agentroom.<repo>-<hash>.plis
 | `--reports-to <id>` | `team-lead` | Manager bot id |
 
 ```bash
-agentroom bot add "Docs Writer" --role docs
-agentroom bot list
+cox bot add "Docs Writer" --role docs
+cox bot list
 ```
 
 </details>
 
 <details>
-<summary><b><code>agentroom skill add &lt;name&gt;</code> / <code>skill list</code></b>: manage skills</summary>
+<summary><b><code>cox skill add &lt;name&gt;</code> / <code>skill list</code></b>: manage skills</summary>
 
 | Option | Default | Description |
 |---|---|---|
@@ -671,8 +671,8 @@ agentroom bot list
 | `-b, --bot <id>` | — | Create it in a bot's own folder instead of the shared library |
 
 ```bash
-agentroom skill add api-design -d "Use when designing or changing HTTP endpoints"
-agentroom skill add release-notes --bot reviewer
+cox skill add api-design -d "Use when designing or changing HTTP endpoints"
+cox skill add release-notes --bot reviewer
 ```
 
 Names must match `^[a-z0-9][a-z0-9-]*$`.
@@ -680,51 +680,51 @@ Names must match `^[a-z0-9][a-z0-9-]*$`.
 Install and share skills ([registry](#team-packs-and-skill-registry)); every skill is shown in full before it's written, and nothing is run:
 
 ```bash
-agentroom skill install skills-sh:<owner>/<repo>/<skill>   # also github:<owner>/<repo>[/<skill>], index:<registry>/<name>, an https .tgz/.zip, or a local folder
-agentroom skill update <name>       # fetch the latest copy, show it, replace yours if you agree
-agentroom skill validate <name>     # check it against the SKILL.md format
-agentroom skill publish <name>      # write <name>-<version>.tgz and its index entry (nothing is uploaded)
+cox skill install skills-sh:<owner>/<repo>/<skill>   # also github:<owner>/<repo>[/<skill>], index:<registry>/<name>, an https .tgz/.zip, or a local folder
+cox skill update <name>       # fetch the latest copy, show it, replace yours if you agree
+cox skill validate <name>     # check it against the SKILL.md format
+cox skill publish <name>      # write <name>-<version>.tgz and its index entry (nothing is uploaded)
 ```
 
 </details>
 
 <details>
-<summary><b><code>agentroom pack</code></b>: team packs for your stack</summary>
+<summary><b><code>cox pack</code></b>: team packs for your stack</summary>
 
 ```bash
-agentroom pack list                 # built-in packs (nextjs-saas, flutter-app), which fit this repo, what's installed
-agentroom pack add nextjs-saas      # or a pack folder; also: agentroom init --pack nextjs-saas
-agentroom pack update [name]        # merges with your edits; conflicts keep your file and write <file>.pack-incoming
-agentroom pack remove <name>        # files you edited stay
+cox pack list                 # built-in packs (nextjs-saas, flutter-app), which fit this repo, what's installed
+cox pack add nextjs-saas      # or a pack folder; also: cox init --pack nextjs-saas
+cox pack update [name]        # merges with your edits; conflicts keep your file and write <file>.pack-incoming
+cox pack remove <name>        # files you edited stay
 ```
 
 </details>
 
 <details>
-<summary><b><code>agentroom workspace</code> / <code>agentroom project</code></b>: workspaces of multi-repo projects</summary>
+<summary><b><code>cox workspace</code> / <code>cox project</code></b>: workspaces of multi-repo projects</summary>
 
 ```bash
-agentroom workspace create <name>                  # a workspace holds projects
-agentroom workspace list | show <name> | delete <name> [--force]
-agentroom project create <ws>/<name> <paths...>    # the first repo is primary unless --primary; a bare name goes in "default"
-agentroom project add|remove <ref> <path-or-repo>
-agentroom project primary <ref> <repo>             # which repo hosts the team, board and settings
-agentroom project list | show <ref> | map <ref> | move <ref> <ws> | delete <ref>
-agentroom start --project <ws>/<name>
+cox workspace create <name>                  # a workspace holds projects
+cox workspace list | show <name> | delete <name> [--force]
+cox project create <ws>/<name> <paths...>    # the first repo is primary unless --primary; a bare name goes in "default"
+cox project add|remove <ref> <path-or-repo>
+cox project primary <ref> <repo>             # which repo hosts the team, board and settings
+cox project list | show <ref> | map <ref> | move <ref> <ws> | delete <ref>
+cox start --project <ws>/<name>
 ```
 
-They live in `~/.agentroom/workspaces/<ws>/`. Older `workspace` configs move into the `default` workspace on first use; `--workspace` still works. Deleting never touches the repos.
+They live in `~/.cox/workspaces/<ws>/`. Older `workspace` configs move into the `default` workspace on first use; `--workspace` still works. Deleting never touches the repos.
 
 </details>
 
 <details>
-<summary><b><code>agentroom context</code></b>: the repo context map</summary>
+<summary><b><code>cox context</code></b>: the repo context map</summary>
 
 ```bash
-agentroom context build            # facts + module cards (--no-cards: facts only, --only <id>: one module)
-agentroom context sync             # update since the last sync; rewrite only cards that need it
-agentroom context status           # modules, fresh / stale / missing cards, index size
-agentroom context export           # copy INDEX.md into a marked block in CLAUDE.md / AGENTS.md
+cox context build            # facts + module cards (--no-cards: facts only, --only <id>: one module)
+cox context sync             # update since the last sync; rewrite only cards that need it
+cox context status           # modules, fresh / stale / missing cards, index size
+cox context export           # copy INDEX.md into a marked block in CLAUDE.md / AGENTS.md
 ```
 
 `init` builds the facts automatically; cards are opt-in because they cost a little (about 2¢ each).
@@ -732,9 +732,9 @@ agentroom context export           # copy INDEX.md into a marked block in CLAUDE
 </details>
 
 <details open>
-<summary><b><code>agentroom doctor</code></b>: check the environment</summary>
+<summary><b><code>cox doctor</code></b>: check the environment</summary>
 
-Checks Node version (≥ 20), `git`, `git config user.email`, that you're in a git repo, `gh auth status`, the `claude` CLI, `ANTHROPIC_API_KEY`, and whether `.agentroom/` exists.
+Checks Node version (≥ 20), `git`, `git config user.email`, that you're in a git repo, `gh auth status`, the `claude` CLI, `ANTHROPIC_API_KEY`, and whether `.cox/` exists.
 
 ```text
 ✔ node 22.11.0
@@ -744,7 +744,7 @@ Checks Node version (≥ 20), `git`, `git config user.email`, that you're in a g
 ✔ gh auth: github.com
 ✔ claude CLI: 2.1.0 (Claude Code)
 • ANTHROPIC_API_KEY not set (uses your Claude Code login instead)
-✔ .agentroom/ present
+✔ .cox/ present
 ```
 
 </details>
@@ -755,10 +755,10 @@ Checks Node version (≥ 20), `git`, `git config user.email`, that you're in a g
 
 ```text
 your-project/
-└── .agentroom/
+└── .cox/
     ├── config.json                   # provider, model, port, permission mode, alwaysAsk
     ├── settings.json                 # team settings: models per phase, budgets, security
-    ├── .claude-plugin/plugin.json    # makes .agentroom/ a local Claude plugin
+    ├── .claude-plugin/plugin.json    # makes .cox/ a local Claude plugin
     ├── bots/
     │   ├── 01-team-lead/bot.md       # frontmatter + persona prompt
     │   ├── 02-planner/bot.md
@@ -796,7 +796,7 @@ your-project/
 | Team schedules and triggers (run on the owner's machine) | Personal schedules and triggers |
 | | Sessions, ledger, audit log, findings, uploads |
 
-In Settings, **Save changes for: Team · Just me** picks where a change goes; sections you've overridden show **Just for you · Reset**. Prefer to keep AgentRoom entirely to yourself? Use `agentroom init --private`.
+In Settings, **Save changes for: Team · Just me** picks where a change goes; sections you've overridden show **Just for you · Reset**. Prefer to keep Cox entirely to yourself? Use `cox init --private`.
 
 > [!TIP]
 > Commit everything except `runs/`. Teammates get the same bots, skills, settings and board config, while goals, tasks and personal automation stay on your machine. Edit any file by hand and the UI updates live.
@@ -805,7 +805,7 @@ In Settings, **Save changes for: Team · Just me** picks where a change goes; se
 
 ## ⚙️ Configuration
 
-### `.agentroom/config.json`
+### `.cox/config.json`
 
 ```json
 {
@@ -828,7 +828,7 @@ In Settings, **Save changes for: Team · Just me** picks where a change goes; se
 | `permissionMode` | `ask-all` \| `ask-writes` \| `auto` | `ask-writes` | See [permission modes](#approvals-and-permission-modes) |
 | `alwaysAsk` | string[] | see above | Command prefixes that always need approval |
 
-### `.agentroom/settings.json`
+### `.cox/settings.json`
 
 Team-wide and committed. Every field has a default, so you only write what you change.
 
@@ -927,8 +927,8 @@ The `description` tells the model when to use the skill. Keep it specific. Extra
 | Variable | Description |
 |---|---|
 | `ANTHROPIC_API_KEY` | Used when set; otherwise your Claude Code login is used |
-| `AGENTROOM_DEV_ORIGIN` | Dev only: allow the Next.js dev server origin (e.g. `http://localhost:3000`) |
-| `NEXT_PUBLIC_AGENTROOM_API` | Dev only: API base URL for the UI dev server |
+| `COX_DEV_ORIGIN` | Dev only: allow the Next.js dev server origin (e.g. `http://localhost:3000`) |
+| `NEXT_PUBLIC_COX_API` | Dev only: API base URL for the UI dev server |
 
 ---
 
@@ -949,7 +949,7 @@ The `description` tells the model when to use the skill. Keep it specific. Extra
 </details>
 
 <details>
-<summary><b>Host tools</b> (provided by AgentRoom)</summary>
+<summary><b>Host tools</b> (provided by Cox)</summary>
 
 | Tool | Who gets it | Asks? | Description |
 |---|---|---|---|
@@ -977,19 +977,19 @@ The `description` tells the model when to use the skill. Keep it specific. Extra
 
 ## 🔐 Security model
 
-AgentRoom runs agents that can change files and run commands on your machine. It's designed so you decide what they're allowed to do.
+Cox runs agents that can change files and run commands on your machine. It's designed so you decide what they're allowed to do.
 
 | Layer | Protection |
 |---|---|
 | **Network** | Server binds to `127.0.0.1` only |
-| **Auth** | Random per-run token required on every HTTP request (`x-agentroom-token` or `?t=`) and WebSocket (closed with `4401` if wrong) |
+| **Auth** | Random per-run token required on every HTTP request (`x-cox-token` or `?t=`) and WebSocket (closed with `4401` if wrong) |
 | **Approvals** | Enforced server-side by the permission gate, not only in the UI |
 | **Dangerous commands** | `alwaysAsk` prefixes always ask and can't be session-allowed |
 | **Credentials** | None stored. Bots inherit your shell's git config, credential helper or SSH agent, and `gh auth`, so commits and PRs are made as you. |
 | **Publish gate** | Commits, pushes and PRs wait while blocking security findings are open |
 | **Untrusted content** | Browser pages and GitHub cards are labeled untrusted; injection attempts are flagged |
-| **Git** | Bots commit on `agentroom/<goal-id>` branches and are instructed never to push |
-| **Local secrets** | Webhook URLs and similar live in `.agentroom/runs/` (gitignored) |
+| **Git** | Bots commit on `cox/<goal-id>` branches and are instructed never to push |
+| **Local secrets** | Webhook URLs and similar live in `.cox/runs/` (gitignored) |
 | **Audit** | Append-only log of commands, writes, pushes, PRs and approvals |
 | **OS commands** | Alerts call OS tools with argv arrays, never through a shell |
 
@@ -1008,7 +1008,7 @@ flowchart LR
         UI["Web UI<br/>Next.js static export"]
         IF["Preview iframe<br/>+ bridge.js"]
     end
-    subgraph Server["AgentRoom server · 127.0.0.1"]
+    subgraph Server["Cox server · 127.0.0.1"]
         HTTP["HTTP API (Hono)"]
         WS["WebSocket hub"]
         TEAM["Team + goal runner"]
@@ -1020,7 +1020,7 @@ flowchart LR
         SEC["Security scanner + gates"]
     end
     subgraph Local["Your machine"]
-        FS[".agentroom/ files"]
+        FS[".cox/ files"]
         REPO["Your repo"]
         GHCLI["gh CLI"]
     end
@@ -1043,7 +1043,7 @@ flowchart LR
 
 | Path | Contents |
 |---|---|
-| [`src/cli/`](src/cli) | `agentroom` commands (commander) |
+| [`src/cli/`](src/cli) | `cox` commands (commander) |
 | [`src/server/agents/`](src/server/agents) | Team, permission gate, session store, context builder, host tools |
 | [`src/server/workflow/`](src/server/workflow) | Goal runner, phase prompts, role resolution |
 | [`src/server/providers/`](src/server/providers) | `Provider` interface and the Claude provider |
@@ -1053,7 +1053,7 @@ flowchart LR
 | [`src/server/realtime/`](src/server/realtime) | WebSocket hub and handler |
 | [`src/server/security/`](src/server/security) | Scanner, dependency guard, risk score, findings store, publish gate, injection guard |
 | [`src/server/services/`](src/server/services) | Alerts, notifications, ledger, audit, uploads, account usage, models |
-| [`src/server/watch/`](src/server/watch) | `.agentroom/` file watcher (chokidar) |
+| [`src/server/watch/`](src/server/watch) | `.cox/` file watcher (chokidar) |
 | [`src/core/`](src/core) | Project paths, file repositories, git helpers |
 | [`src/shared/`](src/shared) | Zod schemas, enums, types shared with the UI |
 | [`web/`](web) | Next.js + shadcn/ui |
@@ -1133,7 +1133,7 @@ npm install && npm --prefix web install
 
 ```bash
 # terminal 1, in a test project
-AGENTROOM_DEV_ORIGIN=http://localhost:3000 agentroom start --no-open
+COX_DEV_ORIGIN=http://localhost:3000 cox start --no-open
 
 # terminal 2, in this repo
 npm run dev:web
@@ -1148,7 +1148,7 @@ npm run dev:web
 1. Implement the `Provider` interface from [`src/server/providers/provider.ts`](src/server/providers/provider.ts) in a new folder under `src/server/providers/`.
 2. Add an id to `ProviderId` in [`src/shared/enums.ts`](src/shared/enums.ts).
 3. Register a factory in [`src/server/providers/registry.ts`](src/server/providers/registry.ts).
-4. Start with `agentroom start --provider <id>`.
+4. Start with `cox start --provider <id>`.
 
 </details>
 
@@ -1161,21 +1161,21 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 <details>
 <summary><b>Bots fail with an auth error</b></summary>
 
-Run `claude` once and log in, or set `ANTHROPIC_API_KEY`. Check with `agentroom doctor`.
+Run `claude` once and log in, or set `ANTHROPIC_API_KEY`. Check with `cox doctor`.
 
 </details>
 
 <details>
 <summary><b>The UI says the token is invalid</b></summary>
 
-Tokens are per run. Restarting `agentroom start` issues a new one; use the newly printed URL.
+Tokens are per run. Restarting `cox start` issues a new one; use the newly printed URL.
 
 </details>
 
 <details>
 <summary><b>Port 4317 is already in use</b></summary>
 
-Another AgentRoom is probably running. Stop it, or use `agentroom start --port 4400` (or set `port` in `config.json`).
+Another Cox is probably running. Stop it, or use `cox start --port 4400` (or set `port` in `config.json`).
 
 </details>
 
@@ -1183,7 +1183,7 @@ Another AgentRoom is probably running. Stop it, or use `agentroom start --port 4
 <summary><b>Bots can't browse</b></summary>
 
 - The bot needs `Browser` in its `tools`.
-- The AgentRoom tab must stay open.
+- The Cox tab must stay open.
 - Is **Take control** on? Bot actions are paused while you drive.
 
 </details>
@@ -1207,7 +1207,7 @@ Review the `bug` tasks, edit them or the plan if needed, then **Resume** or **Re
 <details>
 <summary><b>Desktop notifications don't show on macOS</b></summary>
 
-Allow notifications for your terminal (or Script Editor) in System Settings → Notifications. Installing `terminal-notifier` (`brew install terminal-notifier`) lets clicks open AgentRoom.
+Allow notifications for your terminal (or Script Editor) in System Settings → Notifications. Installing `terminal-notifier` (`brew install terminal-notifier`) lets clicks open Cox.
 
 </details>
 
@@ -1218,7 +1218,7 @@ Allow notifications for your terminal (or Script Editor) in System Settings → 
 <details>
 <summary><b>Does my code leave my machine?</b></summary>
 
-Only what the model provider receives as part of normal agent requests (prompts, file contents bots read, tool results). AgentRoom itself has no telemetry and runs entirely locally.
+Only what the model provider receives as part of normal agent requests (prompts, file contents bots read, tool results). Cox itself has no telemetry and runs entirely locally.
 
 </details>
 
@@ -1239,14 +1239,14 @@ Not without you. `git push`, `gh pr merge` and others are in `alwaysAsk` by defa
 <details>
 <summary><b>Can my team share the same bots?</b></summary>
 
-Yes. Commit `.agentroom/` (except `runs/`, which is gitignored). Everyone gets the same bots, skills, settings and GitHub board config. Goals, tasks, personal schedules and settings overrides stay local, so you never fight over merge conflicts in the board. See [What's shared and what's yours](#whats-shared-and-whats-yours).
+Yes. Commit `.cox/` (except `runs/`, which is gitignored). Everyone gets the same bots, skills, settings and GitHub board config. Goals, tasks, personal schedules and settings overrides stay local, so you never fight over merge conflicts in the board. See [What's shared and what's yours](#whats-shared-and-whats-yours).
 
 </details>
 
 <details>
 <summary><b>How much does it cost?</b></summary>
 
-AgentRoom is free. Model usage is billed by Anthropic through your Claude plan or API key. The UI shows cost per run, and budgets in `settings.json` let you cap spend.
+Cox is free. Model usage is billed by Anthropic through your Claude plan or API key. The UI shows cost per run, and budgets in `settings.json` let you cap spend.
 
 </details>
 

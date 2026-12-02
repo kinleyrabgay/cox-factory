@@ -66,7 +66,7 @@ export class AutopilotService {
     const brief = [
       'Autopilot: reproduce this production error first, prove it with a failing test, then fix it.',
       buildSentryBrief([detail], { note: '', files: [], links: [], guard: this.deps.guard, sentryTools: false }),
-      'When you have reproduced it (or are sure you can\'t), call `autopilot_report`. AgentRoom then checks on its own that the test fails on the starting commit and passes on your fix.',
+      'When you have reproduced it (or are sure you can\'t), call `autopilot_report`. Cox then checks on its own that the test fails on the starting commit and passes on your fix.',
     ].join('\n\n');
     const source: GoalSource = {
       type: 'sentry',
@@ -124,7 +124,7 @@ export class AutopilotService {
     const a = goal.autopilot;
     if (!input.reproduced) {
       goals.update(goalId, { autopilot: { ...a, reproduced: false, how: input.how.slice(0, 2000), status: 'not_reproduced' } });
-      return 'Recorded: not reproduced. AgentRoom will stop and ask the human; finish your current step and stop.';
+      return 'Recorded: not reproduced. Cox will stop and ask the human; finish your current step and stop.';
     }
     const problems: string[] = [];
     let test: GoalAutopilot['test'];
@@ -138,7 +138,7 @@ export class AutopilotService {
       if (!problems.length && !('error' in cmd) && !('error' in file)) test = { file: file.rel, command: input.testCommand.trim().replace(/\s+/g, ' '), ...(input.repo ? { repo: input.repo } : {}) };
     } else problems.push('No failing test given: pass testFile and testCommand once the test exists.');
     goals.update(goalId, { autopilot: { ...a, reproduced: true, how: input.how.slice(0, 2000), status: 'reproduced', ...(test ? { test } : {}) } });
-    return problems.length ? `Recorded as reproduced, but: ${problems.join(' ')} Call autopilot_report again with a valid test file and command.` : `Recorded. AgentRoom will run \`${test!.command}\` on the starting commit (must fail) and on your fix (must pass).`;
+    return problems.length ? `Recorded as reproduced, but: ${problems.join(' ')} Call autopilot_report again with a valid test file and command.` : `Recorded. Cox will run \`${test!.command}\` on the starting commit (must fail) and on your fix (must pass).`;
   }
 
   /** Before each engine step: hold a goal whose bug couldn't be reproduced. Returns the pause reason. */
@@ -158,7 +158,7 @@ export class AutopilotService {
   /** Before the report: verify the failing test (fail → pass) and score confidence. Never throws. */
   async beforeReport(goal: Goal, cwd: string, signal?: AbortSignal): Promise<void> {
     if (!goal.autopilot) return;
-    await this.verify(goal.id, cwd, signal).catch((err) => console.warn(`[agentroom] autopilot verify ${goal.id}:`, (err as Error).message));
+    await this.verify(goal.id, cwd, signal).catch((err) => console.warn(`[cox] autopilot verify ${goal.id}:`, (err as Error).message));
   }
 
   /** Re-run the check (also from the UI). */
@@ -240,7 +240,7 @@ export class AutopilotService {
     const lines = [`### Autopilot`, `Started from Sentry ${a.permalink ? `[${a.shortId}](${a.permalink})` : a.shortId}.`];
     if (a.how) lines.push(`**Reproduced:** ${a.how.split('\n')[0].slice(0, 300)}`);
     if (a.test) lines.push(`**Failing test:** \`${a.test.file}\` (\`${a.test.command}\`)`);
-    if (v) lines.push(`**Verified by AgentRoom:** starting commit ${v.failsOnBase === true ? '❌ fails' : v.failsOnBase === false ? '⚠️ passes' : '— not run'}, fix ${v.passesOnHead === true ? '✅ passes' : v.passesOnHead === false ? '❌ fails' : '— not run'}`);
+    if (v) lines.push(`**Verified by Cox:** starting commit ${v.failsOnBase === true ? '❌ fails' : v.failsOnBase === false ? '⚠️ passes' : '— not run'}, fix ${v.passesOnHead === true ? '✅ passes' : v.passesOnHead === false ? '❌ fails' : '— not run'}`);
     if (a.confidence) {
       lines.push(`**Confidence:** ${a.confidence.score}/100`);
       lines.push('| Evidence | Points |\n|---|---|\n' + a.confidence.factors.map((f) => `| ${f.label}${f.detail ? ` (${f.detail.replace(/\|/g, '\\|')})` : ''} | ${f.points}/${f.max} |`).join('\n'));

@@ -50,7 +50,7 @@ export interface McpToolInfo {
 export function decide(tool: string, input: Record<string, unknown>, config: Config, sessionAllowed: ReadonlySet<string>, mcp?: McpToolInfo): Decision {
   const hostTool = tool.startsWith(HOST_TOOL_PREFIX) ? tool.slice(HOST_TOOL_PREFIX.length) : null;
   const browser = hostTool?.startsWith('browser_') ? hostTool : null;
-  if (hostTool && !browser) return { action: 'allow', by: 'policy', rule: 'AgentRoom host tool' };
+  if (hostTool && !browser) return { action: 'allow', by: 'policy', rule: 'Cox host tool' };
 
   if (tool === ToolName.Bash) {
     const hit = matchesAlwaysAsk(String(input.command ?? ''), config.alwaysAsk);

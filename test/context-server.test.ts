@@ -12,7 +12,7 @@ import { buildContext } from '../src/server/agents/context-builder.js';
 import { HostTool } from '../src/shared/enums.js';
 import { EXPORT_END, EXPORT_START, loadCard, upsertContextBlock, type CardGenerator } from '../src/core/context/index.js';
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'agentroom-ctxs-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'cox-ctxs-'));
 const roots: string[] = [];
 afterEach(() => {
   for (const r of roots.splice(0)) fs.rmSync(r, { recursive: true, force: true });
@@ -29,7 +29,7 @@ function repo(): string {
     'src/api/server.ts': "import { handler } from './routes.js';\nexport function serve() {\n  return handler();\n}\n",
     'src/api/util.ts': 'export const B = 2;\n',
     'test/auth.test.ts': "import { login } from '../src/core/auth.js';\nlogin('a');\n",
-    '.agentroom/runs/secrets.json': '{"token":"shh"}',
+    '.cox/runs/secrets.json': '{"token":"shh"}',
     '.env': 'SECRET=1\n',
     'config/.env.local': 'SECRET=2\n',
     'deploy/server.pem': 'KEY\n',
@@ -121,7 +121,7 @@ describe('context routes', () => {
     const peek = (await ok.json()) as { lines: string[]; focus: number; start: number };
     expect(peek.focus).toBe(2);
     expect(peek.lines[0]).toContain('export function query');
-    for (const bad of ['../../etc/passwd', '/etc/passwd', 'src/../../x', '.agentroom/runs/secrets.json', '.env', 'config/.env.local', 'deploy/server.pem', 'src%2F..%2F..%2Fetc%2Fpasswd', 'src\\..\\..\\x']) {
+    for (const bad of ['../../etc/passwd', '/etc/passwd', 'src/../../x', '.cox/runs/secrets.json', '.env', 'config/.env.local', 'deploy/server.pem', 'src%2F..%2F..%2Fetc%2Fpasswd', 'src\\..\\..\\x']) {
       const r = await app.request(`/context/file?path=${encodeURIComponent(bad)}`);
       expect(r.status, bad).toBe(400);
     }
@@ -160,7 +160,7 @@ describe('context tools', () => {
     const root = repo();
     const svc = new ContextService({ root, settings: settings() });
     const find = contextTools(svc.reader).find((t) => t.name === HostTool.ContextFind)!;
-    expect(await find.handler({ query: 'x' })).toContain('agentroom context build');
+    expect(await find.handler({ query: 'x' })).toContain('cox context build');
     expect(svc.promptBlock()).toBe('');
   });
 

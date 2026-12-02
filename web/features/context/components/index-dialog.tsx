@@ -52,7 +52,7 @@ export function IndexDialog() {
         </div>
         <footer className="flex items-center justify-between gap-2 border-t px-4 py-2.5">
           <p className="text-xs text-muted-foreground">
-            Saved as <span className="font-mono">.agentroom/context/INDEX.md</span>. Copy it into CLAUDE.md with <span className="font-mono">agentroom context export</span>.
+            Saved as <span className="font-mono">.cox/context/INDEX.md</span>. Copy it into CLAUDE.md with <span className="font-mono">cox context export</span>.
           </p>
           <Button size="sm" variant="outline" disabled={!data} onClick={() => data && void navigator.clipboard.writeText(data.text).then(() => toast.success("Copied"))}>
             <CopyIcon data-icon="inline-start" /> Copy

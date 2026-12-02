@@ -1,4 +1,4 @@
-# Contributing to AgentRoom
+# Contributing to Cox
 
 Thanks for helping out. Bug reports, fixes, docs, new skills and new providers are all welcome.
 
@@ -6,7 +6,7 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Before you start
 
-- **Bugs:** search [existing issues](https://github.com/kinleyrabgay/agentroom/issues) first, then open one with the bug template.
+- **Bugs:** search [existing issues](https://github.com/kinleyrabgay/coxswain/issues) first, then open one with the bug template.
 - **Features:** open an issue to discuss it before writing a large change, so the work isn't wasted.
 - **Security issues:** don't open a public issue. Follow [SECURITY.md](SECURITY.md).
 
@@ -15,29 +15,29 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 Requirements: Node.js 20+, git, and a Claude Code login or `ANTHROPIC_API_KEY` to run bots.
 
 ```bash
-git clone https://github.com/<you>/agentroom.git
-cd agentroom
+git clone https://github.com/<you>/cox.git
+cd cox
 npm install && npm --prefix web install
 npm run build
-npm link            # optional: puts your local build on PATH as `agentroom`
+npm link            # optional: puts your local build on PATH as `cox`
 ```
 
 Hot reload for the UI:
 
 ```bash
 # in a test project
-AGENTROOM_DEV_ORIGIN=http://localhost:3000 agentroom start --no-open
+COX_DEV_ORIGIN=http://localhost:3000 cox start --no-open
 # in this repo
 npm run dev:web     # open http://localhost:3000/?t=<token>
 ```
 
-CLI or server changes need `npm run build:cli` and a restart of `agentroom start`.
+CLI or server changes need `npm run build:cli` and a restart of `cox start`.
 
 ## Project structure
 
 | Path | Contents |
 |---|---|
-| `src/cli/` | `agentroom` commands |
+| `src/cli/` | `cox` commands |
 | `src/server/` | HTTP/WebSocket server, agents, workflow, safety, integrations, preview proxy |
 | `src/core/` | Project files, repositories, git helpers |
 | `src/shared/` | Schemas, types and enums shared with the UI |
@@ -98,7 +98,7 @@ Implement `Provider` in `src/server/providers/provider.ts`, put it in its own fo
 
 ## Adding a built-in skill or bot
 
-Add a folder under `templates/skills/<name>/SKILL.md` or `templates/bots/<nn>-<id>/bot.md`. `agentroom
+Add a folder under `templates/skills/<name>/SKILL.md` or `templates/bots/<nn>-<id>/bot.md`. `cox
 init` copies templates and never overwrites existing files.
 
 ## License

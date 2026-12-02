@@ -2,7 +2,7 @@
 
 ## Our pledge
 
-We want AgentRoom to be a welcoming, harassment-free community for everyone, regardless of age, body
+We want Cox to be a welcoming, harassment-free community for everyone, regardless of age, body
 size, disability, ethnicity, sex characteristics, gender identity and expression, level of experience,
 education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity
 and orientation.
@@ -32,7 +32,7 @@ project in public.
 ## Enforcement
 
 Report unacceptable behavior to the maintainers through a
-[private security advisory](https://github.com/kinleyrabgay/agentroom/security/advisories/new) or by
+[private security advisory](https://github.com/kinleyrabgay/coxswain/security/advisories/new) or by
 contacting a maintainer directly. Reports are reviewed promptly and kept confidential. Maintainers may
 remove, edit or reject contributions, and may temporarily or permanently ban contributors who violate
 this code.

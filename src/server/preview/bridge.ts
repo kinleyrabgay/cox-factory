@@ -3,18 +3,18 @@
 /* eslint-disable */
 
 /**
- * Runs inside every preview page (injected by the preview proxy). Talks only to the AgentRoom UI
+ * Runs inside every preview page (injected by the preview proxy). Talks only to the Cox UI
  * (window.parent) via postMessage: reports console/network/navigation, executes bot commands,
  * draws the bot's cursor, and powers the element picker. Serialized with Function#toString,
  * so it must stay self-contained.
  */
-function agentroomBridge() {
+function coxBridge() {
   const w = window as any;
-  if (w.__agentroomBridge || window.parent === window) return;
-  w.__agentroomBridge = true;
+  if (w.__coxBridge || window.parent === window) return;
+  w.__coxBridge = true;
 
   const post = (msg: Record<string, unknown>) => {
-    try { window.parent.postMessage({ __agentroom: true, ...msg }, '*'); } catch {}
+    try { window.parent.postMessage({ __cox: true, ...msg }, '*'); } catch {}
   };
   const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
   const fmt = (v: unknown): string => {
@@ -37,8 +37,8 @@ function agentroomBridge() {
 
   // Cross-origin API calls go through the proxy's forwarder, which sends them with the app's real
   // origin (e.g. http://localhost:4200), so CORS rules written for the dev server keep working.
-  const FORWARD = '/__agentroom/forward?u=';
-  const FORWARD_HEADER = 'x-agentroom-forward';
+  const FORWARD = '/__cox/forward?u=';
+  const FORWARD_HEADER = 'x-cox-forward';
   const forwardUrl = (u: string): string | null => {
     try {
       const url = new URL(u, location.href);
@@ -231,7 +231,7 @@ function agentroomBridge() {
   }
 
   // ---------- cursor overlay ----------
-  const host = document.createElement('agentroom-overlay');
+  const host = document.createElement('cox-overlay');
   host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483647;';
   const root = host.attachShadow({ mode: 'closed' });
   root.innerHTML = `
@@ -435,7 +435,7 @@ function agentroomBridge() {
 
   addEventListener('message', async (e) => {
     const d = e.data;
-    if (e.source !== window.parent || !d || d.__agentroom !== true) return;
+    if (e.source !== window.parent || !d || d.__cox !== true) return;
     if (d.type === 'cmd') {
       try {
         post({ type: 'result', id: d.id, ok: true, result: await run(d.cmd, d.actor) });
@@ -460,4 +460,4 @@ function agentroomBridge() {
 }
 
 /** The bridge, as a self-invoking script for injection into pages. */
-export const BRIDGE_JS = `(${agentroomBridge.toString()})();`;
+export const BRIDGE_JS = `(${coxBridge.toString()})();`;

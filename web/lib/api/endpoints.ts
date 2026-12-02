@@ -79,7 +79,7 @@ export const goalApi = {
   remove: (id: string) => request("DELETE", `/goals/${seg(id)}`),
 }
 
-/** Personal alerts: OS notifications, sound and voice when you're away from AgentRoom. */
+/** Personal alerts: OS notifications, sound and voice when you're away from Cox. */
 export const alertApi = {
   get: () => request<{ prefs: AlertPrefs; capabilities: AlertCapabilities }>("GET", "/alerts"),
   update: (patch: Partial<AlertPrefs>) => request<AlertPrefs>("PUT", "/alerts", patch),
@@ -114,7 +114,7 @@ const qs = (params: Record<string, string | number | undefined>) => {
   return q ? `?${q}` : ""
 }
 
-/** Team-wide settings (`.agentroom/settings.json`). PATCH merges per section. */
+/** Team-wide settings (`.cox/settings.json`). PATCH merges per section. */
 export const settingsApi = {
   get: () => request<Settings>("GET", "/settings"),
   /** `personal` saves to your own overlay (runs/settings.local.json) instead of the team file. */
@@ -205,7 +205,7 @@ export interface GoalStartExtra {
   budgetUsd?: number
 }
 
-/** Goal templates (`.agentroom/goal-templates/*.md`, or the built-in set). */
+/** Goal templates (`.cox/goal-templates/*.md`, or the built-in set). */
 export const goalTemplateApi = {
   list: () => request<GoalTemplateList>("GET", "/goal-templates"),
   saveDefaults: () => request<GoalTemplateList>("POST", "/goal-templates/save-defaults"),

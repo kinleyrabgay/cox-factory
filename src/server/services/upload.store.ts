@@ -35,7 +35,7 @@ export function safeName(name: string): string {
 }
 
 /**
- * Files the human attached to messages: `.agentroom/runs/uploads/<id>/<name>` plus `meta.json`.
+ * Files the human attached to messages: `.cox/runs/uploads/<id>/<name>` plus `meta.json`.
  * Local only (runs/ is gitignored).
  */
 export class UploadStore {
@@ -128,7 +128,7 @@ const KIND_LABEL: Record<AttachmentKind, string> = {
   [AttachmentKind.File]: 'file',
 };
 
-/** "Attached: shot.png (image) — saved at .agentroom/runs/uploads/<id>/shot.png" lines, for bot prompts. */
+/** "Attached: shot.png (image) — saved at .cox/runs/uploads/<id>/shot.png" lines, for bot prompts. */
 export function attachmentLines(attachments: readonly ResolvedAttachment[]): string {
   return attachments
     .map((a) => {

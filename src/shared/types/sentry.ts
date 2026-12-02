@@ -1,4 +1,4 @@
-/** Sentry setup for the repo: `.agentroom/sentry.json` (committed). The token is local: `${secret:SENTRY_ACCESS_TOKEN}`. */
+/** Sentry setup for the repo: `.cox/sentry.json` (committed). The token is local: `${secret:SENTRY_ACCESS_TOKEN}`. */
 export interface SentryConfig {
   /** https://sentry.io, or a self-hosted base URL. */
   host: string;

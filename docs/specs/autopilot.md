@@ -1,6 +1,6 @@
 # Autopilot: Sentry incidents and Figma → UI (0.5)
 
-Platform plan B3 + A4. Two goal types that end with evidence measured by AgentRoom itself, not just a bot's word:
+Platform plan B3 + A4. Two goal types that end with evidence measured by Cox itself, not just a bot's word:
 
 - **Incident autopilot:** Sentry error → reproduce → failing test → fix → verify → PR, with a confidence score.
 - **Implement design:** Figma frame (or design image) → UI → a design-match score in Verify and the PR.
@@ -39,10 +39,10 @@ Bots in an autopilot goal get one extra host tool, **`autopilot_report`**: `{ re
 
 ### Verification (fail → pass)
 
-Before the report phase, AgentRoom runs the reported test itself:
+Before the report phase, Cox runs the reported test itself:
 
 1. **On the fix:** in the goal's folder. It must exit 0.
-2. **On the starting commit:** in a throwaway detached worktree of `baseRef` (under `~/.agentroom/worktrees/<repo>/.autopilot/`), with the test file copied in. It must fail.
+2. **On the starting commit:** in a throwaway detached worktree of `baseRef` (under `~/.cox/worktrees/<repo>/.autopilot/`), with the test file copied in. It must fail.
 3. **Status:** both hold → `verified`; otherwise `unverified`, with the output tail. Re-run with **Check again** on the Proof tab (`POST /api/goals/:id/autopilot/verify`).
 
 **Test commands run without approval, so they're restricted** (`src/server/autopilot/verify.ts`):
@@ -55,7 +55,7 @@ Before the report phase, AgentRoom runs the reported test itself:
 
 ### Confidence (0–100)
 
-Computed from evidence AgentRoom measured (`src/server/autopilot/confidence.ts`):
+Computed from evidence Cox measured (`src/server/autopilot/confidence.ts`):
 
 | Evidence | Points |
 |---|---|
@@ -131,7 +131,7 @@ When the goal has `design` and `quality.design` is on, the Verify phase (`ProofS
 
 **Shown in:**
 - **Proof tab:** the Design match card. Side by side (design | implementation), Differences, and metric bars; click to enlarge.
-- **PR:** "Design match: N/100" plus the two images when proof publishing is on (pushed to `agentroom/proof` with the other frames).
+- **PR:** "Design match: N/100" plus the two images when proof publishing is on (pushed to `cox/proof` with the other frames).
 
 ## Settings
 
@@ -178,10 +178,10 @@ When the goal has `design` and `quality.design` is on, the Verify phase (`ProofS
 
 ## Known limits
 
-- **Who writes the test:** the bot writes the reproduction test and picks its command. AgentRoom verifies fail → pass but can't judge whether the test reproduces *this* Sentry error rather than a similar one. The PR shows how it was reproduced so a human can judge.
+- **Who writes the test:** the bot writes the reproduction test and picks its command. Cox verifies fail → pass but can't judge whether the test reproduces *this* Sentry error rather than a similar one. The PR shows how it was reproduced so a human can judge.
 - **Copying the test to the starting commit:** a test that imports a helper added by the fix fails there for the wrong reason (missing import) and still counts as "fails before". The output tail is kept for review.
 - **Risk score:** confidence's risk factor needs the security layer's risk score; without it that factor scores 0.
-- **Spike detection:** it only sees issues in the latest page (24 h, sorted by last seen), and needs AgentRoom running for two windows.
+- **Spike detection:** it only sees issues in the latest page (24 h, sorted by last seen), and needs Cox running for two windows.
 - **Design match:**
   - It's a perceptual score, not a spec diff: copy, fonts and anti-aliasing all count.
   - Frames taller than 4000 px are cut.

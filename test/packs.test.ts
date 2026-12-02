@@ -6,7 +6,7 @@ import { merge3 } from '../src/core/packs/merge3.js';
 import { INCOMING_SUFFIX, PackManager, detectMatch, findPack, listBuiltinPacks, readManifest, suggestPacks } from '../src/core/packs/packs.js';
 import { Project } from '../src/core/project.js';
 
-const tmp = (p = 'agentroom-pack-') => fs.mkdtempSync(path.join(os.tmpdir(), p));
+const tmp = (p = 'cox-pack-') => fs.mkdtempSync(path.join(os.tmpdir(), p));
 
 function project(files: Record<string, string> = {}) {
   const root = tmp();
@@ -21,7 +21,7 @@ function project(files: Record<string, string> = {}) {
 
 /** A pack folder we can change between versions. */
 function makePack(version: string, files: Record<string, string>, settings?: unknown) {
-  const dir = tmp('agentroom-packsrc-');
+  const dir = tmp('cox-packsrc-');
   fs.writeFileSync(path.join(dir, 'pack.json'), JSON.stringify({ name: 'demo', title: 'Demo', version, stacks: [], detect: { files: ['demo.txt'] } }));
   if (settings) fs.writeFileSync(path.join(dir, 'settings.partial.json'), JSON.stringify(settings));
   for (const [f, c] of Object.entries(files)) {

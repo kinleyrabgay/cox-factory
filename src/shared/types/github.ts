@@ -9,7 +9,7 @@ export interface GithubColumn {
 }
 
 /**
- * `.agentroom/github/project.json` — committed, so the whole team shares the board setup.
+ * `.cox/github/project.json` — committed, so the whole team shares the board setup.
  * Columns are configuration: cached here and re-synced only on demand, on an unknown status, or daily.
  */
 export interface GithubProjectConfig {

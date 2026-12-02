@@ -45,8 +45,8 @@ const MODULE = 'playwright-core';
 let cached: Playwright | undefined;
 
 /**
- * Load playwright-core if it's installed (it's optional, so AgentRoom stays small without it):
- * next to AgentRoom (incl. a global install), else in the project.
+ * Load playwright-core if it's installed (it's optional, so Cox stays small without it):
+ * next to Cox (incl. a global install), else in the project.
  */
 export async function loadPlaywright(projectRoot = process.cwd()): Promise<Playwright | null> {
   if (cached) return cached;
@@ -66,9 +66,9 @@ export async function loadPlaywright(projectRoot = process.cwd()): Promise<Playw
   return null;
 }
 
-/** Chrome/Chromium/Edge installed on this machine, if any (AGENTROOM_CHROME wins). */
+/** Chrome/Chromium/Edge installed on this machine, if any (COX_CHROME wins). */
 export function findChrome(): string | null {
-  const env = process.env.AGENTROOM_CHROME;
+  const env = process.env.COX_CHROME;
   if (env && fs.existsSync(env)) return env;
   const candidates =
     process.platform === 'darwin'
@@ -88,12 +88,12 @@ export function findChrome(): string | null {
   return candidates.find((c) => fs.existsSync(c)) ?? null;
 }
 
-/** Can this machine record proof? (Used by the Verify phase, the Proof tab and `agentroom doctor`.) */
+/** Can this machine record proof? (Used by the Verify phase, the Proof tab and `cox doctor`.) */
 export async function proofAvailability(projectRoot?: string): Promise<ProofAvailability> {
   const pw = await loadPlaywright(projectRoot);
   if (!pw) return { ok: false, reason: 'Install playwright-core to record proof: npm i -g playwright-core (or add it to the project).' };
   const chrome = findChrome();
-  if (!chrome) return { ok: false, reason: 'No Chrome, Chromium or Edge found. Install Chrome, or set AGENTROOM_CHROME to a browser binary.' };
+  if (!chrome) return { ok: false, reason: 'No Chrome, Chromium or Edge found. Install Chrome, or set COX_CHROME to a browser binary.' };
   return { ok: true, browser: path.basename(chrome) };
 }
 
@@ -106,7 +106,7 @@ export async function launchBrowser(projectRoot?: string): Promise<PwBrowser> {
   return pw.chromium.launch({ headless: true, executablePath: chrome, args: ['--no-first-run', '--no-default-browser-check', '--disable-extensions'] });
 }
 
-/** axe-core's source, when installed next to AgentRoom or in the project (optional, better rules than the built-in ones). */
+/** axe-core's source, when installed next to Cox or in the project (optional, better rules than the built-in ones). */
 export function axeSource(projectRoot: string): string | null {
   for (const base of [projectRoot, path.dirname(new URL(import.meta.url).pathname)]) {
     try {

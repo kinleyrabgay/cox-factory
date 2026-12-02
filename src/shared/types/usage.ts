@@ -33,7 +33,7 @@ export interface RateLimit {
   usingOverage?: boolean;
 }
 
-/** AgentRoom's own spend, aggregated. */
+/** Cox's own spend, aggregated. */
 export interface UsageSummary {
   since: number;
   totals: TokenCounts;

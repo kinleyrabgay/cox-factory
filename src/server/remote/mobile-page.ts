@@ -6,7 +6,7 @@ export const MOBILE_HTML = `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-<title>AgentRoom approvals</title>
+<title>Cox approvals</title>
 <style>
 :root{--bg:#f6f8f9;--card:#fff;--fg:#1d262c;--muted:#5f6b74;--line:#e2e7eb;--brand:#0e9a9a;--brand-fg:#f2fdff;--warn:#b7791f;--bad:#c2410c;--ink:#1d262c;--ink-fg:#fff;color-scheme:light}
 @media (prefers-color-scheme:dark){:root{--bg:#101418;--card:#181e23;--fg:#e8eef2;--muted:#9aa7b0;--line:#2a3238;--brand:#4fcdcd;--brand-fg:#0f2a2e;--warn:#f0b54a;--bad:#f28b6b;--ink:#e8eef2;--ink-fg:#101418;color-scheme:dark}}
@@ -28,7 +28,7 @@ input,textarea{font:15px system-ui,-apple-system,sans-serif;width:100%;border:1p
 .err{color:var(--bad);font-size:14px;margin:8px 0}
 </style></head><body>
 <header><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round"><rect x="4.2" y="8.6" width="15.6" height="11" rx="3.6" stroke-width="2"/><path d="M12 8.6V5.1h2.6" stroke-width="2" stroke-linejoin="round"/><path d="M9.6 12.9v2.4M14.4 12.9v2.4" stroke-width="2.2"/><path d="M2.4 12.8v2.6M21.6 12.8v2.6" stroke-width="2"/></svg></span>
-<div><h1>AgentRoom</h1><small id="sub">Waiting on you</small></div></header>
+<div><h1>Cox</h1><small id="sub">Waiting on you</small></div></header>
 <div id="err" class="err" role="alert" hidden></div>
 <main id="list" aria-live="polite"></main>
 <script>
@@ -56,7 +56,7 @@ input,textarea{font:15px system-ui,-apple-system,sans-serif;width:100%;border:1p
       h('div',{text:p.goalId+' · '+p.title}),h('small',{text:p.tasks+' tasks planned'}),fb,
       h('div',{class:'row'},[h('button',{class:'primary',text:'Approve plan',onclick:function(){act('/plans/'+encodeURIComponent(p.goalId)+'/approve',{});}}),h('button',{text:'Request changes',onclick:function(){act('/plans/'+encodeURIComponent(p.goalId)+'/changes',{feedback:fb.value});}})])]);})));
   }
-  function load(){return api('/pending').then(render).catch(function(e){err.textContent=e.message==='unauthorized'?'This link expired or was turned off. Open a new one from AgentRoom.':e.message;err.hidden=false;});}
+  function load(){return api('/pending').then(render).catch(function(e){err.textContent=e.message==='unauthorized'?'This link expired or was turned off. Open a new one from Cox.':e.message;err.hidden=false;});}
   load();setInterval(function(){if(!document.hidden)load();},4000);
 })();
 </script></body></html>`;

@@ -119,7 +119,7 @@ export function parseMemory(text: string): MemoryNote[] {
 
 export function formatMemory(botName: string, notes: MemoryNote[]): string {
   const body = notes.map((n) => `- ${n.pinned ? `${PIN} ` : ''}${n.text}`).join('\n');
-  return `# What ${botName} has learned about this repo\n\nOne note per line. Lines starting with ${PIN} are pinned. Edit freely; AgentRoom adds this to ${botName}'s instructions.\n\n${body}\n`;
+  return `# What ${botName} has learned about this repo\n\nOne note per line. Lines starting with ${PIN} are pinned. Edit freely; Cox adds this to ${botName}'s instructions.\n\n${body}\n`;
 }
 
 const oneLine = (s: string) => String(s ?? '').replace(/\s+/g, ' ').trim();

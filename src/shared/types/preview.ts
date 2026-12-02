@@ -1,10 +1,10 @@
 import type { BridgeOp, ConsoleLevel } from '../enums.js';
 
-/** A bot's in-app preview: the page runs in an iframe inside the AgentRoom UI, served through a small proxy. */
+/** A bot's in-app preview: the page runs in an iframe inside the Cox UI, served through a small proxy. */
 export interface PreviewState {
   /** Origin of the real site, e.g. http://localhost:3000 */
   target: string;
-  /** Origin of the AgentRoom proxy for that site, e.g. http://127.0.0.1:53121 */
+  /** Origin of the Cox proxy for that site, e.g. http://127.0.0.1:53121 */
   proxy: string;
   /** Path + query + hash currently loaded (or requested). */
   path: string;
