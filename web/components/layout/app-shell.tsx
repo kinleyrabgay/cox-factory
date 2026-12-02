@@ -8,6 +8,8 @@ import { ErrorBoundary } from "@/components/shared/error-boundary"
 import { PreviewHost } from "@/features/browser/components/preview-host"
 import { NotificationEffects } from "@/features/inbox/hooks/use-notification-effects"
 import { TeamCanvas } from "@/features/team/components/team-canvas"
+import { HomePage } from "@/features/workspaces/components/home-page"
+import { useIsMember } from "@/features/room/lib/room-store"
 import { AppSidebar } from "./app-sidebar"
 import { CommandPalette } from "./command-palette"
 import { AutomationEditors } from "@/features/automation/components/automation-editors"
@@ -21,10 +23,18 @@ export function AppShell() {
   const view = useAppStore((s) => s.view)
   // On Team the canvas is the page: it fills the window and everything else floats over it.
   const fullCanvas = view === View.Team
+  // Home is a full-window picker: no sidebar or top bar. Teammates in a shared room never get it.
+  const member = useIsMember()
+  const home = view === View.Home && !member
 
   return (
     <TokenGate>
       <SidebarProvider className="h-svh">
+        {home && (
+          <ErrorBoundary label="Home">
+            <HomePage />
+          </ErrorBoundary>
+        )}
         {fullCanvas && (
           <div className="fixed inset-0 z-0">
             <ErrorBoundary label="Team">
@@ -32,13 +42,18 @@ export function AppShell() {
             </ErrorBoundary>
           </div>
         )}
-        <AppSidebar />
-        <SidebarInset
-          className={cn("min-w-0 overflow-hidden", fullCanvas && "pointer-events-none z-10 bg-transparent")}
-        >
-          <TopBar floating={fullCanvas} />
-          <Workspace />
-        </SidebarInset>
+        {!home && <AppSidebar />}
+        {!home && (
+          <SidebarInset
+            className={cn(
+              "min-w-0 overflow-hidden",
+              fullCanvas && "pointer-events-none z-10 bg-transparent"
+            )}
+          >
+            <TopBar floating={fullCanvas} />
+            <Workspace />
+          </SidebarInset>
+        )}
         <PreviewHost />
         <NotificationEffects />
         <CommandPalette />
