@@ -1,9 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { CheckIcon, ChevronsUpDownIcon, FolderGit2Icon, FolderPlusIcon, GitBranchIcon, LayersIcon, Settings2Icon } from "lucide-react"
+import { CheckIcon, ChevronsUpDownIcon, FolderGit2Icon, FolderPlusIcon, GitBranchIcon, HouseIcon, LayersIcon, Settings2Icon } from "lucide-react"
 import { toast } from "sonner"
 import { APP_NAME, type WorkspacesView } from "@shared"
+import { View } from "@/lib/constants"
 import { workspaceApi } from "@/lib/api/endpoints"
 import { useAppStore } from "@/lib/store/app-store"
 import { LogoMark } from "@/components/kit/logo"
@@ -27,6 +28,7 @@ import { useWorkspaceStore } from "../lib/workspace-store"
 export function ProjectSwitcher({ member }: { member: boolean }) {
   const info = useAppStore((s) => s.info)
   const showSettings = useAppStore((s) => s.showSettings)
+  const setView = useAppStore((s) => s.setView)
   const project = useWorkspaceStore((s) => s.workspace)
   const [all, setAll] = useState<WorkspacesView | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -89,6 +91,10 @@ export function ProjectSwitcher({ member }: { member: boolean }) {
           <DropdownMenu onOpenChange={load}>
             <DropdownMenuTrigger asChild>{header}</DropdownMenuTrigger>
             <DropdownMenuContent align="start" side="bottom" className="w-72">
+              <DropdownMenuItem onSelect={() => setView(View.Home)}>
+                <HouseIcon /> All workspaces
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               {error ? (
                 <p className="px-2 py-1.5 text-xs text-muted-foreground">{error}</p>
               ) : !all ? (
