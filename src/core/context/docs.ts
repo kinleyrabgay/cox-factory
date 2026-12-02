@@ -1,4 +1,3 @@
-import { upgradeLegacyMarkers } from './export.js';
 import { derivedPurpose } from './index-md.js';
 import type { ContextGraph, ModuleCard, ModuleNode } from './types.js';
 
@@ -268,7 +267,7 @@ const BLOCK_RE = /<!-- cox:begin ([\w-]+) -->\n?([\s\S]*?)\n?<!-- cox:end \1 -->
 /** Generated blocks in a doc on disk, by section id. */
 export function readBlocks(text: string): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const m of upgradeLegacyMarkers(text).matchAll(BLOCK_RE)) out[m[1]!] = m[2]!;
+  for (const m of text.matchAll(BLOCK_RE)) out[m[1]!] = m[2]!;
   return out;
 }
 
@@ -288,7 +287,6 @@ export function changedSections(existing: string | null, sections: DocSection[])
 export function mergeDoc(id: DocFileId, existing: string | null, sections: DocSection[], only?: string[]): string {
   const want = only ? sections.filter((s) => only.includes(s.id)) : sections;
   if (!existing?.trim()) return `${HEADERS[id]}\n\n${sections.map(block).join('\n\n')}\n`;
-  existing = upgradeLegacyMarkers(existing);
   let text = existing;
   const have = readBlocks(existing);
   for (const s of want) {

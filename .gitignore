@@ -7,6 +7,5 @@ web/out/
 web/node_modules/
 # Cox running on its own repo (local dogfooding, never shipped)
 .cox/
-.agentroom/
 # Claude Code local worktrees
 .claude/worktrees/

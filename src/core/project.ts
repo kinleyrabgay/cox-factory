@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { LEGACY_PROJECT_DIR, PROJECT_DIR } from '../shared/constants.js';
+import { PROJECT_DIR } from '../shared/constants.js';
 import { SkillScope } from '../shared/enums.js';
 import type { Bot, ProjectInfo, Skill, SkillInput } from '../shared/types/index.js';
 import { copyTreeIfMissing, templatesDir } from './fs/templates.js';
@@ -15,7 +15,7 @@ import { FsTaskRepository, type TaskRepository } from './repositories/task.repos
 import { FsSettingsRepository, type SettingsRepository } from './repositories/settings.repository.js';
 import { MemoryRepository } from './repositories/memory.repository.js';
 import { GoalTemplateRepository } from './repositories/goal-template.repository.js';
-import { migrateBoard, migrateProjectDir } from './migrations.js';
+import { migrateBoard } from './migrations.js';
 import { makePrivate, removePrivate, sharingMode } from './sharing.js';
 
 /**
@@ -38,12 +38,6 @@ export class Project {
   readonly goalTemplates: GoalTemplateRepository;
 
   constructor(root: string) {
-    try {
-      const note = migrateProjectDir(root);
-      if (note) console.log(`  [cox] ${note}`);
-    } catch (err) {
-      console.error(`  [cox] Could not rename ${LEGACY_PROJECT_DIR}/ to ${PROJECT_DIR}/: ${(err as Error).message}`);
-    }
     this.paths = new ProjectPaths(root);
     if (fs.existsSync(this.paths.dir)) {
       try {

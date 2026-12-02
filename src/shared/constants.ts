@@ -5,11 +5,6 @@ export const APP_VERSION = '0.0.4';
 
 /** Folder Cox creates in the user's project. */
 export const PROJECT_DIR = '.cox';
-/** Cox was called AgentRoom up to 0.0.4: the project folder and home folder were `.agentroom`. Moved on open. */
-export const LEGACY_PROJECT_DIR = '.agentroom';
-export const LEGACY_HOME_DIR = '.agentroom';
-/** Marker prefix AgentRoom wrote into CLAUDE.md, AGENTS.md and docs (`<!-- agentroom:… -->`). */
-export const LEGACY_MARKER = 'agentroom';
 /** Claude plugin name of the shared skill library (`.cox/`). Skills are addressed as `cox:<skill>`. */
 export const LIBRARY_PLUGIN = 'cox';
 /** Prefix of a bot's own plugin (its folder). Bot skills are addressed as `cox-bot-<id>:<skill>`. */

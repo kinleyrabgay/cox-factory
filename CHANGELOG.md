@@ -9,24 +9,19 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- **AgentRoom is now Cox** (short for coxswain, who steers the crew). The command is `cox`, the npm package is `@kinleyrabgay/coxswain` and the repo is `kinleyrabgay/coxswain`. Upgrading is automatic:
-  - A project's `.agentroom/` folder is renamed to `.cox/` on first open, and `.gitignore` / `.git/info/exclude` entries that named it are updated. If the folder is shared with your team, commit the move. If both folders exist, `.cox/` is used and you're told.
-  - `~/.agentroom` (workspaces and goal worktrees) moves to `~/.cox`, and each goal worktree is re-linked with `git worktree repair`.
-  - Context blocks written as `<!-- agentroom:… -->` in CLAUDE.md, AGENTS.md and docs are replaced in place, not duplicated.
-  - Background mode removes the old `dev.agentroom.*` LaunchAgent when you turn it on or off again.
-  - New goal branches are `cox/<goal-id>`; existing `agentroom/*` branches are untouched. Environment variables are now `COX_*` (`COX_HOME`, `COX_CHROME`, `COX_DAEMON`, `NEXT_PUBLIC_COX_API`). Skills are addressed as `cox:<skill>`. UI preferences stored in the browser (theme, sidebar) start fresh.
-- Workspaces now hold projects. What was a multi-repo "workspace" is a **project** (`agentroom project create|add|remove|primary|list|show|map|move|delete`, `agentroom start --project <ws>/<name>`); `agentroom workspace create|list|show|delete` manage the workspaces that group them. Old configs move into the `default` workspace on first use, and `--workspace` / the old subcommands keep working with a note.
+- **Renamed to Cox** (short for coxswain, who steers the crew). The command is `cox`, the npm package is `@kinleyrabgay/coxswain`, the repo is `kinleyrabgay/coxswain`, and project files live in `.cox/` (home folder `~/.cox`). Goal branches are `cox/<goal-id>`, environment variables are `COX_*`, and skills are addressed as `cox:<skill>`.
+- Workspaces now hold projects. What was a multi-repo "workspace" is a **project** (`cox project create|add|remove|primary|list|show|map|move|delete`, `cox start --project <ws>/<name>`); `cox workspace create|list|show|delete` manage the workspaces that group them. Old configs move into the `default` workspace on first use, and `--workspace` / the old subcommands keep working with a note.
 - Settings → Workspace is now Settings → Projects: create a project in a workspace, see every workspace's projects, add workspaces. A repo can be in two projects (they're told they share its map).
 
 ## [0.0.4] - 2026-10-23
 
-Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot, engine), the shared team room, multi-repo workspaces, and a chat and appearance pass. The chat, parallel-build and appearance work takes ideas from [PandaCode](https://github.com/aicodeking/pandacode), reimplemented for AgentRoom (no code copied; notes in `docs/research/pandacode.md`).
+Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot, engine), the shared team room, multi-repo workspaces, and a chat and appearance pass. The chat, parallel-build and appearance work takes ideas from [PandaCode](https://github.com/aicodeking/pandacode), reimplemented for Cox (no code copied; notes in `docs/research/pandacode.md`).
 
 ### Added — Proof of work and quality gates
 
 - New goal phase **Verify** (Plan → Review → Build → Security → Test → Verify → Report). QA writes a browser scenario once; the engine starts the app from the goal's folder, records it in headless Chrome and encodes a GIF, optionally with before/after screenshots from the starting commit.
 - Quality checks: accessibility (new issues vs the base), performance (warn only), visual diff, and opt-in coverage and bundle size. Failing checks raise the risk score and pause at the quality gate; **Accept and continue** is audited.
-- A broken scenario becomes a Bug task and another fix round. The PR body gets a Proof section; images go to the orphan `agentroom/proof` branch or stay local.
+- A broken scenario becomes a Bug task and another fix round. The PR body gets a Proof section; images go to the orphan `cox/proof` branch or stay local.
 - Proof tab, Settings → Proof and Quality, a doctor check. Spec: `docs/specs/proof.md`.
 
 ### Added — Intake
@@ -37,8 +32,8 @@ Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot,
 
 ### Added — Team packs and skill registry
 
-- Built-in **Next.js SaaS** and **Flutter** packs (bots, skills, goal templates, sensitive paths) with stack detection; `agentroom init --pack` and `agentroom pack list|add|update|remove`. Updates three-way merge with your edits; conflicts keep your file.
-- Skill registry: index registries (sha256-verified), skills.sh search, GitHub and file imports. Every skill is shown in full before install and nothing is ever executed; `agentroom skill install|update|validate|publish`. Spec: `docs/specs/packs.md`.
+- Built-in **Next.js SaaS** and **Flutter** packs (bots, skills, goal templates, sensitive paths) with stack detection; `cox init --pack` and `cox pack list|add|update|remove`. Updates three-way merge with your edits; conflicts keep your file.
+- Skill registry: index registries (sha256-verified), skills.sh search, GitHub and file imports. Every skill is shown in full before install and nothing is ever executed; `cox skill install|update|validate|publish`. Spec: `docs/specs/packs.md`.
 
 ### Added — Knowledge
 
@@ -52,7 +47,7 @@ Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot,
 
 ### Added — Autopilot and design match
 
-- **Sentry incident autopilot:** a reproduce-first goal on new issues or spikes. AgentRoom checks the test itself (fails on the starting commit, passes on the fix) and scores confidence; a PR opens on its own only when every switch, the score and the check allow it. Off by default. Spec: `docs/specs/autopilot.md`.
+- **Sentry incident autopilot:** a reproduce-first goal on new issues or spikes. Cox checks the test itself (fails on the starting commit, passes on the fix) and scores confidence; a PR opens on its own only when every switch, the score and the check allow it. Off by default. Spec: `docs/specs/autopilot.md`.
 - **Implement a design:** a goal template with a Figma frame or an uploaded image; Verify renders the page at the frame size and scores it against the design, with a diff image and a design gate.
 
 ### Added — Engine
@@ -62,7 +57,7 @@ Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot,
 
 ### Added — Multi-repo workspaces
 
-- One team, one board and one map across several repos: `agentroom workspace create|add|remove|primary|list|show|map|delete` and `agentroom start --workspace`. Goals plan and build per repo with their own folders, branches, checkpoints and linked PRs.
+- One team, one board and one map across several repos: `cox workspace create|add|remove|primary|list|show|map|delete` and `cox start --workspace`. Goals plan and build per repo with their own folders, branches, checkpoints and linked PRs.
 - Security scans, the dependency guard, risk, publish gates and autopilot cover every repo a goal touched. Settings → Workspace, cross-repo links on the map, Sentry and MCP across repos. Spec: `docs/specs/workspaces.md`.
 
 ### Added — Chat
@@ -100,25 +95,25 @@ A repo context map that bots read first, and a clear sharing model: the team sha
 - `INDEX.md` (~1.5k tokens) goes early in every bot's prompt so it stays cached, plus read-only tools `context_overview`, `context_module`, `context_find`, `context_deps` and `context_impact`.
 - Stale cards are served with a warning naming the changed files. After a goal finishes, touched modules get a decision line and a debounced sync runs; only cards whose public surface or much of their code changed are rewritten.
 - Context page: module map with fresh / stale / no-card status, card inspector with citations and code peek, **Wrong?** to reject a claim (the next rewrite won't repeat it), **Rules bots must follow here** notes, editable decisions, **Impact** mode, **What bots see**, code search, ⌘K entries and "Ask a bot about this module".
-- `agentroom context build|sync|status|export`; `init` builds the facts. `export` writes a marked block into CLAUDE.md / AGENTS.md.
+- `cox context build|sync|status|export`; `init` builds the facts. `export` writes a marked block into CLAUDE.md / AGENTS.md.
 - Settings → Context (on/off, auto-sync, card model, max cards per sync). Card costs appear in the ledger as "Repo context" and respect the daily budget.
-- `.agentroom/context/` is committed and shared; the fact graph is a local cache in `runs/`. `.env`, keys and credential files are never indexed.
+- `.cox/context/` is committed and shared; the fact graph is a local cache in `runs/`. `.env`, keys and credential files are never indexed.
 
 ### Changed
 
-- Goals and tasks now live in `.agentroom/runs/board.json` (local). The old committed `.agentroom/tasks/board.json` is moved automatically the first time a project opens; commit the deletion once. A broken old file is never moved, and if both exist the new one wins with a warning.
-- New schedules and triggers are personal (`.agentroom/runs/`) by default. **Team** items are committed with an owner and only run on the owner's machine, so they never run once per teammate. 0.0.2 team items without an owner are adopted by the first person who opens them; teammates can **Run it here instead** to take one over.
+- Goals and tasks now live in `.cox/runs/board.json` (local). The old committed `.cox/tasks/board.json` is moved automatically the first time a project opens; commit the deletion once. A broken old file is never moved, and if both exist the new one wins with a warning.
+- New schedules and triggers are personal (`.cox/runs/`) by default. **Team** items are committed with an owner and only run on the owner's machine, so they never run once per teammate. 0.0.2 team items without an owner are adopted by the first person who opens them; teammates can **Run it here instead** to take one over.
 - Settings and config changes can be saved for **Team** or **Just me**. Personal overrides go to `runs/settings.local.json` / `runs/config.local.json` and show a **Just for you · Reset** badge. Port and permission-mode changes from the UI are personal by default.
 
 ### Added — Sharing
 
-- `agentroom init --private` (and `start --private`) keeps `.agentroom/` out of git for just you via `.git/info/exclude`; `agentroom share` switches back. `doctor` and Settings → Data show the mode.
+- `cox init --private` (and `start --private`) keeps `.cox/` out of git for just you via `.git/info/exclude`; `cox share` switches back. `doctor` and Settings → Data show the mode.
 - Unknown `/api/*` routes now return a JSON 404 instead of the web page.
 
 ### Fixed
 
 - Inbox crashed ("spentUsd.toFixed") when the UI talked to an older server. The client now rejects non-JSON replies, optional top-bar widgets fail quietly, and the brief checks its data.
-- This repo ignores its own `.agentroom/` dogfooding folder.
+- This repo ignores its own `.cox/` dogfooding folder.
 
 ## [0.0.2] - 2026-10-20
 
@@ -131,7 +126,7 @@ A redesign of the whole UI, Sentry and MCP integrations, and automation that let
 - Schedules that start a goal, message a bot or hand off GitHub cards / Sentry issues, once or repeating. Type the time in plain language in the goal box ("tomorrow at 9", "every weekday at 8:30"); Later on hand-offs; Schedule… in New goal.
 - Triggers: when a new Sentry issue appears, a GitHub card moves to a column, or a goal fails, hand it to a bot, start a goal, message a bot or notify you. Limits per day, budget per run and quiet hours; stops after the plan by default.
 - Automation page with schedules, triggers, run history and a Next-run pill in the top bar.
-- Background mode on macOS (`agentroom daemon install|uninstall|status`, Settings → Runner); `agentroom start` reuses a running instance.
+- Background mode on macOS (`cox daemon install|uninstall|status`, Settings → Runner); `cox start` reuses a running instance.
 - "While you were away" brief in the Inbox and a daily Slack/Teams digest.
 
 **Safe changes and PRs**
@@ -178,7 +173,7 @@ A redesign of the whole UI, Sentry and MCP integrations, and automation that let
 
 ## [0.0.1] - 2026-10-19
 
-First public release on npm as `@kinleyrabgay/agentroom`.
+First public release on npm as `@kinleyrabgay/coxswain`.
 
 ### Added
 
@@ -198,11 +193,11 @@ First public release on npm as `@kinleyrabgay/agentroom`.
 
 ### Included from the initial build
 
-- `agentroom` CLI: `init`, `start`, `bot add|list`, `skill add|list`, `doctor`.
+- `cox` CLI: `init`, `start`, `bot add|list`, `skill add|list`, `doctor`.
 - Default team of five bots (Team Lead, Planner, Developer, QA, Reviewer) with personas.
 - Built-in skills: `code-review`, `git-workflow`, `planning`, `repo-explore`, `testing`.
 - Local web UI (Next.js + shadcn/ui) with live tool-call activity, per-bot chat and drag-and-drop skill assignment.
-- Claude provider built on the Claude Agent SDK; `.agentroom/` loaded as a local Claude plugin.
+- Claude provider built on the Claude Agent SDK; `.cox/` loaded as a local Claude plugin.
 - Goal runner: plan → review → build → test → report, with bounded fix rounds, pause and cancel.
 - Shared task board with `delegate`, `task_list`, `task_create` and `task_update` tools.
 - In-app browser preview with proxy, bridge script, bot cursor, element picker, console and take-control.
@@ -211,8 +206,8 @@ First public release on npm as `@kinleyrabgay/agentroom`.
 - Run ledger, append-only audit log, usage tracking and alerts.
 - Server bound to `127.0.0.1` with a per-run access token.
 
-[Unreleased]: https://github.com/kinleyrabgay/agentroom/compare/v0.0.4...HEAD
-[0.0.4]: https://github.com/kinleyrabgay/agentroom/compare/v0.0.3...v0.0.4
-[0.0.3]: https://github.com/kinleyrabgay/agentroom/compare/v0.0.2...v0.0.3
-[0.0.2]: https://github.com/kinleyrabgay/agentroom/compare/v0.0.1...v0.0.2
-[0.0.1]: https://github.com/kinleyrabgay/agentroom/releases/tag/v0.0.1
+[Unreleased]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.4...HEAD
+[0.0.4]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.3...v0.0.4
+[0.0.3]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.2...v0.0.3
+[0.0.2]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.1...v0.0.2
+[0.0.1]: https://github.com/kinleyrabgay/coxswain/releases/tag/v0.0.1

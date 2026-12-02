@@ -92,9 +92,7 @@ export async function installBackground(o: BackgroundOptions): Promise<RunnerSta
     file,
     buildPlist({ ...o, cli, node: o.node ?? process.execPath, label, pathEnv: process.env.PATH ?? '/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin' }),
   );
-  // Replace a previous registration (and AgentRoom's, from before the rename), then load.
-  const legacy = legacyAgentLabel(label);
-  if (fs.existsSync(plistPath(legacy))) await removeAgent(legacy);
+  // Replace a previous registration, then load.
   await launchctl(['bootout', `${domain()}/${label}`]);
   const r = await launchctl(['bootstrap', domain(), file]);
   if (r.code !== 0) {
@@ -108,13 +106,9 @@ export async function uninstallBackground(o: Pick<BackgroundOptions, 'root' | 'p
   if (!BACKGROUND_SUPPORTED) throw new Error(UNSUPPORTED_MESSAGE);
   const label = agentLabel(o.root);
   await removeAgent(label);
-  const legacy = legacyAgentLabel(label);
-  if (fs.existsSync(plistPath(legacy))) await removeAgent(legacy);
   return backgroundStatus(o);
 }
 
-/** The label AgentRoom (before the rename) used for the same repo: dev.agentroom.<repo>-<hash>. */
-export const legacyAgentLabel = (label: string) => label.replace(/^dev\.cox\./, 'dev.agentroom.');
 
 async function removeAgent(label: string) {
   const file = plistPath(label);
