@@ -21,7 +21,7 @@ import {
   type WorkspaceConfig,
 } from '../../core/workspaces/index.js';
 import { gitBranch } from '../../core/git.js';
-import { contextPaths, readIndexable } from '../../core/context/index.js';
+import { contextPaths, mapCommitsBehind, readIndexable } from '../../core/context/index.js';
 import { readJson, writeJson } from '../../core/fs/json.js';
 import type { Project } from '../../core/project.js';
 import type { CrossRepoEdge, Goal, WorkspaceGraphRepo, WorkspaceGraphView, WorkspaceLinks, WorkspaceView, WorkspacesView } from '../../shared/types/index.js';
@@ -134,7 +134,7 @@ export class WorkspaceService {
             start: `cox start --project ${formatAddress({ workspace: p.workspace, project: p.name })}`,
             repos: p.repos.map((r) => {
               const missing = !fs.existsSync(r.path);
-              return { id: r.id, path: r.path, branch: missing ? null : gitBranch(r.path), missing, ...(r.devCommand ? { devCommand: r.devCommand } : {}), ...(r.url ? { url: r.url } : {}) };
+              return { id: r.id, path: r.path, branch: missing ? null : gitBranch(r.path), missing, mapBehind: missing ? null : mapCommitsBehind(r.path), ...(r.devCommand ? { devCommand: r.devCommand } : {}), ...(r.url ? { url: r.url } : {}) };
             }),
           })),
         ),

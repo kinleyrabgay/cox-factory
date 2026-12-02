@@ -4,6 +4,7 @@ import { ProviderId } from '../../shared/enums.js';
 import { startServer } from '../../server/index.js';
 import { currentProject, ensureInitialized } from '../context.js';
 import { liveSession } from '../../server/runner/background.js';
+import { shareProject, teamProject } from '../team-project.js';
 import { Project } from '../../core/project.js';
 import { sharingMode } from '../../core/sharing.js';
 import { formatAddress, loadProject, prepareMember, primaryOf } from '../../core/workspaces/index.js';
@@ -23,11 +24,14 @@ export function registerStart(program: Command) {
       if (opts.workspace && !opts.project) console.log('  Note: --workspace is now --project (workspaces hold projects). Using it as --project.');
       const ref = opts.project ?? opts.workspace;
       // A saved project runs from its primary repo; the other repos get a gitignored .cox/runs/ for their maps.
-      const saved = ref ? loadProject(String(ref)) : null;
+      // The team's copy (.cox/project.json in the primary repo) sets the project up, or updates yours, on every start.
+      let saved = ref ? loadProject(String(ref)) : await teamProject(process.cwd(), { ask: true });
+      if (ref && saved) saved = (await teamProject(primaryOf(saved).path)) ?? saved;
       const label = saved ? formatAddress({ workspace: saved.workspace, project: saved.name }) : null;
       const project = saved ? new Project(primaryOf(saved).path) : currentProject();
       ensureInitialized(project, { private: opts.private });
       if (saved) for (const r of saved.repos) if (r.path !== project.root) prepareMember(r.path, (root) => sharingMode(root) === 'private');
+      if (saved) shareProject(saved);
       const port = Number(opts.port ?? project.config.get().port);
       // Already running for this repo (e.g. background mode)? Open that instead of starting another.
       const live = await liveSession(project.paths.sessionFile);

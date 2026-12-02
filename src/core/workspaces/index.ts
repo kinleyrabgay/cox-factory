@@ -22,6 +22,8 @@ export {
   removeRepo,
   resolveProjectAddress,
   resolveRepo,
+  saveLocalProject,
+  ensureWorkspace,
   setPrimary,
   setRepoSettings,
   workspaceDir,
@@ -38,6 +40,8 @@ export {
   type WorkspaceMeta,
 } from './workspaces.js';
 export { ProjectRegistry, type RepoRef } from './registry.js';
+export { gitRemote, normalizeRemote, readShared, sameRemote, sharedProjectFile, toShared, writeShared, SHARED_PROJECT_FILE, type SharedProject, type SharedRepo } from './shared.js';
+export { syncFromShared, type MissingRepo, type SyncOptions, type SyncResult } from './import.js';
 export {
   clientSegments,
   graphqlFields,

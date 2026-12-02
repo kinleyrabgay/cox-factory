@@ -125,3 +125,25 @@ export function writeFileAtomic(file: string, content: string): void {
 export function saveGraph(root: string, graph: ContextGraph): void {
   writeFileAtomic(contextPaths(root).graph, JSON.stringify(graph));
 }
+
+/** Commit the repo's map was built at, read from the head of graph.json (the file can be large). */
+export function mappedSha(root: string): string | null {
+  const file = contextPaths(root).graph;
+  if (!fs.existsSync(file)) return null;
+  const fd = fs.openSync(file, 'r');
+  try {
+    const buf = Buffer.alloc(512);
+    const n = fs.readSync(fd, buf, 0, buf.length, 0);
+    return /"indexedSha"\s*:\s*"([0-9a-f]{7,64})"/.exec(buf.toString('utf8', 0, n))?.[1] ?? null;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** How many commits HEAD is ahead of the map (0 = current), or null when there is no map or git can't tell. */
+export function mapCommitsBehind(root: string): number | null {
+  const sha = mappedSha(root);
+  if (!sha) return null;
+  const n = git(root, ['rev-list', '--count', `${sha}..HEAD`]);
+  return n === null ? null : Number(n.trim()) || 0;
+}

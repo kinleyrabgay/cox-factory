@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
+import { writeShared } from './shared.js';
 import { slugify } from '../slug.js';
 
 /**
@@ -146,7 +147,7 @@ function ready() {
 
 // ── Workspaces ─────────────────────────────────────────────────────────
 
-function ensureWorkspace(name: string): WorkspaceMeta {
+export function ensureWorkspace(name: string): WorkspaceMeta {
   const file = metaFile(name);
   if (fs.existsSync(file)) return loadMeta(name);
   const meta = WorkspaceMetaSchema.parse({ name, createdAt: new Date().toISOString() });
@@ -278,10 +279,28 @@ export function listProjects(workspace?: string): ProjectConfig[] {
   return out;
 }
 
-function saveProject(p: ProjectConfig): ProjectConfig {
+/**
+ * Save your copy of a project, and the team's copy (`.cox/project.json` in the primary repo) unless
+ * `share: false`. `prev` is the project before this change, so a moved primary leaves no stale file.
+ */
+function saveProject(p: ProjectConfig, opts: { prev?: ProjectConfig; share?: boolean } = {}): ProjectConfig {
   const valid = ProjectConfigSchema.parse(p);
   writeAtomic(projectFile(addressOf(valid)), valid);
+  if (opts.share !== false) {
+    try {
+      writeShared(valid, opts.prev ?? null);
+    } catch {
+      /* the local copy is saved; the shared one is rewritten on the next change or start */
+    }
+  }
   return valid;
+}
+
+/** Save only your copy (used when importing the team's copy, which is already right). */
+export function saveLocalProject(p: ProjectConfig): ProjectConfig {
+  ready();
+  ensureWorkspace(p.workspace);
+  return saveProject(p, { share: false });
 }
 
 /** The project's primary repo (explicit, else the first one). */
@@ -342,7 +361,7 @@ export function createProject(ref: string | ProjectAddress, paths: string[], opt
 
 export function addRepos(ref: string | ProjectAddress, paths: string[]): ProjectConfig {
   const p = loadProject(ref);
-  return saveProject({ ...p, repos: withRepos(p.repos, paths) });
+  return saveProject({ ...p, repos: withRepos(p.repos, paths) }, { prev: p });
 }
 
 /** Find a repo by id or folder path. */
@@ -362,12 +381,12 @@ export function removeRepo(ref: string | ProjectAddress, idOrPath: string): Proj
   const repos = p.repos.filter((r) => r.id !== repo.id);
   if (!repos.length) throw new Error(`That's the last repo in "${formatAddress(addressOf(p))}". Delete the project instead: \`cox project delete ${formatAddress(addressOf(p))}\`.`);
   const primary = p.primary === repo.id ? repos[0]!.id : p.primary;
-  return saveProject({ ...p, repos, ...(primary ? { primary } : {}) });
+  return saveProject({ ...p, repos, ...(primary ? { primary } : {}) }, { prev: p });
 }
 
 export function setPrimary(ref: string | ProjectAddress, idOrPath: string): ProjectConfig {
   const p = loadProject(ref);
-  return saveProject({ ...p, primary: resolveRepo(p, idOrPath).id });
+  return saveProject({ ...p, primary: resolveRepo(p, idOrPath).id }, { prev: p });
 }
 
 /** Per-repo app settings (QA uses them to open a repo's UI). Empty strings clear a value. */
@@ -386,7 +405,7 @@ export function setRepoSettings(ref: string | ProjectAddress, idOrPath: string, 
     }
     return next;
   });
-  return saveProject({ ...p, repos });
+  return saveProject({ ...p, repos }, { prev: p });
 }
 
 /** Move a project to another (existing) workspace, keeping its name. */
@@ -397,7 +416,7 @@ export function moveProject(ref: string | ProjectAddress, toWorkspace: string): 
   const to = { workspace: toWorkspace, project: p.name };
   if (projectExists(to)) throw new Error(`Workspace "${toWorkspace}" already has a project "${p.name}".`);
   ensureWorkspace(toWorkspace);
-  const moved = saveProject({ ...p, workspace: toWorkspace });
+  const moved = saveProject({ ...p, workspace: toWorkspace }, { prev: p });
   fs.rmSync(projectFile(addressOf(p)));
   return moved;
 }

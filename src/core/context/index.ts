@@ -2,7 +2,7 @@ export * from './types.js';
 export { extractFile, isTestPath, langOf, sha1 } from './extract.js';
 export { isIndexablePath, isSecretPath, readIndexable, scanFiles, MAX_FILE_BYTES } from './scan.js';
 export { partitionModules, buildModules, moduleIds, MODULE_MAX, MODULE_MIN, MODULE_HARD_MAX } from './modules.js';
-export { buildGraph, updateGraph, changedSince, contextPaths, headSha, loadGraph, saveGraph } from './graph.js';
+export { buildGraph, updateGraph, changedSince, contextPaths, headSha, loadGraph, mapCommitsBehind, mappedSha, saveGraph } from './graph.js';
 export { renderIndex, writeIndex, derivedPurpose, INDEX_TOKEN_BUDGET } from './index-md.js';
 export {
   buildCardPrompt,

@@ -200,6 +200,13 @@ function ProjectRow({ project: p }: { project: ProjectSummary }) {
                   <span className="truncate">{r.branch}</span>
                 </span>
               ) : null}
+              {!r.missing && r.mapBehind === null ? (
+                <span className="shrink-0 opacity-70" title="Cox hasn't mapped this repo yet; it does on the next start.">· not mapped</span>
+              ) : !r.missing && r.mapBehind ? (
+                <span className="shrink-0 text-(--warning-ink)" title="The code moved on since the map was built. Open the project and update its maps in Context.">
+                  · map {r.mapBehind} {r.mapBehind === 1 ? "commit" : "commits"} behind
+                </span>
+              ) : null}
             </li>
           ))}
         </ul>

@@ -40,7 +40,8 @@ export interface ProjectSummary {
   name: string;
   workspace: string;
   primary: string;
-  repos: { id: string; path: string; branch: string | null; missing: boolean; devCommand?: string; url?: string }[];
+  /** `mapBehind`: commits since the repo's map was built (0 = current, null = not mapped yet). */
+  repos: { id: string; path: string; branch: string | null; missing: boolean; mapBehind: number | null; devCommand?: string; url?: string }[];
   /** This server runs it. */
   current: boolean;
   /** Another Cox server runs it right now (Home opens that one). */

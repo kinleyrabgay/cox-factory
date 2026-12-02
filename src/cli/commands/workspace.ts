@@ -1,4 +1,5 @@
 import type { Command } from 'commander';
+import fs from 'node:fs';
 import path from 'node:path';
 import { Project } from '../../core/project.js';
 import { sharingMode } from '../../core/sharing.js';
@@ -22,8 +23,10 @@ import {
   removeRepo,
   resolveProjectAddress,
   setPrimary,
+  sharedProjectFile,
   type ProjectConfig,
 } from '../../core/workspaces/index.js';
+import { teamProject } from '../team-project.js';
 import { buildContextGraph } from './context.js';
 
 function show(p: ProjectConfig) {
@@ -98,6 +101,17 @@ export function registerProject(program: Command) {
   project.command('primary <ref> <repo>').description('choose which repo hosts the team, board and settings').action(actions.primary);
   project.command('map <ref>').description('map every repo of a project now (facts only)').action(actions.map);
   project.command('show <ref>').description("show a project's repos").action((ref: string) => show(loadProject(ref)));
+
+  project
+    .command('import [dir]')
+    .description("set up the project a teammate shared in a repo's .cox/project.json (default: this folder)")
+    .option('--clone', 'clone repos that are missing, next to that repo')
+    .action(async (dir: string | undefined, opts: { clone?: boolean }) => {
+      const root = path.resolve(dir ?? '.');
+      const p = await teamProject(root, { clone: !!opts.clone, ask: !opts.clone });
+      if (p) show(p);
+      else if (!fs.existsSync(sharedProjectFile(root))) console.log(`\n  No .cox/project.json in ${root}. Create a project with: cox project create <name> <path...>\n`);
+    });
 
   project
     .command('list')
