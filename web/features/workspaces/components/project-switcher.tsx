@@ -7,6 +7,7 @@ import { APP_NAME, type WorkspacesView } from "@shared"
 import { View } from "@/lib/constants"
 import { workspaceApi } from "@/lib/api/endpoints"
 import { useAppStore } from "@/lib/store/app-store"
+import { cn } from "@/lib/utils"
 import { LogoMark } from "@/components/kit/logo"
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
 import {
@@ -53,17 +54,20 @@ export function ProjectSwitcher({ member }: { member: boolean }) {
   }
 
   const header = (
-    <SidebarMenuButton size="lg" className={member ? "cursor-default hover:bg-transparent active:bg-transparent" : "data-[state=open]:bg-sidebar-accent"}>
-      <LogoMark />
+    <SidebarMenuButton
+      size="lg"
+      title={project ? `${project.workspace}/${project.name} · ${project.repos.map((r) => r.id).join(", ")}` : undefined}
+      className={cn("h-11 gap-2 px-1.5", member ? "cursor-default hover:bg-transparent active:bg-transparent" : "data-[state=open]:bg-sidebar-accent")}
+    >
+      <LogoMark className="size-7" />
       <div className="grid min-w-0 flex-1 text-left leading-tight">
-        <span className="truncate font-semibold tracking-tight">{project ? project.name : (info?.name ?? APP_NAME)}</span>
+        <span className="truncate text-[13px] font-semibold tracking-tight">{project ? project.name : (info?.name ?? APP_NAME)}</span>
         <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
           {project ? (
             <>
               <LayersIcon className="size-3 shrink-0" />
-              <span className="truncate">
-                {project.workspace} · {project.repos.length} {project.repos.length === 1 ? "repo" : "repos"}
-              </span>
+              <span className="truncate">{project.workspace}</span>
+              <span className="shrink-0 tabular-nums">· {project.repos.length}</span>
             </>
           ) : (
             <>

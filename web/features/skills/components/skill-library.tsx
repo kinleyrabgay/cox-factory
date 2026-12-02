@@ -45,6 +45,7 @@ export function SkillLibrary() {
       <CollapsibleSidebarGroup
         id="skills"
         label="Skills"
+        defaultOpen={false}
         className="group-data-[collapsible=icon]:hidden"
         action={
           <SidebarGroupAction

@@ -10,7 +10,6 @@ import { AgentEventType, BotStatus, type Bot, type StampedEvent } from "@shared"
 import { cn } from "@/lib/utils"
 import { useAppStore } from "@/lib/store/app-store"
 import { Button } from "@/components/ui/button"
-import { useSidebar } from "@/components/ui/sidebar"
 import { EmptyState } from "@/components/kit/state-view"
 import { treeLayout } from "../lib/tree-layout"
 import { AutoFit } from "./auto-fit"
@@ -22,16 +21,12 @@ const nodeTypes = { bot: BotNode }
 /** Gap between floating chrome and the edges of the free area. */
 const SLOT_GAP = "1rem"
 /** The full-bleed top bar (h-14 header with pt-2). */
-const TOP_BAR = "4rem"
+const TOP_BAR = "3.5rem"
 const INSET_AREA = { left: SLOT_GAP, top: SLOT_GAP }
 
-/**
- * Where the canvas is not covered by the floating sidebar and top bar, from the shadcn sidebar's
- * own width variables (floating variant: the collapsed rail adds its p-2 gutter and border).
- */
-function freeArea(expanded: boolean, mobile: boolean) {
-  const sidebar = mobile ? "0px" : expanded ? "var(--sidebar-width)" : "calc(var(--sidebar-width-icon) + 1rem + 2px)"
-  return { left: `calc(${sidebar} + ${SLOT_GAP})`, top: `calc(${TOP_BAR} + 0.5rem)` }
+/** Where the canvas is not covered by the floating top bar (the canvas sits inside the page panel). */
+function freeArea() {
+  return { left: SLOT_GAP, top: `calc(${TOP_BAR} + 0.5rem)` }
 }
 
 /** Delegation edges stay animated until the receiving bot finishes. */
@@ -78,8 +73,7 @@ export function TeamCanvas({ fullBleed = false }: { fullBleed?: boolean }) {
   const member = useIsMember()
   const ref = useRef<HTMLDivElement>(null)
   const dragging = useAppStore((s) => !!s.draggingSkill)
-  const { state: sidebarState, isMobile } = useSidebar()
-  const free = fullBleed ? freeArea(sidebarState === "expanded", isMobile) : INSET_AREA
+  const free = fullBleed ? freeArea() : INSET_AREA
 
   const live = useMemo(() => activeDelegations(events), [events])
   const { nodes, edges } = useMemo(() => buildGraph(bots, live), [bots, live])

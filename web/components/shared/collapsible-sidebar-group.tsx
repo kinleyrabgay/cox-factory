@@ -20,6 +20,7 @@ export function CollapsibleSidebarGroup({
   count,
   action,
   className,
+  defaultOpen = true,
   children,
 }: {
   id: string
@@ -29,9 +30,11 @@ export function CollapsibleSidebarGroup({
   /** Rendered next to the label (e.g. a SidebarGroupAction); stays visible when collapsed. */
   action?: React.ReactNode
   className?: string
+  /** Open until the person folds it (remembered per browser). */
+  defaultOpen?: boolean
   children: React.ReactNode
 }) {
-  const [open, setOpen] = usePersistentFlag(`cox-sidebar-${id}`, true)
+  const [open, setOpen] = usePersistentFlag(`cox-sidebar-${id}`, defaultOpen)
 
   return (
     <Collapsible

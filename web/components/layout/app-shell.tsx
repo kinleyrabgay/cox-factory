@@ -35,23 +35,22 @@ export function AppShell() {
             <HomePage />
           </ErrorBoundary>
         )}
-        {fullCanvas && (
-          <div className="fixed inset-0 z-0">
-            <ErrorBoundary label="Team">
-              <TeamCanvas fullBleed />
-            </ErrorBoundary>
-          </div>
-        )}
         {!home && <AppSidebar />}
         {!home && (
-          <SidebarInset
-            className={cn(
-              "min-w-0 overflow-hidden",
-              fullCanvas && "pointer-events-none z-10 bg-transparent"
+          // The page is an inset panel beside the sidebar (rounded, bordered). On Team the canvas fills
+          // the panel and the header and composer float over it.
+          <SidebarInset className="min-w-0 overflow-hidden md:border md:peer-data-[variant=inset]:h-[calc(100svh-1rem)]">
+            {fullCanvas && (
+              <div className="absolute inset-0 z-0">
+                <ErrorBoundary label="Team">
+                  <TeamCanvas fullBleed />
+                </ErrorBoundary>
+              </div>
             )}
-          >
-            <TopBar floating={fullCanvas} />
-            <Workspace />
+            <div className={cn("relative z-10 flex min-h-0 flex-1 flex-col", fullCanvas && "pointer-events-none")}>
+              <TopBar floating={fullCanvas} />
+              <Workspace />
+            </div>
           </SidebarInset>
         )}
         <PreviewHost />

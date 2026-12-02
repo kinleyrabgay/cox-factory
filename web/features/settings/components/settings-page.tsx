@@ -1,13 +1,13 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
-import { cn } from "@/lib/utils"
+import { Fragment, useEffect, useRef } from "react"
 import { useAppStore } from "@/lib/store/app-store"
 import { Skeleton } from "@/components/ui/skeleton"
 import { UserIcon, UsersIcon } from "lucide-react"
 import { PageActions } from "@/components/layout/page-actions"
 import { Segmented } from "@/components/kit/segmented"
-import { SECTIONS, SettingsSection } from "../lib/constants"
+import { SECTION_GROUPS, SettingsSection } from "../lib/constants"
+import { useSettingsNav } from "../lib/settings-nav"
 import { useSaveScope, type SaveScope } from "../lib/scope"
 import { RunnerSection } from "./runner-section"
 import { RemoteSection } from "./remote-section"
@@ -25,11 +25,35 @@ import { ProvidersSection } from "@/features/engine/components/providers-section
 import { WorkspaceSection } from "@/features/workspaces/components/workspace-section"
 import { AppearanceSection } from "@/features/appearance/components/appearance-section"
 
-/** Settings: sticky section nav and one document column. Follows `#/settings/<section>`. */
+/** Order the page renders sections in; matches the sidebar groups so the scroll spy reads top to bottom. */
+const RENDER: Record<SettingsSection, () => React.ReactNode> = {
+  [SettingsSection.General]: () => <GeneralSection />,
+  [SettingsSection.Workspace]: () => <WorkspaceSection />,
+  [SettingsSection.Room]: () => <TeamRoomSection />,
+  [SettingsSection.Remote]: () => <RemoteSection />,
+  [SettingsSection.Runner]: () => <RunnerSection />,
+  [SettingsSection.Providers]: () => <ProvidersSection />,
+  [SettingsSection.Budgets]: () => <BudgetsSection />,
+  [SettingsSection.Context]: () => <ContextSection />,
+  [SettingsSection.Packs]: () => <PacksSection />,
+  [SettingsSection.Security]: () => <SecuritySection />,
+  [SettingsSection.Proof]: () => <ProofSection />,
+  [SettingsSection.Quality]: () => <QualitySection />,
+  [SettingsSection.Autopilot]: () => <AutopilotSettingsSection />,
+  [SettingsSection.Appearance]: () => <AppearanceSection />,
+  [SettingsSection.Alerts]: () => <AlertsSection />,
+  [SettingsSection.Integrations]: () => <IntegrationsSection />,
+  [SettingsSection.Data]: () => <DataSection />,
+}
+
+/**
+ * Settings: one document column. Its section list lives in the app sidebar while Settings is open
+ * (see SettingsSidebar). Follows `#/settings/<section>`.
+ */
 export function SettingsPage() {
   const loaded = useAppStore((s) => s.settings !== null)
   const target = useAppStore((s) => s.settingsSection)
-  const [active, setActive] = useState<SettingsSection>(SettingsSection.General)
+  const setActive = useSettingsNav((s) => s.setActive)
   const scroller = useRef<HTMLDivElement>(null)
 
   // Highlight the section nearest the top while scrolling.
@@ -46,7 +70,7 @@ export function SettingsPage() {
     )
     root.querySelectorAll("[data-section]").forEach((el) => observer.observe(el))
     return () => observer.disconnect()
-  }, [loaded])
+  }, [loaded, setActive])
 
   // Deep link (route or a "Fix in Settings" button): scroll to that section once it exists.
   useEffect(() => {
@@ -55,63 +79,18 @@ export function SettingsPage() {
     return () => cancelAnimationFrame(id)
   }, [loaded, target])
 
-  const jump = (id: SettingsSection) => {
-    setActive(id)
-    useAppStore.setState({ settingsSection: id })
-    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
-  }
-
   return (
     <div ref={scroller} className="absolute inset-0 overflow-y-auto">
       <SaveScopeSwitch />
-      <div className="mx-auto flex max-w-5xl gap-10 px-6 py-6">
-        <nav className="sticky top-6 hidden h-fit w-48 shrink-0 md:block" aria-label="Settings sections">
-          <ul className="space-y-0.5">
-            {SECTIONS.map(({ id, label, icon: Icon }) => (
-              <li key={id}>
-                <button
-                  onClick={() => jump(id)}
-                  aria-current={active === id ? "true" : undefined}
-                  className={cn(
-                    "flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60",
-                    active === id && "bg-accent font-medium text-foreground"
-                  )}
-                >
-                  <Icon className={cn("size-4", active === id && "text-brand")} />
-                  {label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="min-w-0 max-w-3xl flex-1 space-y-10 pb-24">
-          {loaded ? (
-            <>
-              <GeneralSection />
-              <AppearanceSection />
-              <ProvidersSection />
-              <BudgetsSection />
-              <SecuritySection />
-              <ContextSection />
-              <ProofSection />
-              <QualitySection />
-              <AutopilotSettingsSection />
-              <PacksSection />
-              <AlertsSection />
-              <RemoteSection />
-              <TeamRoomSection />
-              <WorkspaceSection />
-              <RunnerSection />
-              <IntegrationsSection />
-              <DataSection />
-            </>
-          ) : (
-            <>
-              <Skeleton className="h-64 w-full rounded-xl" />
-              <Skeleton className="h-48 w-full rounded-xl" />
-            </>
-          )}
-        </div>
+      <div className="mx-auto max-w-3xl space-y-12 px-6 py-8 pb-24">
+        {loaded ? (
+          SECTION_GROUPS.flatMap((g) => g.ids).map((id) => <Fragment key={id}>{RENDER[id]()}</Fragment>)
+        ) : (
+          <>
+            <Skeleton className="h-64 w-full rounded-xl" />
+            <Skeleton className="h-48 w-full rounded-xl" />
+          </>
+        )}
       </div>
     </div>
   )

@@ -1,6 +1,6 @@
 "use client"
 
-import { InboxIcon, OctagonXIcon } from "lucide-react"
+import { ChevronRightIcon, InboxIcon, OctagonXIcon } from "lucide-react"
 import { ClientMessageType } from "@shared"
 import { isBusy, View } from "@/lib/constants"
 import { send } from "@/lib/realtime/socket"
@@ -18,32 +18,46 @@ import { InboxButton } from "@/features/inbox/components/inbox-button"
 import { PAGE_ACTIONS_ID } from "./page-actions"
 import { RoomGuards, RoomPresence } from "@/features/room/components/room-presence"
 import { useCanDecide, useIsMember } from "@/features/room/lib/room-store"
+import { useWorkspaceStore } from "@/features/workspaces/lib/workspace-store"
 
 /** A floating, translucent group over the canvas. */
 const PILL = "pointer-events-auto rounded-full border bg-background/85 p-1.5 shadow-sm backdrop-blur-md"
 
 /**
- * Page title and description, the page's own actions (portal slot), then what's global:
+ * Breadcrumb (project › page; the description is the title's tooltip), the page's own actions
+ * (portal slot), then what's global:
  * what needs you, spend, alerts and Stop all.
  * `floating`: over the full-page Team canvas, as two pills with clicks passing through the gap.
  */
 export function TopBar({ floating = false }: { floating?: boolean }) {
   const view = useAppStore((s) => s.view)
+  const info = useAppStore((s) => s.info)
   const setView = useAppStore((s) => s.setView)
   const anyBusy = useAppStore((s) => Object.values(s.statuses).some((st) => isBusy(st.status)))
   const needs = useNeedsYou()
   const member = useIsMember()
   const canStop = useCanDecide()
   const { label, description, icon: Icon } = VIEW_META[view]
+  const project = useWorkspaceStore((s) => s.workspace?.name) ?? info?.name ?? null
 
   return (
-    <header className={cn("flex h-14 shrink-0 items-center gap-3 px-4", floating ? "pointer-events-none pt-2 pr-2" : "border-b")}>
-      <div className={cn("flex min-w-0 items-center gap-2", floating && cn(PILL, "pr-4"))}>
-        <SidebarTrigger className="-ml-0.5" />
-        <Separator orientation="vertical" className="mr-1 h-4! data-[orientation=vertical]:self-center" />
-        <Icon className="size-4 shrink-0 text-muted-foreground" />
-        <h1 className="shrink-0 text-[15px] font-semibold tracking-tight">{label}</h1>
-        <p className="hidden min-w-0 truncate text-sm text-muted-foreground xl:block">{description}</p>
+    <header className={cn("flex h-12 shrink-0 items-center gap-3 px-3", floating ? "pointer-events-none pt-2 pr-2" : "border-b")}>
+      <div className={cn("flex min-w-0 items-center gap-1.5", floating && cn(PILL, "pr-4"))}>
+        <SidebarTrigger className="text-muted-foreground hover:text-foreground" />
+        <Separator orientation="vertical" className="mx-1 h-4! data-[orientation=vertical]:self-center" />
+        {/* Breadcrumb: project › page. The page's one-line description is its tooltip. */}
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
+          {project && (
+            <>
+              <span className="hidden max-w-40 truncate text-muted-foreground sm:inline">{project}</span>
+              <ChevronRightIcon className="hidden size-3.5 shrink-0 text-muted-foreground/60 sm:inline" aria-hidden />
+            </>
+          )}
+          <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <h1 className="truncate font-medium tracking-tight" title={description}>
+            {label}
+          </h1>
+        </nav>
       </div>
 
       <div id={PAGE_ACTIONS_ID} className={cn("ml-auto flex items-center gap-2 empty:hidden", floating && "pointer-events-auto")} />

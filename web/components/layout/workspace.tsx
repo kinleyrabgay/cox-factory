@@ -158,7 +158,7 @@ export function Workspace() {
           data-bot-panel
           aria-label="Inspector"
           style={{ width: `min(${width}px, calc(100vw - 1rem))` }}
-          className="pointer-events-auto fixed top-16 right-2 bottom-2 z-30 flex flex-col overflow-hidden rounded-2xl border bg-background shadow-2xl animate-in fade-in-0 slide-in-from-right-4 duration-200"
+          className="pointer-events-auto fixed top-16 right-4 bottom-4 z-30 flex flex-col overflow-hidden rounded-xl border bg-background shadow-2xl animate-in fade-in-0 slide-in-from-right-4 duration-200"
         >
           {/* Resize from the left edge; arrow keys when focused. */}
           <div

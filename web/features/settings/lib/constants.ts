@@ -47,6 +47,15 @@ export const SECTIONS: { id: SettingsSection; label: string; icon: typeof Slider
   { id: SettingsSection.Data, label: "Data", icon: DatabaseIcon, description: "What Cox keeps, where, and for how long." },
 ]
 
+/** Sidebar groups while Settings is open, in page order (the page renders sections in this order). */
+export const SECTION_GROUPS: { label: string; ids: SettingsSection[] }[] = [
+  { label: "Workspace", ids: [SettingsSection.General, SettingsSection.Workspace, SettingsSection.Room, SettingsSection.Remote, SettingsSection.Runner] },
+  { label: "Agents", ids: [SettingsSection.Providers, SettingsSection.Budgets, SettingsSection.Context, SettingsSection.Packs] },
+  { label: "Quality and safety", ids: [SettingsSection.Security, SettingsSection.Proof, SettingsSection.Quality, SettingsSection.Autopilot] },
+  { label: "Personal", ids: [SettingsSection.Appearance, SettingsSection.Alerts] },
+  { label: "Connections", ids: [SettingsSection.Integrations, SettingsSection.Data] },
+]
+
 /** Phases a model can be chosen for, in workflow order (chat uses each bot's own setting). */
 export const PHASES: { id: Exclude<WorkPhase, typeof WorkPhase.Chat>; label: string; hint: string }[] = [
   { id: WorkPhase.Planning, label: "Planning", hint: "Planner investigates and drafts tasks" },
