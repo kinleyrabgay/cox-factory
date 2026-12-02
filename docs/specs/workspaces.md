@@ -1,32 +1,64 @@
-# Multi-repo workspaces (C4)
+# Workspaces and projects
 
-Several repos worked on as one: one team, one board, one map. Typical case: a frontend and a backend
-in separate repos, where one goal changes both.
+A **workspace** holds **projects**; a **project** is several repos worked on as one: one team, one
+board, one map. Typical case: a frontend and a backend in separate repos, where one goal changes both.
+(Before v0.0.5 a project was called a "workspace"; old configs are migrated, see below.)
+
+```
+Workspace "acme"
+ ├─ Project "shop"            web + api, one team and board
+ │   ├─ repo shop-web (primary)
+ │   └─ repo shop-api
+ └─ Project "internal-tools"
+     └─ repo admin-panel
+```
 
 ## Using it
 
 ```bash
-agentroom workspace create shop ~/code/shop-web ~/code/shop-api   # first repo is primary (or --primary <id>)
-agentroom start --workspace shop
+agentroom workspace create acme
+agentroom project create acme/shop ~/code/shop-web ~/code/shop-api   # first repo is primary (or --primary <id>)
+agentroom start --project acme/shop
 ```
+
+A bare project name (`shop`) means the `default` workspace when creating, and the one workspace
+that has it otherwise (ambiguous names must be written `<workspace>/<name>`).
 
 | Command | What it does |
 |---|---|
-| `agentroom workspace create <name> <path...> [--primary <repo>] [--no-map]` | Create a workspace, prepare the other repos, map every repo (facts only) |
-| `agentroom workspace add <name> <path...>` | Add repos |
-| `agentroom workspace remove <name> <repo>` | Remove a repo (id or folder); its files are untouched |
-| `agentroom workspace primary <name> <repo>` | Choose the repo that hosts the team and board |
-| `agentroom workspace list` / `show <name>` / `map <name>` / `delete <name>` | List, inspect, re-map, delete (repos stay) |
-| `agentroom start --workspace <name>` | Open the workspace instead of the current folder |
+| `agentroom workspace create <name>` | Create an empty workspace |
+| `agentroom workspace list` / `show <name>` | Workspaces and their projects |
+| `agentroom workspace delete <name> [--force]` | Delete a workspace; refused while it has projects unless `--force` (repos are never touched) |
+| `agentroom project create <ref> <path...> [-w <ws>] [--primary <repo>] [--no-map]` | Create a project, prepare the other repos, map every repo (facts only) |
+| `agentroom project add <ref> <path...>` | Add repos |
+| `agentroom project remove <ref> <repo>` | Remove a repo (id or folder); its files are untouched |
+| `agentroom project primary <ref> <repo>` | Choose the repo that hosts the team and board |
+| `agentroom project list [-w <ws>]` / `show` / `map` / `move <ref> <ws>` / `delete` | List, inspect, re-map, move between workspaces, delete (repos stay) |
+| `agentroom start --project <ref>` | Open the project instead of the current folder |
 
-Workspaces are files in `~/.agentroom/workspaces/<name>.json` (`$AGENTROOM_HOME` overrides the folder):
+Old spellings still work and print a note: `start --workspace <name>`, `workspace create <name> <paths...>`,
+`workspace add|remove|primary|map <name> …`.
 
-```json
-{ "name": "shop", "repos": [{ "id": "shop-web", "path": "/abs/shop-web" }, { "id": "shop-api", "path": "/abs/shop-api" }], "primary": "shop-web" }
+Files (`$AGENTROOM_HOME` overrides `~/.agentroom`):
+
+```
+~/.agentroom/workspaces/<ws>/workspace.json             { "name": "acme", "createdAt": "…" }
+~/.agentroom/workspaces/<ws>/projects/<project>.json    { "name": "shop", "workspace": "acme", "repos": [{ "id": "shop-web", "path": "/abs/shop-web" }, …], "primary": "shop-web" }
 ```
 
-Repo ids are slugs of the folder name (`-2` on clashes). Up to 8 repos; nested folders are refused
-(the outer repo would index the inner one twice).
+The workspace and project names come from the folders, not the file contents. Repo ids are slugs
+of the folder name (`-2` on clashes). Up to 8 repos per project; nested folders are refused (the outer
+repo would index the inner one twice).
+
+**Migration.** On first use, each old `~/.agentroom/workspaces/<name>.json` moves to
+`default/projects/<name>.json`. A file that can't be read, or whose name is already taken in `default`,
+is renamed `<name>.json.unmigrated` and left for a person.
+
+**A repo in two projects** is allowed (each goal works in its own worktree), but both projects then
+share that repo's `.agentroom/` context map. `project create/show` and Settings say so.
+
+**Workspace-level settings** (members, shared keys, a budget cap across projects, a combined inbox)
+aren't there yet; see Roadmap. Today a workspace only groups projects.
 
 ## Model
 
@@ -101,15 +133,16 @@ Everything that guards a goal looks at **every repo the goal touched**, not just
   include that repo's dev command / URL from the workspace file.
 - **Proof** (recorded video/screenshots) still records the primary repo's app only; see Limits.
 
-## Workspace settings (Settings → Workspace)
+## Project settings (Settings → Projects)
 
-- Single-project mode: **Create workspace** (name + repo folders, first = primary) writes
-  `~/.agentroom/workspaces/<name>.json` and shows `agentroom start --workspace <name>`.
-- In a workspace: repos with branch and folder, **Make primary**, **Remove**, **Add a repo** (must be a
+- On a plain folder: **Create project** (workspace + name + repo folders, first = primary) writes
+  `~/.agentroom/workspaces/<ws>/projects/<name>.json` and shows `agentroom start --project <ws>/<name>`.
+- In a project: repos with branch and folder, **Make primary**, **Remove**, **Add a repo** (must be a
   git checkout, not nested, not a duplicate — checked on the server), and per-repo **Dev command** /
   **App URL**. Repo list and primary changes apply after a restart (a callout shows the command);
-  app settings apply right away. Other saved workspaces are listed with their start command.
-- ⌘K → **New workspace…** opens the section. Owner only (the team room's policy denies members).
+  app settings apply right away. **All workspaces** lists every workspace with its projects (start
+  command for each) and adds new workspaces.
+- ⌘K → **New project…** opens the section. Owner only (the team room's policy denies members).
 
 ## Cross-repo links
 
@@ -164,16 +197,20 @@ Everything that guards a goal looks at **every repo the goal touched**, not just
 | `/api/context/*` + `x-agentroom-repo` | Any context route for one repo |
 | `GET /api/goals/:id/changes?repo=` · `GET /pr-draft?repo=` · `POST /pr {repo}` · `POST /merge-local {repo}` | Per-repo goal work |
 | `POST/PATCH /api/tasks` `{repo}` | Workspace repo ids only; the primary is stored as unset |
-| `GET /api/workspaces` · `POST /api/workspaces {name, paths, primary?}` | Saved workspaces · create one (owner) |
-| `PATCH /api/workspaces/:name? {add \| remove \| primary \| repo+devCommand/url}` | Edit a workspace (default: the running one) |
+| `GET /api/workspaces` · `POST /api/workspaces {name}` | Every workspace with its projects · create a workspace (owner) |
+| `POST /api/projects {name, paths, workspace?, primary?}` | Create a project (owner); returns `sharedWith` |
+| `PATCH /api/projects[/:workspace/:name] {add \| remove \| primary \| repo+devCommand/url}` | Edit a project (default: the running one) |
 | `POST /api/workspace/links {key, action}` | `confirm` · `hide` · `reset` a link |
 | `POST /api/workspace/links/manual` · `DELETE …/manual?key=` | Add or remove a manual link |
 | `GET /api/sentry/issues?repo=` | One repo's Sentry projects |
 | `POST /api/goals/:id/comments {repo?}` | Review comment on a repo's diff |
 
+Naming: `/api/workspace/*`, `WorkspaceService`, `WorkspaceView` and the web `workspace-store` still
+mean "the project this server has open"; they get project names when routes become project-scoped (phase 2).
+
 ## Limits (partial on purpose)
 
-- One server per workspace, run from the primary repo. Settings, budgets, GitHub board and schedules
+- One server per project, run from the primary repo; switching projects needs a restart. Settings, budgets, GitHub board and schedules
   are the primary's. Adding/removing repos or moving the primary needs a restart.
 - Proof of work records the primary repo's app only; other repos get their QA tests (in that repo)
   and the dev command / URL in prompts, but no recording.
@@ -183,3 +220,13 @@ Everything that guards a goal looks at **every repo the goal touched**, not just
   paths, and code generated from specs at build time can be missed or mis-attributed — confirm, hide or
   add links on the map.
 - Opening PRs against a real GitHub remote across repos hasn't been tested live.
+
+## Roadmap
+
+1. **Done:** workspaces hold projects; `project` CLI; migration; Settings → Projects.
+2. **Many projects, one server:** a `WorkspaceHost` keeps one runtime per project (started when opened
+   or when a goal/schedule needs it, stopped when idle), routes scoped by project (`/api/p/:project/…`),
+   switching projects in the UI without a restart.
+3. **Workspace layer:** workspace home (project cards, spend, what needs a person), a combined inbox,
+   shared provider keys / GitHub / Sentry / MCP, a budget cap split across projects.
+4. **Members and roles per project**, building on [multiplayer](multiplayer.md).

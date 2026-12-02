@@ -1,15 +1,20 @@
 import path from 'node:path';
 import {
   addRepos,
+  createProject,
   createWorkspace,
+  formatAddress,
   inferCrossRepoEdges,
   listWorkspaces,
-  loadWorkspace,
+  loadProject,
   primaryOf,
+  projectsWithRepo,
   removeRepo,
+  resolveProjectAddress,
   setPrimary,
   setRepoSettings,
   type CrossRepoInput,
+  type ProjectConfig,
   type ProjectRegistry,
   type RepoRef,
   type WorkspaceConfig,
@@ -77,19 +82,19 @@ export class WorkspaceService {
     };
   }
 
-  /** The workspace file as it is now (it may have changed since start), or null in single-project mode. */
-  config(): WorkspaceConfig | null {
-    const name = this.deps.registry.workspaceName;
-    if (!name) return null;
+  /** The project file as it is now (it may have changed since start), or null when a plain folder is open. */
+  config(): ProjectConfig | null {
+    const addr = this.deps.registry.address;
+    if (!addr) return null;
     try {
-      return loadWorkspace(name);
+      return loadProject(addr);
     } catch {
       return null;
     }
   }
 
   /** Repos or primary changed on disk since this server started. */
-  private differs(cfg: WorkspaceConfig): boolean {
+  private differs(cfg: ProjectConfig): boolean {
     const reg = this.deps.registry;
     const now = cfg.repos.map((r) => `${r.id}=${path.resolve(r.path)}`).sort().join(',');
     const started = reg.list().map((r) => `${r.id}=${path.resolve(r.root)}`).sort().join(',');
@@ -102,35 +107,58 @@ export class WorkspaceService {
     return { ...(r?.devCommand ? { devCommand: r.devCommand } : {}), ...(r?.url ? { url: r.url } : {}) };
   }
 
-  // ── Settings → Workspace ───────────────────────────────────────────────
+  // ── Settings → Projects ────────────────────────────────────────────
 
-  /** Saved workspaces, which one runs here, and this project's folder. */
+  /** Every workspace with its projects, which one runs here, and this server's folder. */
   workspaces(): WorkspacesView {
-    const current = this.deps.registry.workspaceName;
+    const current = this.deps.registry.address;
+    const isCurrent = (p: ProjectConfig) => !!current && current.workspace === p.workspace && current.project === p.name;
     return {
-      current,
+      current: current ? { ...current } : null,
       projectRoot: this.deps.registry.primary.root,
-      list: listWorkspaces().map((w) => ({
+      workspaces: listWorkspaces().map((w: WorkspaceConfig) => ({
         name: w.name,
-        primary: primaryOf(w).id,
-        current: w.name === current,
-        repos: w.repos.map((r) => ({ id: r.id, path: r.path, ...(r.devCommand ? { devCommand: r.devCommand } : {}), ...(r.url ? { url: r.url } : {}) })),
+        projects: w.projects.map((p) => ({
+          name: p.name,
+          workspace: p.workspace,
+          primary: primaryOf(p).id,
+          current: isCurrent(p),
+          start: `agentroom start --project ${formatAddress({ workspace: p.workspace, project: p.name })}`,
+          repos: p.repos.map((r) => ({ id: r.id, path: r.path, ...(r.devCommand ? { devCommand: r.devCommand } : {}), ...(r.url ? { url: r.url } : {}) })),
+        })),
       })),
     };
   }
 
-  /** New workspace (applies after `agentroom start --workspace <name>`). */
-  create(name: string, paths: string[], primary?: string): WorkspaceConfig {
-    return createWorkspace(String(name ?? '').trim(), paths.map((p) => String(p).trim()).filter(Boolean), primary ? { primary } : {});
+  /** New, empty workspace. */
+  createWorkspace(name: string): WorkspaceConfig {
+    return createWorkspace(String(name ?? '').trim());
   }
 
-  /** Edit a saved workspace (the running one by default). Repo list / primary changes apply after a restart. */
-  edit(name: string | undefined, change: { add?: string; remove?: string; primary?: string; repo?: string; devCommand?: string; url?: string }): WorkspaceConfig {
-    const target = name || this.deps.registry.workspaceName;
-    if (!target) throw new Error('This server runs a single project. Create a workspace first.');
+  /**
+   * New project (applies after `agentroom start --project <ws>/<name>`). Returns the project and the
+   * other projects that already use one of its repos (allowed, but they then share that repo's map).
+   */
+  create(name: string, paths: string[], opts: { primary?: string; workspace?: string } = {}): { project: ProjectConfig; sharedWith: string[] } {
+    const addr = resolveProjectAddress(String(name ?? '').trim(), { forCreate: true, ...(opts.workspace ? { workspace: opts.workspace } : {}) });
+    const project = createProject(addr, paths.map((p) => String(p).trim()).filter(Boolean), opts.primary ? { primary: opts.primary } : {});
+    return { project, sharedWith: this.sharedWith(project) };
+  }
+
+  private sharedWith(p: ProjectConfig): string[] {
+    const self = { workspace: p.workspace, project: p.name };
+    return [...new Set(p.repos.flatMap((r) => projectsWithRepo(r.path, self).map(formatAddress)))];
+  }
+
+  /** Edit a saved project (`<ws>/<name>`, the running one by default). Repo list / primary changes apply after a restart. */
+  edit(ref: string | undefined, change: { add?: string; remove?: string; primary?: string; repo?: string; devCommand?: string; url?: string }): ProjectConfig {
+    const running = this.deps.registry.address;
+    const target = ref ? resolveProjectAddress(ref) : running;
+    if (!target) throw new Error('This server runs a plain folder. Create a project first.');
+    const isRunning = !!running && running.workspace === target.workspace && running.project === target.project;
     if (change.add) return addRepos(target, [change.add]);
     if (change.remove) {
-      if (target === this.deps.registry.workspaceName && change.remove === this.deps.registry.primaryId) throw new Error('That repo hosts the team of the running workspace. Make another repo primary (and restart) before removing it.');
+      if (isRunning && change.remove === this.deps.registry.primaryId) throw new Error('That repo hosts the team of the running project. Make another repo primary (and restart) before removing it.');
       return removeRepo(target, change.remove);
     }
     if (change.primary) return setPrimary(target, change.primary);
@@ -298,7 +326,7 @@ export class WorkspaceService {
     if (!this.isWorkspace) return '';
     const reg = this.deps.registry;
     const lines = [
-      `## Workspace "${reg.workspaceName}": ${reg.list().length} repos worked on together`,
+      `## Project "${reg.projectName}": ${reg.list().length} repos worked on together`,
       `One team and one board span these repos. Paths are absolute.`,
       ...reg.list().map((r) => `- \`${r.id}\`${r.primary ? ' (primary: team, board, settings)' : ''}: ${r.root}`),
       `Every goal task names the repo it changes (\`repo\` on the task; unset = \`${reg.primaryId}\`). Change only that repo; read the others when you need to.`,

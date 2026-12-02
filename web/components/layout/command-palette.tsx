@@ -375,7 +375,7 @@ export function CommandPalette() {
               value="new workspace multi repo repos frontend backend"
               onSelect={() => run(() => app().showSettings("workspace"))}
             >
-              <FolderGit2Icon className="size-4 text-muted-foreground" /> New workspace…
+              <FolderGit2Icon className="size-4 text-muted-foreground" /> New project…
             </CommandItem>
             <CommandItem
               value="integrations connections mcp github sentry"

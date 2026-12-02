@@ -7,6 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Workspaces now hold projects. What was a multi-repo "workspace" is a **project** (`agentroom project create|add|remove|primary|list|show|map|move|delete`, `agentroom start --project <ws>/<name>`); `agentroom workspace create|list|show|delete` manage the workspaces that group them. Old configs move into the `default` workspace on first use, and `--workspace` / the old subcommands keep working with a note.
+- Settings → Workspace is now Settings → Projects: create a project in a workspace, see every workspace's projects, add workspaces. A repo can be in two projects (they're told they share its map).
+
 ## [0.0.4] - 2026-10-23
 
 Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot, engine), the shared team room, multi-repo workspaces, and a chat and appearance pass. The chat, parallel-build and appearance work takes ideas from [PandaCode](https://github.com/aicodeking/pandacode), reimplemented for AgentRoom (no code copied; notes in `docs/research/pandacode.md`).

@@ -61,7 +61,7 @@ import { TeamsService } from './intake/teams/teams.service.js';
 import { PrReviewService } from './review/pr-review.service.js';
 import { AUTOPILOT_TEMPLATE, AutopilotService, type AutopilotGoals } from './autopilot/autopilot.service.js';
 import { designReference, FIGMA_TOKEN_SECRET } from './autopilot/design.js';
-import { loadWorkspace, ProjectRegistry } from '../core/workspaces/index.js';
+import { loadProject, ProjectRegistry } from '../core/workspaces/index.js';
 import { WorkspaceService } from './workspaces/workspace.service.js';
 import { GoalRepos } from './workspaces/goal-repos.js';
 
@@ -70,8 +70,8 @@ export interface StartOptions {
   port: number;
   provider: string;
   model?: string;
-  /** Multi-repo workspace to open (its primary repo must be `root`). */
-  workspace?: string;
+  /** Saved project to open, `<workspace>/<name>` or a unique bare name (its primary repo must be `root`). */
+  project?: string;
 }
 
 export interface RunningServer {
@@ -88,8 +88,8 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   const providerDeps = { engine: () => project.settings.get().engine, secret: (id: string) => secretsRef?.providerKey(id), bridge: hostBridge };
   const provider = createProvider(opts.provider, providerDeps);
   const providers = new ProviderPool(provider, providerDeps);
-  // Single-project mode is a one-repo registry; a workspace adds its other repos (each keeps its own .agentroom/).
-  const registry = opts.workspace ? ProjectRegistry.fromWorkspace(loadWorkspace(opts.workspace), project) : ProjectRegistry.single(project);
+  // A plain folder is a one-repo registry; a saved project adds its other repos (each keeps its own .agentroom/).
+  const registry = opts.project ? ProjectRegistry.fromProject(loadProject(opts.project), project) : ProjectRegistry.single(project);
   const config = project.config.get();
   if (opts.model || opts.provider !== config.provider) {
     project.config.update({ provider: provider.id as typeof config.provider, ...(opts.model ? { model: opts.model } : {}) });

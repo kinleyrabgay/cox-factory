@@ -11,6 +11,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 export function TokenGate({ children }: { children: React.ReactNode }) {
   const token = useAppStore((s) => s.token)
   const checked = useAppStore((s) => s.tokenChecked)
+  const ended = useAppStore((s) => s.sessionEnded)
 
   // Reading the URL/sessionStorage must happen on the client, after hydration.
   useEffect(() => {
@@ -19,6 +20,24 @@ export function TokenGate({ children }: { children: React.ReactNode }) {
   const state = !checked ? "pending" : token ? "ok" : "missing"
 
   if (state === "pending") return null
+  if (ended) {
+    return (
+      <div className="grid h-svh place-items-center p-6">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <LockIcon />
+            </EmptyMedia>
+            <EmptyTitle>This tab&apos;s session ended</EmptyTitle>
+            <EmptyDescription>
+              AgentRoom was restarted or stopped, so this tab&apos;s link no longer works. Open the new URL printed by{" "}
+              <code className="font-mono">agentroom start</code>, and close this tab.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </div>
+    )
+  }
   if (state === "missing") {
     return (
       <div className="grid h-svh place-items-center p-6">

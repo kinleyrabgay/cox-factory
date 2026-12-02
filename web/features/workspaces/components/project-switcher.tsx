@@ -1,0 +1,128 @@
+"use client"
+
+import { useState } from "react"
+import { CheckIcon, ChevronsUpDownIcon, FolderGit2Icon, FolderPlusIcon, GitBranchIcon, LayersIcon, Settings2Icon } from "lucide-react"
+import { toast } from "sonner"
+import { APP_NAME, type WorkspacesView } from "@shared"
+import { workspaceApi } from "@/lib/api/endpoints"
+import { useAppStore } from "@/lib/store/app-store"
+import { LogoMark } from "@/components/kit/logo"
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { useWorkspaceStore } from "../lib/workspace-store"
+
+/**
+ * Sidebar header: which workspace and project this server runs, and a menu of every workspace's
+ * projects. Switching still needs a restart (one server per project for now), so picking another
+ * project copies its start command. Members of a shared room see the header only.
+ */
+export function ProjectSwitcher({ member }: { member: boolean }) {
+  const info = useAppStore((s) => s.info)
+  const showSettings = useAppStore((s) => s.showSettings)
+  const project = useWorkspaceStore((s) => s.workspace)
+  const [all, setAll] = useState<WorkspacesView | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = (open: boolean) => {
+    if (!open || member) return
+    workspaceApi
+      .list()
+      .then((v) => (setAll(v), setError(null)))
+      .catch((e: Error) => setError(e.message))
+  }
+
+  const pick = (ref: string, start: string) => {
+    navigator.clipboard
+      .writeText(start)
+      .then(() => toast.success(`Copied the command for ${ref}`, { description: `Stop this server, then run: ${start}` }))
+      .catch(() => toast.message(`Open ${ref}`, { description: `Stop this server, then run: ${start}` }))
+  }
+
+  const header = (
+    <SidebarMenuButton size="lg" className={member ? "cursor-default hover:bg-transparent active:bg-transparent" : "data-[state=open]:bg-sidebar-accent"}>
+      <LogoMark />
+      <div className="grid min-w-0 flex-1 text-left leading-tight">
+        <span className="truncate font-semibold tracking-tight">{project ? project.name : (info?.name ?? APP_NAME)}</span>
+        <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+          {project ? (
+            <>
+              <LayersIcon className="size-3 shrink-0" />
+              <span className="truncate">
+                {project.workspace} · {project.repos.length} {project.repos.length === 1 ? "repo" : "repos"}
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="truncate">Folder, no project</span>
+              {info?.branch && (
+                <>
+                  <GitBranchIcon className="size-3 shrink-0" />
+                  <span className="truncate font-mono">{info.branch}</span>
+                </>
+              )}
+            </>
+          )}
+        </span>
+      </div>
+      {!member && <ChevronsUpDownIcon className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden" />}
+    </SidebarMenuButton>
+  )
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        {member ? (
+          header
+        ) : (
+          <DropdownMenu onOpenChange={load}>
+            <DropdownMenuTrigger asChild>{header}</DropdownMenuTrigger>
+            <DropdownMenuContent align="start" side="bottom" className="w-72">
+              {error ? (
+                <p className="px-2 py-1.5 text-xs text-muted-foreground">{error}</p>
+              ) : !all ? (
+                <p className="px-2 py-1.5 text-xs text-muted-foreground">Loading…</p>
+              ) : all.workspaces.length === 0 ? (
+                <p className="px-2 py-1.5 text-xs text-muted-foreground">No workspaces yet. Create a project to start one.</p>
+              ) : (
+                all.workspaces.map((w, i) => (
+                  <DropdownMenuGroup key={w.name}>
+                    {i > 0 && <DropdownMenuSeparator />}
+                    <DropdownMenuLabel className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                      <LayersIcon className="size-3" /> {w.name}
+                    </DropdownMenuLabel>
+                    {w.projects.length === 0 && <p className="px-2 pb-1.5 text-xs text-muted-foreground">No projects</p>}
+                    {w.projects.map((p) => (
+                      <DropdownMenuItem key={p.name} disabled={p.current} onSelect={() => pick(`${p.workspace}/${p.name}`, p.start)} className="gap-2">
+                        <FolderGit2Icon className="text-muted-foreground" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate">{p.name}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{p.repos.map((r) => r.id).join(", ")}</span>
+                        </span>
+                        {p.current && <CheckIcon className="text-foreground" />}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                ))
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => showSettings("workspace")}>
+                <FolderPlusIcon /> New project…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => showSettings("workspace")}>
+                <Settings2Icon /> Manage workspaces
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}

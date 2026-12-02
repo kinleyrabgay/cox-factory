@@ -31,6 +31,12 @@ export interface AppState {
   token: string
   /** True once the token was read on the client (it may be empty). */
   tokenChecked: boolean
+  /**
+   * The server refused this tab's token (usually: AgentRoom restarted with a new one). The tab stops
+   * calling the API and reconnecting, since every refused call counts as a failed sign-in and enough
+   * of them lock this machine out, including the tab that has the new link.
+   */
+  sessionEnded: boolean
   connected: boolean
   // project data (server-owned)
   info: ProjectInfo | null
@@ -133,6 +139,7 @@ export interface AppActions {
 const initialState: AppState = {
   token: "",
   tokenChecked: false,
+  sessionEnded: false,
   connected: false,
   info: null,
   bots: [],

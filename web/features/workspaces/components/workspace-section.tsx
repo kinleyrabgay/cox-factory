@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Callout } from "@/components/kit/callout"
 import { ToneBadge } from "@/components/kit/badge"
@@ -35,8 +36,8 @@ function Command({ text }: { text: string }) {
 }
 
 /**
- * Settings → Workspace: the repos this server works on together. Repos and the primary repo apply
- * after a restart; each repo's app settings (dev command, URL) apply right away.
+ * Settings → Projects: the repos of the project this server runs, and every workspace's projects.
+ * Repos and the primary repo apply after a restart; each repo's app settings (dev command, URL) apply right away.
  */
 export function WorkspaceSection() {
   const current = useWorkspaceStore((s) => s.workspace)
@@ -62,7 +63,7 @@ export function WorkspaceSection() {
       aside={
         live ? (
           <ToneBadge tone="brand" icon={FolderGit2Icon}>
-            {live.name} · {live.repos.length} repos
+            {live.workspace}/{live.name} · {live.repos.length} repos
           </ToneBadge>
         ) : undefined
       }
@@ -74,25 +75,9 @@ export function WorkspaceSection() {
       ) : live ? (
         <CurrentWorkspace live={live} onChanged={load} />
       ) : (
-        <CreateWorkspace projectRoot={view.projectRoot} onCreated={load} />
+        <CreateProject projectRoot={view.projectRoot} workspaces={view.workspaces.map((w) => w.name)} onCreated={load} />
       )}
-      {view && view.list.filter((w) => !w.current).length > 0 && (
-        <details className="mt-5 border-t pt-4 text-sm">
-          <summary className="cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground">Other workspaces ({view.list.filter((w) => !w.current).length})</summary>
-          <ul className="mt-3 space-y-3">
-            {view.list
-              .filter((w) => !w.current)
-              .map((w) => (
-                <li key={w.name} className="space-y-1.5">
-                  <p className="text-sm">
-                    <span className="font-medium">{w.name}</span> <span className="text-muted-foreground">· {w.repos.map((r) => r.id).join(", ")}</span>
-                  </p>
-                  <Command text={`agentroom start --workspace ${w.name}`} />
-                </li>
-              ))}
-          </ul>
-        </details>
-      )}
+      {view && <AllProjects view={view} onChanged={load} />}
     </SettingsCard>
   )
 }
@@ -124,9 +109,9 @@ function CurrentWorkspace({ live, onChanged }: { live: WorkspaceView; onChanged:
     <div className="space-y-5">
       {live.restartNeeded && (
         <Callout tone="warning" title="Restart to apply">
-          <p>The workspace&apos;s repos changed since AgentRoom started. Stop it and run:</p>
+          <p>The project&apos;s repos changed since AgentRoom started. Stop it and run:</p>
           <div className="mt-2">
-            <Command text={`agentroom start --workspace ${live.name}`} />
+            <Command text={`agentroom start --project ${live.workspace}/${live.name}`} />
           </div>
         </Callout>
       )}
@@ -163,7 +148,7 @@ function CurrentWorkspace({ live, onChanged }: { live: WorkspaceView; onChanged:
                         <StarIcon /> Make primary
                       </DropdownMenuItem>
                       <DropdownMenuItem variant="destructive" onSelect={() => edit(`remove:${r.id}`, { remove: r.id }, `${r.name} removed. Restart to apply.`)}>
-                        <Trash2Icon /> Remove from workspace
+                        <Trash2Icon /> Remove from project
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -189,7 +174,7 @@ function CurrentWorkspace({ live, onChanged }: { live: WorkspaceView; onChanged:
             Add
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">A git checkout on this machine, not inside another repo of the workspace.</p>
+        <p className="text-xs text-muted-foreground">A git checkout on this machine, not inside another repo of the project.</p>
       </form>
     </div>
   )
@@ -233,11 +218,79 @@ function AppFields({ repo, devCommand, url, onSave }: { repo: string; devCommand
   )
 }
 
-function CreateWorkspace({ projectRoot, onCreated }: { projectRoot: string; onCreated: () => void }) {
+/** Every workspace and its projects (the running one is marked), with each project's start command. */
+function AllProjects({ view, onChanged }: { view: WorkspacesView; onChanged: () => void }) {
   const [name, setName] = useState("")
+  const [busy, setBusy] = useState(false)
+  const workspaces = view.workspaces
+  const total = workspaces.reduce((n, w) => n + w.projects.filter((p) => !p.current).length, 0)
+  const addWorkspace = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const n = name.trim()
+    if (!n) return
+    setBusy(true)
+    try {
+      await workspaceApi.createWorkspace(n)
+      onChanged()
+      setName("")
+      toast.success(`Workspace ${n} created`)
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <details className="mt-5 border-t pt-4 text-sm">
+      <summary className="cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground">
+        All workspaces ({workspaces.length}) · other projects ({total})
+      </summary>
+      <div className="mt-3 space-y-4">
+        {workspaces.map((w) => (
+          <section key={w.name} className="space-y-2" aria-label={`Workspace ${w.name}`}>
+            <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{w.name}</h4>
+            {w.projects.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No projects yet.</p>
+            ) : (
+              <ul className="space-y-3">
+                {w.projects.map((p) => (
+                  <li key={p.name} className="space-y-1.5">
+                    <p className="flex items-center gap-2 text-sm">
+                      <span className="font-medium">{p.name}</span>
+                      {p.current && (
+                        <ToneBadge size="sm" tone="brand">
+                          Running
+                        </ToneBadge>
+                      )}
+                      <span className="truncate text-muted-foreground">· {p.repos.map((r) => r.id).join(", ")}</span>
+                    </p>
+                    {!p.current && <Command text={p.start} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        ))}
+        <form onSubmit={addWorkspace} className="flex gap-2" aria-label="New workspace">
+          <Input value={name} onChange={(e) => setName(e.target.value.toLowerCase())} placeholder="New workspace, e.g. acme" pattern="[a-z0-9][a-z0-9-]{0,39}" title="Lowercase letters, digits and dashes" autoComplete="off" className="text-xs" />
+          <Button type="submit" variant="outline" disabled={busy || !name.trim()}>
+            {busy ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <FolderPlusIcon data-icon="inline-start" />}
+            Add workspace
+          </Button>
+        </form>
+      </div>
+    </details>
+  )
+}
+
+function CreateProject({ projectRoot, workspaces, onCreated }: { projectRoot: string; workspaces: string[]; onCreated: () => void }) {
+  const [name, setName] = useState("")
+  const [workspace, setWorkspace] = useState(workspaces.includes("default") || !workspaces.length ? "default" : workspaces[0]!)
   const [paths, setPaths] = useState(`${projectRoot}\n`)
   const [busy, setBusy] = useState(false)
   const [start, setStart] = useState<string | null>(null)
+  const [shared, setShared] = useState<string[]>([])
+  const options = workspaces.includes("default") ? workspaces : ["default", ...workspaces]
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true)
@@ -246,8 +299,9 @@ function CreateWorkspace({ projectRoot, onCreated }: { projectRoot: string; onCr
         .split("\n")
         .map((p) => p.trim())
         .filter(Boolean)
-      const res = await workspaceApi.create({ name: name.trim(), paths: list })
+      const res = await workspaceApi.create({ name: name.trim(), paths: list, workspace })
       setStart(res.start)
+      setShared(res.sharedWith ?? [])
       onCreated()
     } catch (err) {
       toast.error((err as Error).message)
@@ -258,24 +312,42 @@ function CreateWorkspace({ projectRoot, onCreated }: { projectRoot: string; onCr
 
   if (start) {
     return (
-      <Callout tone="success" title="Workspace created">
-        <p>Stop AgentRoom and start it on the workspace:</p>
+      <Callout tone="success" title="Project created">
+        <p>Stop AgentRoom and start it on the project:</p>
         <div className="mt-2">
           <Command text={start} />
         </div>
+        {shared.length > 0 && <p className="mt-2 text-xs">Some of its repos are also in {shared.join(", ")}; those projects share their context maps.</p>}
       </Callout>
     )
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4" aria-label="Create a workspace">
+    <form onSubmit={submit} className="space-y-4" aria-label="Create a project">
       <p className="text-sm text-muted-foreground">
-        Work on several repos as one, like a web app and its API: one team, one board, one map, and a linked pull request per repo. The first repo hosts the team.
+        Work on several repos as one, like a web app and its API: one team, one board, one map, and a linked pull request per repo. The first repo hosts the team. Projects live in a workspace.
       </p>
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)]">
+        <div className="space-y-1.5">
+          <Label htmlFor="ws-workspace" className="text-xs text-muted-foreground">
+            Workspace
+          </Label>
+          <Select value={workspace} onValueChange={setWorkspace}>
+            <SelectTrigger id="ws-workspace" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {options.map((w) => (
+                <SelectItem key={w} value={w}>
+                  {w}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <div className="space-y-1.5">
           <Label htmlFor="ws-name" className="text-xs text-muted-foreground">
-            Name
+            Project name
           </Label>
           <Input id="ws-name" value={name} onChange={(e) => setName(e.target.value.toLowerCase())} placeholder="shop" pattern="[a-z0-9][a-z0-9-]{0,39}" title="Lowercase letters, digits and dashes" autoComplete="off" />
         </div>
@@ -289,7 +361,7 @@ function CreateWorkspace({ projectRoot, onCreated }: { projectRoot: string; onCr
       <div className="flex justify-end">
         <Button type="submit" disabled={busy || !name.trim()}>
           {busy ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : <FolderPlusIcon data-icon="inline-start" />}
-          Create workspace
+          Create project
         </Button>
       </div>
     </form>

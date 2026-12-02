@@ -20,3 +20,12 @@ export function initSessionToken(): string {
   useAppStore.setState({ token, tokenChecked: true })
   return token
 }
+
+/** The owner's token was refused: forget it (a reload must not retry it) and stop talking to the server. */
+export function endSession() {
+  if (useAppStore.getState().sessionEnded) return
+  try {
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY)
+  } catch {}
+  useAppStore.setState({ sessionEnded: true, connected: false })
+}

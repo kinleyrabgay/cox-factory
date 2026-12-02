@@ -539,13 +539,14 @@ Teammates join your AgentRoom from their own browser to watch, approve, comment 
 - **Providers** (experimental, [spec](docs/specs/engine.md)): run phases on **Codex**, **Gemini CLI** or any **OpenAI-compatible** endpoint, each with a fallback chain and Claude as the last resort. A run moves to the next provider only if it failed before any tool call (not installed, signed out, rate limit, outage). Settings → Providers shows status, guarantees and a cost-per-goal preview.
 - **Learning loop:** goal outcomes, A/B experiments on a bot's skills or instructions, suggestions you apply with a click (add a skill, try a cheaper model), and read-only replay evals of a goal's planning. Insights → Experiments.
 
-### Multi-repo workspaces
+### Workspaces and multi-repo projects
 
-Work on several repos as one: one team, one board, one map ([spec](docs/specs/workspaces.md)).
+A workspace holds projects; a project is several repos worked on as one: one team, one board, one map ([spec](docs/specs/workspaces.md)).
 
 ```bash
-agentroom workspace create shop ./web ./api ./mobile   # the first repo hosts the team
-agentroom start --workspace shop
+agentroom workspace create acme
+agentroom project create acme/shop ./web ./api ./mobile   # the first repo hosts the team
+agentroom start --project acme/shop
 ```
 
 - The Planner plans per repo; each repo a goal touches gets its own folder, branch, checkpoints, changes and linked PR (Part i of n).
@@ -700,17 +701,19 @@ agentroom pack remove <name>        # files you edited stay
 </details>
 
 <details>
-<summary><b><code>agentroom workspace</code></b>: several repos as one</summary>
+<summary><b><code>agentroom workspace</code> / <code>agentroom project</code></b>: workspaces of multi-repo projects</summary>
 
 ```bash
-agentroom workspace create <name> <paths...>   # the first repo is primary unless --primary
-agentroom workspace add|remove <name> <path-or-repo>
-agentroom workspace primary <name> <repo>      # which repo hosts the team, board and settings
-agentroom workspace list | show <name> | map <name> | delete <name>
-agentroom start --workspace <name>
+agentroom workspace create <name>                  # a workspace holds projects
+agentroom workspace list | show <name> | delete <name> [--force]
+agentroom project create <ws>/<name> <paths...>    # the first repo is primary unless --primary; a bare name goes in "default"
+agentroom project add|remove <ref> <path-or-repo>
+agentroom project primary <ref> <repo>             # which repo hosts the team, board and settings
+agentroom project list | show <ref> | map <ref> | move <ref> <ws> | delete <ref>
+agentroom start --project <ws>/<name>
 ```
 
-Workspaces live in `~/.agentroom/workspaces/`. Deleting one never touches the repos.
+They live in `~/.agentroom/workspaces/<ws>/`. Older `workspace` configs move into the `default` workspace on first use; `--workspace` still works. Deleting never touches the repos.
 
 </details>
 

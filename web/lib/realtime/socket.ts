@@ -2,6 +2,7 @@ import { ClientMessageType, TOKEN_QUERY, WS_PATH, type ClientMessage, type Serve
 import { projectApi, securityApi, settingsApi } from "@/lib/api/endpoints"
 import { API_BASE, RECONNECT_DELAY_MS } from "@/lib/constants"
 import { setFindings, useAppStore } from "@/lib/store/app-store"
+import { endSession } from "@/lib/session"
 import { handleServerMessage } from "./handlers"
 import { reportPresence, startPresence } from "./presence"
 import { roomApi } from "@/features/room/lib/room-api"
@@ -20,8 +21,8 @@ export function send(msg: ClientMessage) {
 
 /** Open (and keep reopening) the live channel to the AgentRoom server. */
 export function connect() {
-  const { token } = useAppStore.getState()
-  if (!token || ws) return
+  const { token, sessionEnded } = useAppStore.getState()
+  if (!token || ws || sessionEnded) return
 
   projectApi
     .info()
@@ -63,6 +64,12 @@ export function connect() {
       useRoomStore.setState({ removed: true })
       return
     }
+    // The owner's token was refused (AgentRoom restarted): stop instead of retrying a dead token forever.
+    if (e.code === WS_UNAUTHORIZED) {
+      endSession()
+      return
+    }
+    if (useAppStore.getState().sessionEnded) return
     clearTimeout(retry)
     retry = setTimeout(connect, RECONNECT_DELAY_MS)
   }

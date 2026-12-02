@@ -1,8 +1,12 @@
 import type { ContextModuleSummary } from './context.js';
 
-/** Multi-repo workspaces: several repos, one team, one board, one context map. */
+/**
+ * Workspaces hold projects; a project is several repos with one team, one board, one context map.
+ * `WorkspaceView`/`WorkspaceRepo` describe the project this server has open (the runtime's
+ * `/api/workspace/*` routes keep their name).
+ */
 
-/** One repo in a workspace, as the API and UI see it. */
+/** One repo in the open project, as the API and UI see it. */
 export interface WorkspaceRepo {
   /** Stable id within the workspace (slug of the folder name), used on tasks (`task.repo`) and in URLs. */
   id: string;
@@ -20,27 +24,40 @@ export interface WorkspaceRepo {
   url?: string;
 }
 
+/** The saved project this server has open. */
 export interface WorkspaceView {
+  /** Project name. */
   name: string;
+  /** Workspace the project belongs to. */
+  workspace: string;
   repos: WorkspaceRepo[];
-  /** The workspace file changed (repos added/removed, primary moved) since this server started: restart to apply. */
+  /** The project file changed (repos added/removed, primary moved) since this server started: restart to apply. */
   restartNeeded?: boolean;
 }
 
-/** A saved workspace (Settings → Workspace). */
-export interface WorkspaceSummary {
+/** A saved project (Settings → Projects). */
+export interface ProjectSummary {
   name: string;
+  workspace: string;
   primary: string;
   repos: { id: string; path: string; devCommand?: string; url?: string }[];
   /** This server runs it. */
   current: boolean;
+  /** `agentroom start --project <workspace>/<name>`. */
+  start: string;
 }
 
-/** Settings → Workspace: the saved workspaces and the command that starts one. */
+/** A workspace and its projects. */
+export interface WorkspaceSummary {
+  name: string;
+  projects: ProjectSummary[];
+}
+
+/** Settings → Projects: every workspace with its projects, and which one this server runs. */
 export interface WorkspacesView {
-  current: string | null;
-  list: WorkspaceSummary[];
-  /** Folder of the project this server runs (suggested first repo of a new workspace). */
+  current: { workspace: string; project: string } | null;
+  workspaces: WorkspaceSummary[];
+  /** Folder this server runs (suggested first repo of a new project). */
   projectRoot: string;
 }
 

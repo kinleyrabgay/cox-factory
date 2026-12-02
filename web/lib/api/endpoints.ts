@@ -335,7 +335,7 @@ export const engineApi = {
   startEval: (input: { goalId: string; botId?: string; variant: Partial<ExperimentVariant> }) => request<EvalRun>("POST", "/engine/evals", input),
 }
 
-/** Multi-repo workspaces: the workspace (null outside one), the merged map, and syncing every repo's map. */
+/** The open project (null on a plain folder), its merged map and syncing every repo's map; plus Settings → Projects. */
 export const workspaceApi = {
   get: () => request<WorkspaceView | null>("GET", "/workspace"),
   graph: () => request<WorkspaceGraphView>("GET", "/workspace/graph"),
@@ -347,9 +347,11 @@ export const workspaceApi = {
   decideLink: (key: string, action: "confirm" | "hide" | "reset") => request<WorkspaceLinks>("POST", "/workspace/links", { key, action }),
   addLink: (input: { fromRepo: string; from: string; toRepo: string; to: string; note?: string }) => request<WorkspaceLinks>("POST", "/workspace/links/manual", input),
   removeLink: (key: string) => request<WorkspaceLinks>("DELETE", `/workspace/links/manual?key=${encodeURIComponent(key)}`),
-  /** Settings → Workspace. */
+  /** Settings → Projects: workspaces and their projects. */
   list: () => request<WorkspacesView>("GET", "/workspaces"),
-  create: (input: { name: string; paths: string[]; primary?: string }) => request<{ start: string }>("POST", "/workspaces", input),
-  edit: (name: string | null, change: { add?: string; remove?: string; primary?: string; repo?: string; devCommand?: string; url?: string }) =>
-    request<{ view: WorkspaceView | null }>("PATCH", name ? `/workspaces/${encodeURIComponent(name)}` : "/workspaces", change),
+  createWorkspace: (name: string) => request<unknown>("POST", "/workspaces", { name }),
+  create: (input: { name: string; paths: string[]; primary?: string; workspace?: string }) => request<{ start: string; sharedWith: string[] }>("POST", "/projects", input),
+  /** Edit a project (`<workspace>/<name>`; null = the running one). */
+  edit: (ref: string | null, change: { add?: string; remove?: string; primary?: string; repo?: string; devCommand?: string; url?: string }) =>
+    request<{ view: WorkspaceView | null }>("PATCH", ref ? `/projects/${ref.split("/").map(encodeURIComponent).join("/")}` : "/projects", change),
 }

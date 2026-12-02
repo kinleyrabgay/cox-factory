@@ -4,7 +4,7 @@ import type { WorkspaceRepo, WorkspaceView } from '../../shared/types/index.js';
 import { gitBranch } from '../git.js';
 import { Project } from '../project.js';
 import { slugify } from '../slug.js';
-import { primaryOf, type WorkspaceConfig } from './workspaces.js';
+import { primaryOf, type ProjectAddress, type ProjectConfig } from './workspaces.js';
 
 /** A repo the server works with: id, display name, folder, and whether it hosts the team. */
 export interface RepoRef {
@@ -15,8 +15,8 @@ export interface RepoRef {
 }
 
 /**
- * The projects one server works with. In single-project mode (the default) it holds just the
- * project; in a workspace it holds every repo of the workspace. The primary project hosts the team, board,
+ * The repos one server works with. Opened on a plain folder it holds just that repo; opened on a saved
+ * project (`agentroom start --project <ws>/<name>`) it holds every repo of the project. The primary project hosts the team, board,
  * settings, budgets and approvals; the others contribute code, worktrees, PRs and context.
  *
  * Code that only knows "the project" keeps using `primary`; code that works per repo asks the
@@ -24,35 +24,49 @@ export interface RepoRef {
  */
 export class ProjectRegistry {
   readonly primary: Project;
-  /** Workspace name, or null in single-project mode. */
-  readonly workspaceName: string | null;
+  /** The saved project that's open (its workspace and name), or null when a plain folder is open. */
+  readonly address: ProjectAddress | null;
   private readonly refs: RepoRef[];
   private readonly projects = new Map<string, Project>();
 
-  private constructor(primary: Project, refs: RepoRef[], workspaceName: string | null) {
+  private constructor(primary: Project, refs: RepoRef[], address: ProjectAddress | null) {
     this.primary = primary;
     this.refs = refs;
-    this.workspaceName = workspaceName;
+    this.address = address;
     this.projects.set(refs.find((r) => r.primary)!.id, primary);
   }
 
-  /** Single-project mode: one repo, no workspace. */
+  /** A plain folder: one repo, no saved project. */
   static single(project: Project): ProjectRegistry {
     const id = slugify(path.basename(project.root), 'repo');
     return new ProjectRegistry(project, [{ id, name: path.basename(project.root), root: project.root, primary: true }], null);
   }
 
-  /** A workspace: the primary repo's project hosts the team; the other repos are opened on demand. */
-  static fromWorkspace(workspace: WorkspaceConfig, primary?: Project): ProjectRegistry {
-    const host = primaryOf(workspace);
+  /** A saved project: the primary repo's project hosts the team; the other repos are opened on demand. */
+  static fromProject(config: ProjectConfig, primary?: Project): ProjectRegistry {
+    const host = primaryOf(config);
     const project = primary ?? new Project(host.path);
-    if (path.resolve(project.root) !== path.resolve(host.path)) throw new Error(`The workspace's primary repo is ${host.path}, not ${project.root}.`);
-    const refs = workspace.repos.map((r) => ({ id: r.id, name: path.basename(r.path), root: r.path, primary: r.id === host.id }));
-    return new ProjectRegistry(project, refs, workspace.name);
+    if (path.resolve(project.root) !== path.resolve(host.path)) throw new Error(`The project's primary repo is ${host.path}, not ${project.root}.`);
+    const refs = config.repos.map((r) => ({ id: r.id, name: path.basename(r.path), root: r.path, primary: r.id === host.id }));
+    return new ProjectRegistry(project, refs, { workspace: config.workspace, project: config.name });
   }
 
+  /**
+   * A saved project is open (repo ids, badges, the repo switcher). Kept under its old name: the
+   * runtime's "workspace" APIs (`/api/workspace/*`, WorkspaceService) mean the open project.
+   */
   get isWorkspace(): boolean {
-    return this.workspaceName !== null;
+    return this.address !== null;
+  }
+
+  /** Name of the open saved project, or null. */
+  get projectName(): string | null {
+    return this.address?.project ?? null;
+  }
+
+  /** Workspace the open project belongs to, or null. */
+  get workspaceName(): string | null {
+    return this.address?.workspace ?? null;
   }
 
   get primaryId(): string {
@@ -78,7 +92,7 @@ export class ProjectRegistry {
   ref(id?: string | null): RepoRef {
     if (!id) return { ...this.refs.find((r) => r.primary)! };
     const r = this.refs.find((x) => x.id === id);
-    if (!r) throw new Error(`Unknown repo "${id}"${this.isWorkspace ? ` (workspace repos: ${this.ids().join(', ')})` : ''}.`);
+    if (!r) throw new Error(`Unknown repo "${id}"${this.isWorkspace ? ` (project repos: ${this.ids().join(', ')})` : ''}.`);
     return { ...r };
   }
 
@@ -113,7 +127,8 @@ export class ProjectRegistry {
   view(): WorkspaceView | null {
     if (!this.isWorkspace) return null;
     return {
-      name: this.workspaceName!,
+      name: this.address!.project,
+      workspace: this.address!.workspace,
       repos: this.refs.map(
         (r): WorkspaceRepo => ({
           id: r.id,

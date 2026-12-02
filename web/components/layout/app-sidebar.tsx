@@ -6,13 +6,12 @@ import { loadTrackerStatuses, useTrackerStore } from "@/features/issues/lib/trac
 import { loadReviews, useReviewStore } from "@/features/reviews/lib/review-store"
 import { useContextStore } from "@/features/context/lib/context-store"
 import { useSentryStore } from "@/features/sentry/lib/sentry-store"
-import { GitBranchIcon, GlobeIcon, MoonIcon, SearchIcon, SunIcon } from "lucide-react"
-import { APP_NAME, BotStatus, TaskStatus } from "@shared"
+import { GlobeIcon, MoonIcon, SearchIcon, SunIcon } from "lucide-react"
+import { BotStatus, TaskStatus } from "@shared"
 import { View } from "@/lib/constants"
 import { useAppStore } from "@/lib/store/app-store"
 import { VIEW_META } from "@/lib/views"
 import { useNeedsYou } from "@/hooks/use-needs-you"
-import { LogoMark } from "@/components/kit/logo"
 import { ToneDot } from "@/components/kit/badge"
 import { TONE_CLASS, type Tone } from "@/components/kit/tone"
 import { Kbd } from "@/components/ui/kbd"
@@ -43,7 +42,7 @@ import { cn } from "@/lib/utils"
 import { useIsMember } from "@/features/room/lib/room-store"
 import { OWNER_ONLY_VIEWS } from "@/features/room/components/room-presence"
 import { RepoSwitcher } from "@/features/workspaces/components/repo-switcher"
-import { useWorkspaceStore } from "@/features/workspaces/lib/workspace-store"
+import { ProjectSwitcher } from "@/features/workspaces/components/project-switcher"
 
 export function AppSidebar() {
   // Teammates in the team room: no owner-only pages (sources on the owner's tokens, settings) or skill editing.
@@ -51,8 +50,8 @@ export function AppSidebar() {
   return (
     <Sidebar variant="floating" collapsible="icon">
       <SidebarHeader className="gap-2">
-        <ProjectHeader />
-        {/* Multi-repo workspaces: which repo the board and map show (renders nothing outside a workspace). */}
+        <ProjectSwitcher member={member} />
+        {/* Multi-repo projects: which repo the board and map show (renders nothing on a plain folder). */}
         <ErrorBoundary label="Repo" compact fallback={null}>
           <RepoSwitcher className="w-full max-w-none group-data-[collapsible=icon]:hidden [&>svg:last-child]:ml-auto" />
         </ErrorBoundary>
@@ -73,38 +72,6 @@ export function AppSidebar() {
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
-  )
-}
-
-function ProjectHeader() {
-  const info = useAppStore((s) => s.info)
-  const workspace = useWorkspaceStore((s) => s.workspace)
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
-        <SidebarMenuButton size="lg" className="cursor-default hover:bg-transparent active:bg-transparent">
-          <LogoMark />
-          <div className="grid min-w-0 flex-1 text-left leading-tight">
-            <span className="truncate font-semibold tracking-tight">{APP_NAME}</span>
-            <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-              {workspace ? (
-                <span className="truncate">
-                  Workspace {workspace.name} · {workspace.repos.length} repos
-                </span>
-              ) : (
-                (info?.name ?? "…")
-              )}
-              {!workspace && info?.branch && (
-                <>
-                  <GitBranchIcon className="size-3" />
-                  <span className="truncate font-mono">{info.branch}</span>
-                </>
-              )}
-            </span>
-          </div>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
-    </SidebarMenu>
   )
 }
 

@@ -1,35 +1,46 @@
-import type { Hono } from 'hono';
+import type { Context, Hono } from 'hono';
 import { AuditKind } from '../../../shared/enums.js';
 import type { WorkspaceService } from '../../workspaces/workspace.service.js';
 import type { HumanAudit } from '../../services/audit.service.js';
 import { body, respond } from '../respond.js';
 
-/** Multi-repo workspaces: the workspace (null in single-project mode), its merged map, and syncing every repo. */
+/** The open project (null on a plain folder), its merged map and syncing every repo; plus Settings → Projects. */
 export function workspaceRoutes(app: Hono, workspace: WorkspaceService, audit: HumanAudit, humanName: () => string = () => 'human') {
   // `null` outside a workspace (respond() would turn it into `{ ok: true }`, which the UI reads as a workspace).
   app.get('/workspace', (c) => c.json(workspace.view() ?? null));
   app.get('/workspace/graph', (c) => respond(c, () => workspace.graph({ hidden: c.req.query('hidden') === '1' })));
   app.get('/workspace/edges', (c) => respond(c, () => workspace.crossEdges({ hidden: c.req.query('hidden') === '1' })));
 
-  // ----- Settings → Workspace (owner only: the team room's access policy denies members) -----
+  // ----- Settings → Projects (owner only: the team room's access policy denies members) -----
   app.get('/workspaces', (c) => respond(c, () => workspace.workspaces()));
   app.post('/workspaces', async (c) => {
-    const { name, paths, primary } = await body<{ name?: string; paths?: string[]; primary?: string }>(c);
+    const { name } = await body<{ name?: string }>(c);
     return respond(c, () => {
-      const created = workspace.create(String(name ?? ''), Array.isArray(paths) ? paths : [], primary);
-      audit(AuditKind.Settings, `Created workspace ${created.name} (${created.repos.map((r) => r.id).join(', ')})`);
-      return { workspace: created, start: `agentroom start --workspace ${created.name}` };
+      const created = workspace.createWorkspace(String(name ?? ''));
+      audit(AuditKind.Settings, `Created workspace ${created.name}`);
+      return { workspace: created };
     });
   });
-  app.patch('/workspaces/:name?', async (c) => {
+  app.post('/projects', async (c) => {
+    const { name, paths, primary, workspace: ws } = await body<{ name?: string; paths?: string[]; primary?: string; workspace?: string }>(c);
+    return respond(c, () => {
+      const { project, sharedWith } = workspace.create(String(name ?? ''), Array.isArray(paths) ? paths : [], { ...(primary ? { primary } : {}), ...(ws ? { workspace: ws } : {}) });
+      const ref = `${project.workspace}/${project.name}`;
+      audit(AuditKind.Settings, `Created project ${ref} (${project.repos.map((r) => r.id).join(', ')})`);
+      return { project, sharedWith, start: `agentroom start --project ${ref}` };
+    });
+  });
+  const editProject = async (c: Context, ref: string | undefined) => {
     const change = await body<{ add?: string; remove?: string; primary?: string; repo?: string; devCommand?: string; url?: string }>(c);
     return respond(c, () => {
-      const next = workspace.edit(c.req.param('name'), change);
+      const next = workspace.edit(ref, change);
       const what = change.add ? `added ${change.add}` : change.remove ? `removed ${change.remove}` : change.primary ? `primary is now ${change.primary}` : `app settings of ${change.repo}`;
-      audit(AuditKind.Settings, `Workspace ${next.name}: ${what}`);
-      return { workspace: next, view: workspace.view() };
+      audit(AuditKind.Settings, `Project ${next.workspace}/${next.name}: ${what}`);
+      return { project: next, view: workspace.view() };
     });
-  });
+  };
+  app.patch('/projects', (c) => editProject(c, undefined));
+  app.patch('/projects/:workspace/:name', (c) => editProject(c, `${c.req.param('workspace')}/${c.req.param('name')}`));
 
   // ----- cross-repo links: confirm, hide, add (committed in the primary repo) -----
   app.post('/workspace/links', async (c) => {

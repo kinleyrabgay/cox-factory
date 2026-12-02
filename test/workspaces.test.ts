@@ -9,14 +9,24 @@ import { buildGraph, readIndexable } from '../src/core/context/index.js';
 import {
   addRepos,
   clientSegments,
+  createProject,
   createWorkspace,
+  DEFAULT_WORKSPACE,
+  deleteProject,
   deleteWorkspace,
   graphqlFields,
   graphqlOperations,
   inferCrossRepoEdges,
+  listProjects,
   listWorkspaces,
+  loadProject,
   loadWorkspace,
   matchScore,
+  migrateLegacyWorkspaces,
+  moveProject,
+  projectsWithRepo,
+  resolveProjectAddress,
+  workspaceExists,
   pathLiterals,
   prepareMember,
   ProjectRegistry,
@@ -75,39 +85,127 @@ afterAll(() => {
   else process.env.AGENTROOM_HOME = saved.arHome;
 });
 
-describe('workspace config', () => {
-  it('creates, adds, removes and lists workspaces with stable unique ids', () => {
-    // Only git checkouts can join (a `.git` folder is enough here).
-    const repo = (dir: string) => (fs.mkdirSync(path.join(dir, '.git'), { recursive: true }), dir);
+describe('workspace and project config', () => {
+  // Only git checkouts can join (a `.git` folder is enough here).
+  const repo = (dir: string) => (fs.mkdirSync(path.join(dir, '.git'), { recursive: true }), dir);
+
+  it('creates, adds, removes and lists projects with stable unique ids', () => {
     const a = repo(tmp('web-'));
     const b = repo(tmp('api-'));
     const twin = path.join(tmp('x-'), path.basename(a));
     repo(twin);
-    expect(() => createWorkspace('plain', [tmp('plain-')])).toThrow(/isn't a git repo/);
-    const workspace = createWorkspace('shop', [a, b]);
-    expect(workspace.repos.map((r) => r.id)).toEqual([slugify(path.basename(a)), slugify(path.basename(b))]);
-    expect(workspace.primary).toBe(workspace.repos[0]!.id);
+    expect(() => createProject('plain', [tmp('plain-')])).toThrow(/isn't a git repo/);
+    // A bare name goes in the default workspace, which is created on demand.
+    const project = createProject('shop', [a, b]);
+    expect(project.workspace).toBe(DEFAULT_WORKSPACE);
+    expect(project.repos.map((r) => r.id)).toEqual([slugify(path.basename(a)), slugify(path.basename(b))]);
+    expect(project.primary).toBe(project.repos[0]!.id);
+    expect(fs.existsSync(path.join(process.env.AGENTROOM_HOME!, 'workspaces', 'default', 'projects', 'shop.json'))).toBe(true);
     // Same folder name elsewhere gets a suffixed id.
     const more = addRepos('shop', [twin]);
-    expect(more.repos[2]!.id).toBe(`${workspace.repos[0]!.id}-2`);
-    expect(() => addRepos('shop', [a])).toThrow(/already in the workspace/);
+    expect(more.repos[2]!.id).toBe(`${project.repos[0]!.id}-2`);
+    expect(() => addRepos('shop', [a])).toThrow(/already in the project/);
     // Nested repos would be indexed twice.
     const inner = path.join(a, 'packages', 'inner');
     repo(inner);
     expect(() => addRepos('shop', [inner])).toThrow(/nested/);
-    expect(() => createWorkspace('shop', [a])).toThrow(/already exists/);
-    expect(() => createWorkspace('Bad Name', [a])).toThrow(/lowercase/);
-    expect(() => createWorkspace('nope', [path.join(a, 'missing')])).toThrow(/No such folder/);
+    expect(() => createProject('shop', [a])).toThrow(/already exists/);
+    expect(() => createProject('Bad Name', [a])).toThrow(/lowercase/);
+    expect(() => createProject('nope', [path.join(a, 'missing')])).toThrow(/No such folder/);
 
     // Removing the primary repo hands the board to the next one.
-    const afterRemove = removeRepo('shop', workspace.repos[0]!.id);
-    expect(afterRemove.primary).toBe(workspace.repos[1]!.id);
+    const afterRemove = removeRepo('default/shop', project.repos[0]!.id);
+    expect(afterRemove.primary).toBe(project.repos[1]!.id);
     expect(setPrimary('shop', twin).primary).toBe(more.repos[2]!.id);
-    expect(listWorkspaces().map((r) => r.name)).toContain('shop');
-    expect(loadWorkspace('shop').repos).toHaveLength(2);
-    expect(() => removeRepo('shop', 'missing')).toThrow(/isn't in workspace/);
-    deleteWorkspace('shop');
-    expect(() => loadWorkspace('shop')).toThrow(/No workspace "shop"/);
+    expect(listProjects().map((r) => r.name)).toContain('shop');
+    expect(loadProject('shop').repos).toHaveLength(2);
+    expect(() => removeRepo('shop', 'missing')).toThrow(/isn't in project/);
+    deleteProject('shop');
+    expect(() => loadProject('shop')).toThrow(/No project "default\/shop"/);
+  });
+
+  it('workspaces hold projects; names resolve across workspaces', () => {
+    const web = repo(tmp('acme-web-'));
+    const admin = repo(tmp('acme-admin-'));
+    // A named workspace must exist first (a typo shouldn't make a new one).
+    expect(() => createProject('acme/shop', [web])).toThrow(/No workspace "acme"/);
+    createWorkspace('acme');
+    expect(() => createWorkspace('acme')).toThrow(/already exists/);
+    const shop = createProject('acme/shop', [web]);
+    expect(shop.workspace).toBe('acme');
+    createProject('admin', [admin], {});
+    expect(loadWorkspace('acme').projects.map((p) => p.name)).toEqual(['shop']);
+    expect(listWorkspaces().map((w) => w.name)).toEqual(expect.arrayContaining(['acme', 'default']));
+    // A bare name is found in whichever workspace has it.
+    expect(resolveProjectAddress('shop')).toEqual({ workspace: 'acme', project: 'shop' });
+    // The same name in two workspaces must be qualified.
+    createProject('default/shop', [repo(tmp('other-'))]);
+    expect(() => resolveProjectAddress('shop')).toThrow(/several workspaces/);
+    expect(loadProject('acme/shop').repos[0]!.path).toBe(web);
+
+    // A repo can be in two projects; they're told about each other.
+    createProject('acme/storefront', [web]);
+    expect(projectsWithRepo(web, { workspace: 'acme', project: 'storefront' })).toEqual([{ workspace: 'acme', project: 'shop' }]);
+
+    // Moving keeps the name; a clash is refused.
+    expect(() => moveProject('acme/shop', 'default')).toThrow(/already has a project "shop"/);
+    expect(moveProject('admin', 'acme').workspace).toBe('acme');
+    expect(() => loadProject('default/admin')).toThrow(/No project/);
+
+    // A workspace with projects is only deleted with force; repos stay either way.
+    expect(() => deleteWorkspace('acme')).toThrow(/has 3 project/);
+    deleteWorkspace('acme', { force: true });
+    expect(workspaceExists('acme')).toBe(false);
+    expect(fs.existsSync(web)).toBe(true);
+    deleteProject('default/shop');
+  });
+
+  it('migrates old workspace files into the default workspace as projects', () => {
+    const a = repo(tmp('legacy-web-'));
+    const dir = path.join(process.env.AGENTROOM_HOME!, 'workspaces');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'legacy.json'), JSON.stringify({ name: 'legacy', repos: [{ id: 'web', path: a, url: 'http://localhost:3000' }], primary: 'web', createdAt: 'x' }));
+    fs.writeFileSync(path.join(dir, 'broken.json'), '{nope');
+    expect(migrateLegacyWorkspaces()).toEqual(['legacy']);
+    expect(fs.existsSync(path.join(dir, 'legacy.json'))).toBe(false);
+    // Unreadable files are kept aside, never deleted.
+    expect(fs.existsSync(path.join(dir, 'broken.json.unmigrated'))).toBe(true);
+    const p = loadProject('legacy');
+    expect(p.workspace).toBe(DEFAULT_WORKSPACE);
+    expect(p.repos[0]).toMatchObject({ id: 'web', path: a, url: 'http://localhost:3000' });
+    // Idempotent.
+    expect(migrateLegacyWorkspaces()).toEqual([]);
+    deleteProject('legacy');
+  });
+
+  it('Settings → Projects: lists workspaces, creates in a workspace, edits the running project by default', () => {
+    const web = gitRepo('svc-web-', { 'a.ts': '' });
+    const api = gitRepo('svc-api-', { 'b.ts': '' });
+    const project = new Project(web);
+    project.init();
+    createWorkspace('svc');
+    const cfg = createProject('svc/app', [web]);
+    const registry = ProjectRegistry.fromProject(cfg, project);
+    const make = (root: string) => new ContextService({ root, settings: () => project.settings.get() });
+    const svc = new WorkspaceService({ registry, primaryContext: make(web), makeContext: (r) => make(r.root) });
+
+    expect(svc.view()).toMatchObject({ name: 'app', workspace: 'svc' });
+    const view = svc.workspaces();
+    expect(view.current).toEqual({ workspace: 'svc', project: 'app' });
+    const app = view.workspaces.find((w) => w.name === 'svc')!.projects[0]!;
+    expect(app).toMatchObject({ name: 'app', current: true, start: 'agentroom start --project svc/app' });
+
+    // A new project in the same workspace that reuses a repo is told about the other project.
+    const made = svc.create('admin', [web], { workspace: 'svc' });
+    expect(made.project.workspace).toBe('svc');
+    expect(made.sharedWith).toEqual(['svc/app']);
+
+    // Edits go to the running project unless a ref is given; its primary can't be removed while running.
+    expect(svc.edit(undefined, { add: api }).repos).toHaveLength(2);
+    expect(svc.view()!.restartNeeded).toBe(true);
+    expect(() => svc.edit(undefined, { remove: registry.primaryId })).toThrow(/hosts the team of the running project/);
+    expect(svc.edit('svc/admin', { add: api }).repos).toHaveLength(2);
+    deleteWorkspace('svc', { force: true });
   });
 
   it('prepares other repos without scaffolding a team (gitignored runs/)', () => {
@@ -131,7 +229,7 @@ describe('workspace config', () => {
     expect(single.view()).toBeNull();
     expect(single.normalize(undefined)).toBeUndefined();
 
-    const reg = ProjectRegistry.fromWorkspace({ name: 'r', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
+    const reg = ProjectRegistry.fromProject({ name: 'r', workspace: 'default', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
     expect(reg.isWorkspace).toBe(true);
     expect(reg.primaryId).toBe('web');
     expect(reg.normalize('web')).toBeUndefined();
@@ -140,11 +238,13 @@ describe('workspace config', () => {
     expect(reg.root('api')).toBe(api);
     expect(reg.repoOfPath(path.join(api, 'src', 'x.ts'))?.id).toBe('api');
     expect(reg.project('api').root).toBe(api);
+    expect(reg.view()).toMatchObject({ name: 'r', workspace: 'default' });
+    expect(reg.projectName).toBe('r');
     expect(reg.view()!.repos.map((r) => [r.id, r.primary])).toEqual([
       ['web', true],
       ['api', false],
     ]);
-    expect(() => ProjectRegistry.fromWorkspace({ name: 'r', repos: [{ id: 'api', path: api }], createdAt: '' }, project)).toThrow(/primary repo is/);
+    expect(() => ProjectRegistry.fromProject({ name: 'r', workspace: 'default', repos: [{ id: 'api', path: api }], createdAt: '' }, project)).toThrow(/primary repo is/);
   });
 
   it('task repos are checked against the workspace', () => {
@@ -227,7 +327,7 @@ describe('cross-repo edges', () => {
     write(api, 'src/server.ts', "import { Hono } from 'hono';\nconst app = new Hono();\napp.get('/users/:id', (c) => c.json({}));\n");
     const project = new Project(web);
     project.init();
-    const registry = ProjectRegistry.fromWorkspace({ name: 'r', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
+    const registry = ProjectRegistry.fromProject({ name: 'r', workspace: 'default', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
     const make = (root: string) => new ContextService({ root, settings: () => project.settings.get() });
     const workspace = new WorkspaceService({ registry, primaryContext: make(web), makeContext: (r) => make(r.root) });
     // Not mapped yet: repos show as unbuilt, no edges.
@@ -241,7 +341,7 @@ describe('cross-repo edges', () => {
     expect(view.repos.every((r) => r.built && r.modules.length > 0)).toBe(true);
     expect(view.crossEdges).toHaveLength(1);
     expect(view.crossEdges[0]).toMatchObject({ fromRepo: 'web', toRepo: 'api', kind: 'http' });
-    expect(workspace.promptBlock()).toContain('Workspace "r": 2 repos');
+    expect(workspace.promptBlock()).toContain('Project "r": 2 repos');
     expect(workspace.promptBlock()).toContain('web:');
     expect(workspace.context('api')).toBe(workspace.context('api'));
     expect(() => workspace.context('ios')).toThrow(/Unknown repo/);
@@ -256,7 +356,7 @@ describe('cross-repo edges', () => {
     write(api, 'lib/db.ts', 'export const db = 1;\n');
     const project = new Project(web);
     project.init();
-    const registry = ProjectRegistry.fromWorkspace({ name: 'lk', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
+    const registry = ProjectRegistry.fromProject({ name: 'lk', workspace: 'default', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
     const make = (root: string) => new ContextService({ root, settings: () => project.settings.get() });
     const workspace = new WorkspaceService({ registry, primaryContext: make(web), makeContext: (r) => make(r.root) });
     for (const root of [web, api]) {
@@ -303,7 +403,7 @@ describe('workspace routes', () => {
     write(api, 'src/server.ts', "import { Hono } from 'hono';\nconst app = new Hono();\napp.get('/users/:id', (c) => c.json({}));\n");
     const project = new Project(web);
     project.init();
-    const registry = ProjectRegistry.fromWorkspace({ name: 'r', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
+    const registry = ProjectRegistry.fromProject({ name: 'r', workspace: 'default', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
     const make = (root: string) => new ContextService({ root, settings: () => project.settings.get() });
     const workspace = new WorkspaceService({ registry, primaryContext: make(web), makeContext: (r) => make(r.root) });
     for (const root of [web, api]) {
@@ -406,7 +506,7 @@ describe('a goal across repos', () => {
     project.config.update({ permissionMode: 'auto' });
     sh(web, 'add', '-A');
     sh(web, 'commit', '-q', '-m', 'agentroom');
-    const registry = ProjectRegistry.fromWorkspace({ name: 'shop', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
+    const registry = ProjectRegistry.fromProject({ name: 'shop', workspace: 'default', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
     const ctx = (root: string) => new ContextService({ root, settings: () => project.settings.get() });
     const workspace = new WorkspaceService({ registry, primaryContext: ctx(web), makeContext: (r) => ctx(r.root) });
     const hub = new Hub(project.paths.runs);
@@ -536,7 +636,7 @@ describe('security across repos', () => {
     project.config.update({ permissionMode: 'auto' });
     sh(web, 'add', '-A');
     sh(web, 'commit', '-q', '-m', 'agentroom');
-    const registry = ProjectRegistry.fromWorkspace({ name: 'shop', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
+    const registry = ProjectRegistry.fromProject({ name: 'shop', workspace: 'default', repos: [{ id: 'web', path: web }, { id: 'api', path: api }], primary: 'web', createdAt: '' }, project);
     const hub = new Hub(project.paths.runs);
     const notifications = new NotificationService(hub, project.paths.inboxFile);
     const boardChanged = () => {};

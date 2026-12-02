@@ -41,7 +41,7 @@ export const SECTIONS: { id: SettingsSection; label: string; icon: typeof Slider
   { id: SettingsSection.Alerts, label: "Alerts", icon: BellRingIcon, description: "How AgentRoom reaches you when you're away. Personal to this machine." },
   { id: SettingsSection.Remote, label: "Remote approvals", icon: SmartphoneIcon, description: "Approve from your phone through a temporary, approvals-only link." },
   { id: SettingsSection.Room, label: "Team room", icon: UsersIcon, description: "Teammates watch, approve and comment from their own browser. Everything runs on this machine." },
-  { id: SettingsSection.Workspace, label: "Workspace", icon: FolderGit2Icon, description: "Several repos worked on as one: their folders, which one hosts the team, and how QA runs each app." },
+  { id: SettingsSection.Workspace, label: "Projects", icon: FolderGit2Icon, description: "Workspaces hold projects; a project is several repos worked on as one: their folders, which one hosts the team, and how QA runs each app." },
   { id: SettingsSection.Runner, label: "Runner", icon: ServerIcon, description: "Where schedules and triggers run. Background mode keeps them running with the tab closed." },
   { id: SettingsSection.Integrations, label: "Integrations", icon: PlugIcon, description: "Services AgentRoom connects to." },
   { id: SettingsSection.Data, label: "Data", icon: DatabaseIcon, description: "What AgentRoom keeps, where, and for how long." },
