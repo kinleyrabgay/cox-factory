@@ -349,6 +349,8 @@ export const workspaceApi = {
   removeLink: (key: string) => request<WorkspaceLinks>("DELETE", `/workspace/links/manual?key=${encodeURIComponent(key)}`),
   /** Settings → Projects: workspaces and their projects. */
   list: () => request<WorkspacesView>("GET", "/workspaces"),
+  /** Home: open another project (its running server, or one started in the background). */
+  open: (ref: string) => request<{ url: string | null; current: boolean; started: boolean }>("POST", "/workspaces/open", { ref }),
   createWorkspace: (name: string) => request<unknown>("POST", "/workspaces", { name }),
   create: (input: { name: string; paths: string[]; primary?: string; workspace?: string }) => request<{ start: string; sharedWith: string[] }>("POST", "/projects", input),
   /** Edit a project (`<workspace>/<name>`; null = the running one). */

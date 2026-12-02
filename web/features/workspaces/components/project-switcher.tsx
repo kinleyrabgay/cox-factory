@@ -21,8 +21,8 @@ import { useWorkspaceStore } from "../lib/workspace-store"
 
 /**
  * Sidebar header: which workspace and project this server runs, and a menu of every workspace's
- * projects. Switching still needs a restart (one server per project for now), so picking another
- * project copies its start command. Members of a shared room see the header only.
+ * projects. Cox runs one project per server, so picking another opens its server (started in the
+ * background when it isn't running). Members of a shared room see the header only.
  */
 export function ProjectSwitcher({ member }: { member: boolean }) {
   const info = useAppStore((s) => s.info)
@@ -39,11 +39,15 @@ export function ProjectSwitcher({ member }: { member: boolean }) {
       .catch((e: Error) => setError(e.message))
   }
 
-  const pick = (ref: string, start: string) => {
-    navigator.clipboard
-      .writeText(start)
-      .then(() => toast.success(`Copied the command for ${ref}`, { description: `Stop this server, then run: ${start}` }))
-      .catch(() => toast.message(`Open ${ref}`, { description: `Stop this server, then run: ${start}` }))
+  const pick = (ref: string) => {
+    const pending = toast.loading(`Opening ${ref}…`)
+    workspaceApi
+      .open(ref)
+      .then((out) => {
+        toast.dismiss(pending)
+        if (out.url) window.location.assign(out.url)
+      })
+      .catch((e: Error) => toast.error(`Couldn't open ${ref}`, { id: pending, description: e.message }))
   }
 
   const header = (
@@ -100,7 +104,7 @@ export function ProjectSwitcher({ member }: { member: boolean }) {
                     </DropdownMenuLabel>
                     {w.projects.length === 0 && <p className="px-2 pb-1.5 text-xs text-muted-foreground">No projects</p>}
                     {w.projects.map((p) => (
-                      <DropdownMenuItem key={p.name} disabled={p.current} onSelect={() => pick(`${p.workspace}/${p.name}`, p.start)} className="gap-2">
+                      <DropdownMenuItem key={p.name} disabled={p.current} onSelect={() => pick(`${p.workspace}/${p.name}`)} className="gap-2">
                         <FolderGit2Icon className="text-muted-foreground" />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate">{p.name}</span>

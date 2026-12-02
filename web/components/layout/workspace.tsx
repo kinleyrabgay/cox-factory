@@ -27,9 +27,11 @@ import { SettingsPage } from "@/features/settings/components/settings-page"
 import { ContextPage } from "@/features/context/components/context-page"
 import { JiraPage, LinearPage } from "@/features/issues/components/tracker-page"
 import { ReviewsPage } from "@/features/reviews/components/reviews-page"
+import { HomePage } from "@/features/workspaces/components/home-page"
 import { useInspectorDetail } from "./inspector-details"
 
 const VIEWS: Record<View, React.ComponentType> = {
+  [View.Home]: HomePage,
   [View.Team]: TeamCanvas,
   [View.Inbox]: InboxPage,
   [View.Work]: TaskBoard,

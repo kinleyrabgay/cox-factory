@@ -13,6 +13,15 @@ export function workspaceRoutes(app: Hono, workspace: WorkspaceService, audit: H
 
   // ----- Settings → Projects (owner only: the team room's access policy denies members) -----
   app.get('/workspaces', (c) => respond(c, () => workspace.workspaces()));
+  // Home: open another saved project (its running server, or one started in the background).
+  app.post('/workspaces/open', async (c) => {
+    const { ref } = await body<{ ref?: string }>(c);
+    return respond(c, async () => {
+      const out = await workspace.open(String(ref ?? ''));
+      if (out.started) audit(AuditKind.Settings, `Started project ${ref} from Home`);
+      return out;
+    });
+  });
   app.post('/workspaces', async (c) => {
     const { name } = await body<{ name?: string }>(c);
     return respond(c, () => {

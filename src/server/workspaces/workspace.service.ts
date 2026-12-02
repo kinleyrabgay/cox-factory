@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import {
   addRepos,
@@ -19,6 +20,7 @@ import {
   type RepoRef,
   type WorkspaceConfig,
 } from '../../core/workspaces/index.js';
+import { gitBranch } from '../../core/git.js';
 import { contextPaths, readIndexable } from '../../core/context/index.js';
 import { readJson, writeJson } from '../../core/fs/json.js';
 import type { Project } from '../../core/project.js';
@@ -31,6 +33,10 @@ export interface WorkspaceServiceDeps {
   primaryContext: ContextService;
   /** Context for another repo of the workspace, created on first use. */
   makeContext: (repo: RepoRef, project: Project) => ContextService;
+  /** URL of a Cox server already running for this repo root (Home shows it as running). */
+  liveUrl?: (root: string) => Promise<string | null>;
+  /** Start a saved project's server in the background and resolve to its URL. */
+  launch?: (ref: string, root: string) => Promise<string>;
 }
 
 /** Key of a cross-repo link: what was found, and both ends. */
@@ -109,25 +115,48 @@ export class WorkspaceService {
 
   // ── Settings → Projects ────────────────────────────────────────────
 
-  /** Every workspace with its projects, which one runs here, and this server's folder. */
-  workspaces(): WorkspacesView {
+  /** Every workspace with its projects (repos with their branch, and which projects run), which one runs here, and this server's folder. */
+  async workspaces(): Promise<WorkspacesView> {
     const current = this.deps.registry.address;
     const isCurrent = (p: ProjectConfig) => !!current && current.workspace === p.workspace && current.project === p.name;
-    return {
-      current: current ? { ...current } : null,
-      projectRoot: this.deps.registry.primary.root,
-      workspaces: listWorkspaces().map((w: WorkspaceConfig) => ({
+    const live = this.deps.liveUrl;
+    const running = async (p: ProjectConfig) => !isCurrent(p) && !!live && !!(await live(primaryOf(p).path).catch(() => null));
+    const workspaces = await Promise.all(
+      listWorkspaces().map(async (w: WorkspaceConfig) => ({
         name: w.name,
-        projects: w.projects.map((p) => ({
-          name: p.name,
-          workspace: p.workspace,
-          primary: primaryOf(p).id,
-          current: isCurrent(p),
-          start: `cox start --project ${formatAddress({ workspace: p.workspace, project: p.name })}`,
-          repos: p.repos.map((r) => ({ id: r.id, path: r.path, ...(r.devCommand ? { devCommand: r.devCommand } : {}), ...(r.url ? { url: r.url } : {}) })),
-        })),
+        projects: await Promise.all(
+          w.projects.map(async (p) => ({
+            name: p.name,
+            workspace: p.workspace,
+            primary: primaryOf(p).id,
+            current: isCurrent(p),
+            running: await running(p),
+            start: `cox start --project ${formatAddress({ workspace: p.workspace, project: p.name })}`,
+            repos: p.repos.map((r) => {
+              const missing = !fs.existsSync(r.path);
+              return { id: r.id, path: r.path, branch: missing ? null : gitBranch(r.path), missing, ...(r.devCommand ? { devCommand: r.devCommand } : {}), ...(r.url ? { url: r.url } : {}) };
+            }),
+          })),
+        ),
       })),
-    };
+    );
+    return { current: current ? { ...current } : null, projectRoot: this.deps.registry.primary.root, workspaces };
+  }
+
+  /**
+   * Open a saved project from Home: the URL of its running server, starting one in the background
+   * when none runs. The project this server runs needs no switch (`current: true`).
+   */
+  async open(ref: string): Promise<{ url: string | null; current: boolean; started: boolean }> {
+    const cfg = loadProject(String(ref ?? '').trim());
+    const here = this.deps.registry.address;
+    if (here && here.workspace === cfg.workspace && here.project === cfg.name) return { url: null, current: true, started: false };
+    const root = primaryOf(cfg).path;
+    if (!fs.existsSync(root)) throw new Error(`The primary repo of ${formatAddress({ workspace: cfg.workspace, project: cfg.name })} is missing: ${root}`);
+    const running = this.deps.liveUrl ? await this.deps.liveUrl(root) : null;
+    if (running) return { url: running, current: false, started: false };
+    if (!this.deps.launch) throw new Error(`Start it with: cox start --project ${formatAddress({ workspace: cfg.workspace, project: cfg.name })}`);
+    return { url: await this.deps.launch(formatAddress({ workspace: cfg.workspace, project: cfg.name }), root), current: false, started: true };
   }
 
   /** New, empty workspace. */

@@ -105,6 +105,7 @@ function PrimaryNav() {
   const staleCards = useContextStore((s) => (s.status?.enabled ? s.status.cards.stale : 0))
   const member = useIsMember()
   const all: NavItem[] = [
+    { view: View.Home, badge: 0 },
     { view: View.Team, badge: 0 },
     { view: View.Inbox, badge: needs.total, tone: "warning", badgeLabel: `${needs.total} waiting on you` },
     { view: View.Work, badge: openTasks, badgeLabel: `${openTasks} open tasks`, alert: needs.plans > 0 && "a plan needs your review" },

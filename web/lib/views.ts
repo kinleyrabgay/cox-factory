@@ -1,4 +1,5 @@
 import {
+  HouseIcon,
   CalendarClockIcon,
   BugIcon,
   ChartNoAxesColumnIcon,
@@ -19,6 +20,7 @@ import { View } from "./constants"
 
 /** Name, one-line description and icon of every view. Sidebar, top bar, ⌘K and error screens read this. */
 export const VIEW_META: Record<View, { label: string; description: string; icon: ComponentType<{ className?: string }> }> = {
+  [View.Home]: { label: "Home", description: "Your workspaces, their projects and repos. Open one to work on it.", icon: HouseIcon },
   [View.Team]: { label: "Team", description: "Your bots at work. Click one to talk, drop skills on it.", icon: NetworkIcon },
   [View.Inbox]: { label: "Inbox", description: "Everything waiting on you, in one place.", icon: InboxIcon },
   [View.Context]: { label: "Context", description: "The map bots read: modules, cards, and what depends on what.", icon: WaypointsIcon },

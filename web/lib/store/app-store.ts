@@ -168,7 +168,7 @@ const initialState: AppState = {
   selectedBot: null,
   botTab: BotTab.Chat,
   browserBot: null,
-  view: View.Team,
+  view: View.Home,
   selectedGoalId: null,
   selectedTaskId: null,
   goalTab: GoalTab.Tasks,

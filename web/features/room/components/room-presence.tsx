@@ -14,7 +14,7 @@ import { PersonAvatar } from "./person-avatar"
 const STACK = 4
 
 /** Views a teammate can't use (they run on the owner's own tokens or settings). */
-export const OWNER_ONLY_VIEWS = new Set<View>([View.Automation, View.Github, View.Sentry, View.Browser, View.Settings, View.Connections])
+export const OWNER_ONLY_VIEWS = new Set<View>([View.Home, View.Automation, View.Github, View.Sentry, View.Browser, View.Settings, View.Connections])
 
 /**
  * Top bar: who's here. Teammates see their role; everyone sees the people connected right now.

@@ -40,9 +40,11 @@ export interface ProjectSummary {
   name: string;
   workspace: string;
   primary: string;
-  repos: { id: string; path: string; devCommand?: string; url?: string }[];
+  repos: { id: string; path: string; branch: string | null; missing: boolean; devCommand?: string; url?: string }[];
   /** This server runs it. */
   current: boolean;
+  /** Another Cox server runs it right now (Home opens that one). */
+  running: boolean;
   /** `cox start --project <workspace>/<name>`. */
   start: string;
 }

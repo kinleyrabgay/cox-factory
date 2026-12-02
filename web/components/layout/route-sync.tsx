@@ -12,7 +12,7 @@ import { setReviews, useReviewStore } from "@/features/reviews/lib/review-store"
 /**
  * Hash routes for a static export (the session token stays in the query string):
  *
- *   #/team                      #/inbox
+ *   #/home (the start screen)   #/team   #/inbox
  *   #/work/G-3/T-2              #/github/<itemId>
  *   #/sentry/<issueId>          #/browser
  *   #/context/<moduleId>        #/context/ask|tour|docs[/<moduleId>]
@@ -40,7 +40,7 @@ export function parseHash(hash: string): Route {
   const [first, ...parts] = path.split("/").filter(Boolean).map(decodeURIComponent)
   // Old names keep working.
   const alias: Record<string, View> = { board: View.Github, tasks: View.Work }
-  const view = (first && (alias[first] ?? (VIEWS.has(first) ? (first as View) : null))) || View.Team
+  const view = (first && (alias[first] ?? (VIEWS.has(first) ? (first as View) : null))) || View.Home
   const q = new URLSearchParams(query)
   const tab = q.get("tab")
   return { view, parts, bot: q.get("bot"), tab: tab && TABS.has(tab) ? (tab as BotTab) : null, goal: q.get("goal") }

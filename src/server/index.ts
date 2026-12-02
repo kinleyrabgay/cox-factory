@@ -47,6 +47,7 @@ import { AgentEventType } from '../shared/enums.js';
 import { handoffSentry } from './integrations/sentry/sentry-handoff.js';
 import { AutomationRepository, parseOwner } from '../core/repositories/automation.repository.js';
 import { AutomationService } from './automation/automation.service.js';
+import { launchProject, liveUrl } from './workspaces/launcher.js';
 import { backgroundStatus, clearSession, installBackground, uninstallBackground, writeSession } from './runner/background.js';
 import { composeBrief } from '../core/repositories/goal-template.repository.js';
 import { ActorType, AuditKind, NotificationKind, StateType } from '../shared/enums.js';
@@ -191,6 +192,9 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
           return cap === null ? undefined : cap - ledger.spentToday();
         },
       }),
+    // Home: which other projects run, and opening one (starts its server in the background).
+    liveUrl,
+    launch: (ref, root) => launchProject(ref, root),
   });
   const goalRepos = new GoalRepos({
     registry,

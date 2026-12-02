@@ -5,6 +5,8 @@ type ValueOf<T> = T[keyof T]
 
 /** Top-level workspace views. */
 export const View = {
+  /** Every workspace, its projects and repos; open one. The first screen. */
+  Home: "home",
   Team: "team",
   /** Everything waiting on the human: approvals, questions, plan reviews, gates, sign-ins. */
   Inbox: "inbox",

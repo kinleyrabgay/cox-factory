@@ -183,7 +183,7 @@ describe('workspace and project config', () => {
     deleteProject('legacy');
   });
 
-  it('Settings → Projects: lists workspaces, creates in a workspace, edits the running project by default', () => {
+  it('Settings → Projects: lists workspaces, creates in a workspace, edits the running project by default', async () => {
     const web = gitRepo('svc-web-', { 'a.ts': '' });
     const api = gitRepo('svc-api-', { 'b.ts': '' });
     const project = new Project(web);
@@ -195,7 +195,7 @@ describe('workspace and project config', () => {
     const svc = new WorkspaceService({ registry, primaryContext: make(web), makeContext: (r) => make(r.root) });
 
     expect(svc.view()).toMatchObject({ name: 'app', workspace: 'svc' });
-    const view = svc.workspaces();
+    const view = await svc.workspaces();
     expect(view.current).toEqual({ workspace: 'svc', project: 'app' });
     const app = view.workspaces.find((w) => w.name === 'svc')!.projects[0]!;
     expect(app).toMatchObject({ name: 'app', current: true, start: 'cox start --project svc/app' });
@@ -211,6 +211,44 @@ describe('workspace and project config', () => {
     expect(() => svc.edit(undefined, { remove: registry.primaryId })).toThrow(/hosts the team of the running project/);
     expect(svc.edit('svc/admin', { add: api }).repos).toHaveLength(2);
     deleteWorkspace('svc', { force: true });
+  });
+
+  it('Home: shows branches and running projects, and opens another project', async () => {
+    const web = gitRepo('home-web-', { 'a.ts': '' });
+    const api = gitRepo('home-api-', { 'b.ts': '' });
+    const project = new Project(web);
+    project.init();
+    createWorkspace('home');
+    const cfg = createProject('home/app', [web]);
+    createProject('home/admin', [api]);
+    const registry = ProjectRegistry.fromProject(cfg, project);
+    const make = (root: string) => new ContextService({ root, settings: () => project.settings.get() });
+    const launched: string[] = [];
+    let live: string | null = null;
+    const svc = new WorkspaceService({
+      registry,
+      primaryContext: make(web),
+      makeContext: (r) => make(r.root),
+      liveUrl: async (root) => (root === api ? live : null),
+      launch: async (ref) => (launched.push(ref), 'http://localhost:5000/?t=x'),
+    });
+
+    const ws = (await svc.workspaces()).workspaces.find((w) => w.name === 'home')!;
+    const admin = ws.projects.find((p) => p.name === 'admin')!;
+    expect(admin).toMatchObject({ current: false, running: false });
+    expect(admin.repos[0]).toMatchObject({ missing: false });
+    expect(typeof admin.repos[0]!.branch).toBe('string');
+
+    // The project this server runs needs no switch; another one is started once, then reused.
+    expect(await svc.open('home/app')).toEqual({ url: null, current: true, started: false });
+    expect(await svc.open('Home/Admin')).toEqual({ url: 'http://localhost:5000/?t=x', current: false, started: true });
+    expect(launched).toEqual(['home/admin']);
+    live = 'http://localhost:5001/?t=y';
+    expect((await svc.workspaces()).workspaces.find((w) => w.name === 'home')!.projects.find((p) => p.name === 'admin')!.running).toBe(true);
+    expect(await svc.open('home/admin')).toEqual({ url: 'http://localhost:5001/?t=y', current: false, started: false });
+    expect(launched).toHaveLength(1);
+    await expect(svc.open('home/nope')).rejects.toThrow();
+    deleteWorkspace('home', { force: true });
   });
 
   it('prepares other repos without scaffolding a team (gitignored runs/)', () => {
