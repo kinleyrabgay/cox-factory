@@ -10,10 +10,12 @@ import { registerDaemon } from './commands/daemon.js';
 import { registerContext } from './commands/context.js';
 import { registerPack } from './commands/pack.js';
 import { registerProject, registerWorkspace } from './commands/workspace.js';
+import { registerGoal, registerInbox, registerStop } from './commands/goal.js';
+import { registerMcp } from './commands/mcp.js';
 
-const program = new Command().name('cox').description('Visual control room for your coding agents').version(APP_VERSION);
+const program = new Command().name('cox').description('Visual control room for your coding agents').version(APP_VERSION).enablePositionalOptions();
 
-for (const register of [registerInit, registerStart, registerDaemon, registerBot, registerSkill, registerPack, registerContext, registerWorkspace, registerProject, registerDoctor]) register(program);
+for (const register of [registerInit, registerStart, registerDaemon, registerBot, registerSkill, registerPack, registerContext, registerWorkspace, registerProject, registerGoal, registerInbox, registerStop, registerMcp, registerDoctor]) register(program);
 
 program.parseAsync().catch((err: Error) => {
   console.error(`✖ ${err.message}`);

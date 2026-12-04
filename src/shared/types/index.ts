@@ -29,3 +29,4 @@ export type * from './engine.js';
 export type * from './workspaces.js';
 export type * from './queue.js';
 export type * from './changes-turn.js';
+export type * from './inbox.js';

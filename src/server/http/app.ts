@@ -61,6 +61,8 @@ import type { TrackerId } from '../../shared/types/index.js';
 import { autopilotRoutes } from './routes/autopilot.routes.js';
 import type { AutopilotService } from '../autopilot/autopilot.service.js';
 import { workspaceRoutes } from './routes/workspace.routes.js';
+import { feedRoutes, inboxRoutes } from './routes/inbox.routes.js';
+import type { InboxService } from '../inbox/inbox.service.js';
 import type { WorkspaceService } from '../workspaces/workspace.service.js';
 import type { SentryService } from '../integrations/sentry/sentry.service.js';
 import type { HandoffResult, SentryHandoffInput } from '../../shared/types/index.js';
@@ -110,6 +112,8 @@ export interface AppDeps {
   engine?: EngineService;
   /** Host tools over MCP for out-of-process providers (Codex, Gemini). */
   hostBridge?: HostToolBridge;
+  /** What's waiting on the human, for the CLI and Claude Code. */
+  inbox?: InboxService;
   /** "Name <email>" of the human using the UI. */
   humanName: () => string;
   /** Push the board to the UI right after a REST write. */
@@ -173,6 +177,8 @@ export function createApp(deps: AppDeps) {
   if (deps.reviews) reviewRoutes(api, deps.reviews, deps.humanName);
   if (deps.room) roomRoutes(api, deps.room);
   if (deps.engine) engineRoutes(api, deps.engine, deps.humanAudit);
+  if (deps.inbox) inboxRoutes(api, deps.inbox);
+  feedRoutes(api, deps.hub);
   // Unknown API paths get a JSON 404 (never the web page), so clients can tell "not supported" apart.
   api.all('*', (c) => c.json({ error: `Unknown API route: ${c.req.method} ${new URL(c.req.url).pathname}` }, 404));
   app.route(API_PREFIX, api);

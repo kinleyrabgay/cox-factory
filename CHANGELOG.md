@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — Software factory from the terminal and Claude Code
+
+- **`cox goal "…"`** hands work to the team from the terminal and follows it live: bot activity, status changes, and the decisions only you make (approve the plan, answer a question, allow a tool call) asked right there. Ctrl+C detaches; the goal keeps running. `--auto` approves the plan; `--pr`, `--draft` or `--merge` ship it when done; `--json` and exit codes (0 done, 1 failed, 2 needs you) make it scriptable. Also `cox goal list|show|watch|approve|changes|pr|merge|diff|pause|resume|cancel|cleanup|delete|templates`.
+- **`cox inbox`** lists what's waiting on you across goals (plans, questions, tool approvals, goals to ship) with the command that answers each; `cox inbox answer|allow|deny`. **`cox stop`** stops the server.
+- Every command finds the project from the folder you're in (any repo of a multi-repo project) and starts its server in the background when it isn't running.
+- **Claude Code:** `cox mcp` serves the factory as MCP tools (start a goal, wait on it, approve, feedback, diff, ship, inbox). `cox claude setup` adds it to Claude Code; the `cox` plugin in this repo (`/plugin marketplace add kinleyrabgay/coxswain`) adds `/cox:goal`, `/cox:inbox`, `/cox:status`, `/cox:ship` and a skill.
+- **CI:** `docs/ci/cox-goal.yml` runs a goal from a labelled issue or by hand and opens a draft PR. `COX_PERMISSION_MODE` (ask-all, ask-writes, auto) overrides the permission mode for a run.
+- API: `GET /api/inbox`, `POST /api/inbox/questions/:id`, `POST /api/inbox/approvals/:id`, and `GET /api/feed?goal=` (live events as server-sent events). Owner-only.
+
 ### Changed
 
 - **Renamed to Cox** (short for coxswain, who steers the crew). The command is `cox`, the npm package is `@kinleyrabgay/coxswain`, the repo is `kinleyrabgay/coxswain`, and project files live in `.cox/` (home folder `~/.cox`). Goal branches are `cox/<goal-id>`, environment variables are `COX_*`, and skills are addressed as `cox:<skill>`.

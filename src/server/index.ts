@@ -40,6 +40,7 @@ import { McpService } from './services/mcp/mcp.service.js';
 import { McpScope } from '../shared/enums.js';
 import { SentryService } from './integrations/sentry/sentry.service.js';
 import { RemoteService } from './remote/remote.service.js';
+import { InboxService } from './inbox/inbox.service.js';
 import { startCloudflared } from './remote/tunnel.js';
 import { RoomService, roomSecret } from './room/room.service.js';
 import { memberLabel, parseUser } from './room/principal.js';
@@ -50,7 +51,7 @@ import { AutomationService } from './automation/automation.service.js';
 import { launchProject, liveUrl } from './workspaces/launcher.js';
 import { backgroundStatus, clearSession, installBackground, uninstallBackground, writeSession } from './runner/background.js';
 import { composeBrief } from '../core/repositories/goal-template.repository.js';
-import { ActorType, AuditKind, NotificationKind, StateType } from '../shared/enums.js';
+import { ActorType, AuditKind, NotificationKind, PermissionMode, StateType } from '../shared/enums.js';
 import { ContextService } from './context/context.service.js';
 import { ProofService } from './proof/proof.service.js';
 import { TrackerService } from './integrations/issues/tracker.service.js';
@@ -106,7 +107,10 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   const ledger = new LedgerService(project.paths.ledgerFile);
   const secrets = new SecretsStore(project.paths.secretsFile);
   secretsRef = secrets;
-  const permissions = new PermissionGate(hub, () => project.config.get(), project.root, {
+  // COX_PERMISSION_MODE (ask-all | ask-writes | auto) overrides the config for this run, e.g. in CI.
+  const envMode = Object.values(PermissionMode).find((m) => m === process.env.COX_PERMISSION_MODE);
+  if (process.env.COX_PERMISSION_MODE && !envMode) console.warn(`[cox] Ignoring COX_PERMISSION_MODE=${process.env.COX_PERMISSION_MODE}; use ${Object.values(PermissionMode).join(', ')}.`);
+  const permissions = new PermissionGate(hub, () => (envMode ? { ...project.config.get(), permissionMode: envMode } : project.config.get()), project.root, {
     record: (e) => audit.record(e),
     humanName,
   });
@@ -332,6 +336,17 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     audit: (e) => audit.record(e),
     reasonOf: (id) => requestReasons.get(id),
   });
+  const inbox = new InboxService({
+    bots: () => project.bots.list(),
+    gate: permissions,
+    notifications,
+    goals,
+    tasks: () => project.tasks.list(),
+    goalOf: (botId) => hub.contextOf(botId)?.goalId,
+    reasonOf: (id) => requestReasons.get(id),
+    audit: (e) => audit.record(e),
+    humanName,
+  });
   // Intake: Linear/Jira, every issue source behind one interface, Teams, PR reviews.
   const intakeAudit = (summary: string, detail?: Record<string, unknown>) => {
     const by = typeof detail?.by === 'string' ? detail.by : null;
@@ -516,6 +531,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     sentry,
     sentryHandoff,
     remote,
+    inbox,
     room,
     automation,
     runner,

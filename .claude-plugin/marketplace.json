@@ -1,0 +1,13 @@
+{
+  "name": "coxswain",
+  "owner": { "name": "Kinley Rabgay" },
+  "metadata": { "description": "Cox: a software factory of Claude bots, driven from Claude Code." },
+  "plugins": [
+    {
+      "name": "cox",
+      "source": "./plugins/cox",
+      "description": "Hand work to the Cox team of bots (plan, build, test, proof, PR) and answer what they need, without leaving Claude Code.",
+      "version": "0.0.4"
+    }
+  ]
+}

@@ -46,6 +46,7 @@ and schedule work for later: wake up to a reviewed branch and a PR, not surprise
   - [Team of bots](#team-of-bots)
   - [Queue, steering and usage limits](#queue-steering-and-usage-limits)
   - [Goals: plan → review → build → security → test → verify → report](#goals-plan--review--build--security--test--verify--report)
+  - [Software factory from the terminal and Claude Code](#software-factory-from-the-terminal-and-claude-code)
   - [Repo context map](#repo-context-map)
   - [Ask the codebase, docs and tour](#ask-the-codebase-docs-and-tour)
   - [Task board](#task-board)
@@ -251,6 +252,32 @@ stateDiagram-v2
 | `done` / `failed` / `cancelled` | Final states. |
 
 After **2 fix rounds** with QA still failing, the runner stops and asks you to review the bug tasks.
+
+### Software factory from the terminal and Claude Code
+
+Everything a goal does in the web UI also works without it. The CLI finds the project from the folder you're in and starts its server in the background when needed.
+
+```bash
+cox goal "Add rate limiting to the login endpoint"   # plan → you approve → build → test → proof → report
+cox goal list                                        # what needs you, in progress, finished
+cox inbox                                            # plans, questions, tool approvals, goals to ship
+cox goal pr G-4                                      # or: cox goal merge G-4
+```
+
+`cox goal` follows the goal live and asks in the terminal when it needs you: approve the plan (or send changes), answer a bot's question, allow a tool call. Ctrl+C detaches; it keeps running (`cox goal watch G-4` picks it up again). For scripts and CI: `--auto` approves the plan, `--pr` / `--draft` / `--merge` ship it when done, `--json` prints the result, and the exit code is 0 done, 1 failed, 2 needs you. `--auto` never answers questions or allows tool calls for you; set `COX_PERMISSION_MODE=auto` for an unattended run (commands in `alwaysAsk` still stop it). `docs/ci/cox-goal.yml` runs a goal from a labelled GitHub issue and opens a draft PR.
+
+**In Claude Code**, Cox is a set of MCP tools: Claude writes the brief, starts the goal, shows you the plan, relays bot questions, and ships the result when you say so.
+
+```bash
+cox claude setup                 # claude mcp add --scope user cox -- cox mcp
+```
+
+Then ask Claude Code to "have Cox add SSO login" or "check what Cox needs from me". For slash commands too, add the plugin in Claude Code:
+
+```text
+/plugin marketplace add kinleyrabgay/coxswain
+/plugin install cox@coxswain     # /cox:goal, /cox:inbox, /cox:status, /cox:ship
+```
 
 ### Repo context map
 
@@ -632,6 +659,29 @@ Removes the private exclude line and adds `.cox/runs/` to `.gitignore`, so you c
 | `--workspace <name>` | — | Open a [multi-repo workspace](#multi-repo-workspaces) instead of this folder |
 
 If Cox is already running for the repo (for example in background mode), `start` opens that instance instead of starting a second one.
+
+</details>
+
+<details open>
+<summary><b><code>cox goal</code> / <code>cox inbox</code> / <code>cox stop</code></b>: the factory from the terminal</summary>
+
+| Command | Description |
+|---|---|
+| `cox goal "<brief>"` | Start a goal and follow it (`--auto`, `--pr`, `--draft`, `--merge`, `--detach`, `--json`, `--timeout <min>`, `-t <template> -f key=value`, `--budget <usd>`, `--security auto\|always\|off`) |
+| `cox goal list [--all]` | Goals grouped: needs you, in progress, finished |
+| `cox goal show <id>` | Plan, tasks, spend, branch, PR, proof, report |
+| `cox goal watch <id>` | Follow a goal live and answer what it needs |
+| `cox goal approve <id>` | Approve the plan |
+| `cox goal changes <id> "<feedback>" [--file path:line]` | Re-plan before the build, a fix round after |
+| `cox goal pr <id> [--draft]` / `merge <id>` | Ship it |
+| `cox goal diff <id> [--full]` | Changed files (and diffs) |
+| `cox goal pause\|resume\|cancel\|cleanup\|delete <id>` | Control a goal |
+| `cox goal templates` | Goal templates and their fields |
+| `cox inbox` | Everything waiting on you; `cox inbox answer <id> "…"`, `allow <id> [--always]`, `deny <id>` |
+| `cox stop` | Stop the server for this repo or `--project` |
+| `cox mcp` / `cox claude setup` | The factory as MCP tools for Claude Code |
+
+Every command takes `--project <workspace>/<name>`; ids can be short (`4` for `G-4`). Exit codes: 0 done, 1 failed or error, 2 needs you.
 
 </details>
 

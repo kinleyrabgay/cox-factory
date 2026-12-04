@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import net from 'node:net';
+import path from 'node:path';
 import { ProjectPaths } from '../../core/paths.js';
 import { BIND_HOST } from '../../shared/constants.js';
 import { liveSession } from '../runner/background.js';
@@ -32,22 +33,40 @@ function freePort(): Promise<number> {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Start `ref` in the background (detached, survives this server) and wait for its session. */
-export async function launchProject(ref: string, root: string, opts: { cli?: string; timeoutMs?: number } = {}): Promise<string> {
+export function launchProject(ref: string, root: string, opts: { cli?: string; timeoutMs?: number } = {}): Promise<string> {
+  return launchServer(root, { ...opts, ref });
+}
+
+/**
+ * Start Cox for `root` (or the saved project `ref`) in the background and wait for its session.
+ * The server's output goes to `logFile` when given, so a failed start can be looked into.
+ */
+export async function launchServer(root: string, opts: { ref?: string; cli?: string; timeoutMs?: number; logFile?: string } = {}): Promise<string> {
   const cli = opts.cli ?? fs.realpathSync(process.argv[1] ?? '');
-  if (!cli || !fs.existsSync(cli)) throw new Error("Couldn't find the cox CLI to start the project. Run: cox start --project " + ref);
+  const how = `cox start${opts.ref ? ` --project ${opts.ref}` : ''}`;
+  const what = opts.ref ?? root;
+  if (!cli || !fs.existsSync(cli)) throw new Error(`Couldn't find the cox CLI to start ${what}. Run: ${how}`);
   const port = await freePort();
   const env = { ...process.env };
   delete env.COX_DAEMON;
-  const child = spawn(process.execPath, [cli, 'start', '--project', ref, '--no-open', '--port', String(port)], { cwd: root, detached: true, stdio: 'ignore', env });
+  let out: number | 'ignore' = 'ignore';
+  if (opts.logFile) {
+    fs.mkdirSync(path.dirname(opts.logFile), { recursive: true });
+    out = fs.openSync(opts.logFile, 'a');
+  }
+  const args = [cli, 'start', ...(opts.ref ? ['--project', opts.ref] : []), '--no-open', '--port', String(port)];
+  const child = spawn(process.execPath, args, { cwd: root, detached: true, stdio: ['ignore', out, out], env });
+  if (typeof out === 'number') fs.closeSync(out);
   let exited: number | null = null;
   child.on('exit', (code) => (exited = code ?? 1));
   child.unref();
   const deadline = Date.now() + (opts.timeoutMs ?? 20_000);
+  const logHint = opts.logFile ? ` (log: ${opts.logFile})` : '';
   while (Date.now() < deadline) {
     const url = await liveUrl(root);
     if (url) return url;
-    if (exited !== null) throw new Error(`Cox couldn't start ${ref} (exit code ${exited}). Run it yourself to see why: cox start --project ${ref}`);
+    if (exited !== null) throw new Error(`Cox couldn't start ${what} (exit code ${exited})${logHint}. Run it yourself to see why: ${how}`);
     await sleep(300);
   }
-  throw new Error(`${ref} is taking long to start. Run it yourself to see why: cox start --project ${ref}`);
+  throw new Error(`${what} is taking long to start${logHint}. Run it yourself to see why: ${how}`);
 }

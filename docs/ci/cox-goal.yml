@@ -1,0 +1,59 @@
+# Cox goal from GitHub: label an issue "cox" (or run it by hand) and the team of bots plans,
+# builds, tests and verifies it on its own branch, then opens a draft PR for review.
+# Copy to .github/workflows/cox-goal.yml. Needs the ANTHROPIC_API_KEY secret.
+name: Cox goal
+
+on:
+  issues:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      brief:
+        description: What to build or fix
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: cox-goal-${{ github.event.issue.number || github.run_id }}
+
+jobs:
+  goal:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'cox'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # No one is there to approve tool calls: bots run freely inside the goal's own worktree.
+      # Commands listed in alwaysAsk (.cox/config.json) still stop the goal (exit code 2).
+      COX_PERMISSION_MODE: auto
+      BRIEF: ${{ github.event.inputs.brief || format('{0}\n\n{1}\n\nCloses #{2}', github.event.issue.title, github.event.issue.body, github.event.issue.number) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts || true
+      - run: npm i -g @kinleyrabgay/coxswain
+      - run: |
+          git config user.name "cox[bot]"
+          git config user.email "cox-bot@users.noreply.github.com"
+      # --auto approves the plan; --draft opens a draft PR when the goal is done.
+      # Exit codes: 0 done, 1 failed, 2 a bot needs a human (see the job log for what).
+      - name: Run the goal
+        run: cox goal "$BRIEF" --auto --draft --timeout 80 --json > goal.json
+      - if: always()
+        run: cox stop || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cox-goal
+          path: |
+            goal.json
+            .cox/runs/

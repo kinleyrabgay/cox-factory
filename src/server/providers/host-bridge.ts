@@ -9,7 +9,7 @@ import type { HostToolDef } from './provider.js';
 export const HOST_BRIDGE_PATH = '/__cox/mcp';
 
 type JsonRpcId = string | number | null;
-interface JsonRpcRequest {
+export interface JsonRpcRequest {
   jsonrpc?: string;
   id?: JsonRpcId;
   method?: string;
@@ -60,39 +60,48 @@ export class HostToolBridge {
     return res === null ? null : { status: 200, json: res };
   }
 
-  private async one(tools: HostToolDef[], req: JsonRpcRequest): Promise<unknown | null> {
-    if (!req || typeof req !== 'object' || typeof req.method !== 'string') return rpcError(null, -32600, 'Invalid request');
-    const id = req.id ?? null;
-    // Notifications (no id) get no response.
-    if (req.id === undefined) return null;
-    switch (req.method) {
-      case 'initialize': {
-        const asked = typeof req.params?.protocolVersion === 'string' ? (req.params.protocolVersion as string) : '';
-        return rpcResult(id, {
-          protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
-          capabilities: { tools: { listChanged: false } },
-          serverInfo: { name: HOST_MCP_SERVER, version: APP_VERSION },
-        });
-      }
-      case 'ping':
-        return rpcResult(id, {});
-      case 'tools/list':
-        return rpcResult(id, { tools: tools.map(describeTool) });
-      case 'tools/call': {
-        const name = req.params?.name;
-        const tool = tools.find((t) => t.name === name);
-        if (!tool) return rpcError(id, -32602, `Unknown tool: ${String(name)}`);
-        const parsed = z.object(tool.schema).safeParse(req.params?.arguments ?? {});
-        if (!parsed.success) return rpcResult(id, { content: [{ type: 'text', text: `Invalid arguments: ${parsed.error.message}` }], isError: true });
-        try {
-          return rpcResult(id, { content: [{ type: 'text', text: await tool.handler(parsed.data) }] });
-        } catch (err) {
-          return rpcResult(id, { content: [{ type: 'text', text: `Error: ${(err as Error).message}` }], isError: true });
-        }
-      }
-      default:
-        return rpcError(id, -32601, `Method not found: ${req.method}`);
+  private one(tools: HostToolDef[], req: JsonRpcRequest): Promise<unknown | null> {
+    return handleMcpRequest(tools, req, HOST_MCP_SERVER);
+  }
+}
+
+/**
+ * Answer one MCP JSON-RPC request with a fixed set of tools (initialize, ping, tools/list,
+ * tools/call). Returns null for notifications. Shared by the host bridge and `cox mcp`.
+ */
+export async function handleMcpRequest(tools: HostToolDef[], req: JsonRpcRequest, serverName: string, instructions?: string): Promise<unknown | null> {
+  if (!req || typeof req !== 'object' || typeof req.method !== 'string') return rpcError(null, -32600, 'Invalid request');
+  const id = req.id ?? null;
+  // Notifications (no id) get no response.
+  if (req.id === undefined) return null;
+  switch (req.method) {
+    case 'initialize': {
+      const asked = typeof req.params?.protocolVersion === 'string' ? (req.params.protocolVersion as string) : '';
+      return rpcResult(id, {
+        protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
+        capabilities: { tools: { listChanged: false } },
+        serverInfo: { name: serverName, version: APP_VERSION },
+        ...(instructions ? { instructions } : {}),
+      });
     }
+    case 'ping':
+      return rpcResult(id, {});
+    case 'tools/list':
+      return rpcResult(id, { tools: tools.map(describeTool) });
+    case 'tools/call': {
+      const name = req.params?.name;
+      const tool = tools.find((t) => t.name === name);
+      if (!tool) return rpcError(id, -32602, `Unknown tool: ${String(name)}`);
+      const parsed = z.object(tool.schema).safeParse(req.params?.arguments ?? {});
+      if (!parsed.success) return rpcResult(id, { content: [{ type: 'text', text: `Invalid arguments: ${parsed.error.message}` }], isError: true });
+      try {
+        return rpcResult(id, { content: [{ type: 'text', text: await tool.handler(parsed.data) }] });
+      } catch (err) {
+        return rpcResult(id, { content: [{ type: 'text', text: `Error: ${(err as Error).message}` }], isError: true });
+      }
+    }
+    default:
+      return rpcError(id, -32601, `Method not found: ${req.method}`);
   }
 }
 
