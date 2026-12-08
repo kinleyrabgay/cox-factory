@@ -531,7 +531,9 @@ export async function runTui(client: CoxClient): Promise<void> {
     try {
       await a.run(ctx, key);
     } catch (err) {
-      showFlash((err as Error).message, 'err');
+      const msg = (err as Error).message;
+      // The UI is newer than the running server: say how to fix it instead of the raw route.
+      showFlash(/^Unknown API route/.test(msg) ? `The running Cox server is older than this cox ui. Restart it: cox stop, then cox start. (${msg})` : msg, 'err');
     } finally {
       busy = false;
       schedule();
