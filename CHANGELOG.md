@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.0.1] - 2026-12-08
+
+First public release on npm as `@kinleyrabgay/coxswain`. Install with `npm i -g @kinleyrabgay/coxswain`, then run `cox start` in a repo. The sections after this one record the pre-release builds that led up to it.
+
 ### Added — cox-factory
 
 - **`packages/cox-factory`**: the Cox software factory as a standalone Claude Code plugin, also published at [kinleyrabgay/cox-factory](https://github.com/kinleyrabgay/cox-factory). `/cox-mode` routes a task to one of 11 playbooks and runs it through scout, plan, tested slices, independent review, proof, security and PR. `/blueprint` drafts and maintains `.cox/blueprint/` (architecture, rules with ids, commands, proof surfaces, protected and generated paths) for any stack, with 8 stack presets. Ships 7 agents, a dependency-free guard hook and a `.claude/` installer.
@@ -40,7 +44,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Home** is the first screen: a full-window picker (no sidebar) that lists every workspace's projects, each with its repos, their current branch and which one hosts the team, plus which project this window runs and which run elsewhere. Picking a project switches to it, starting its server in the background when it isn't running; the sidebar project switcher does the same instead of copying a command. Home stays in the sidebar to come back to.
 - Settings → Workspace is now Settings → Projects: create a project in a workspace, see every workspace's projects, add workspaces. A repo can be in two projects (they're told they share its map).
 
-## [0.0.4] - 2026-10-23
+## Pre-release 0.0.4 - 2026-10-23
 
 Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot, engine), the shared team room, multi-repo workspaces, and a chat and appearance pass. The chat, parallel-build and appearance work takes ideas from [PandaCode](https://github.com/aicodeking/pandacode), reimplemented for Cox (no code copied; notes in `docs/research/pandacode.md`).
 
@@ -111,7 +115,7 @@ Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot,
 
 - Projects that aren't a multi-repo workspace no longer crash the UI on load (`GET /api/workspace` returned `{ ok: true }` instead of `null`).
 
-## [0.0.3] - 2026-10-20
+## Pre-release 0.0.3 - 2026-10-20
 
 A repo context map that bots read first, and a clear sharing model: the team shares the setup, everyone keeps their own work.
 
@@ -142,7 +146,7 @@ A repo context map that bots read first, and a clear sharing model: the team sha
 - Inbox crashed ("spentUsd.toFixed") when the UI talked to an older server. The client now rejects non-JSON replies, optional top-bar widgets fail quietly, and the brief checks its data.
 - This repo ignores its own `.cox/` dogfooding folder.
 
-## [0.0.2] - 2026-10-20
+## Pre-release 0.0.2 - 2026-10-20
 
 A redesign of the whole UI, Sentry and MCP integrations, and automation that lets the team work while you're away.
 
@@ -198,9 +202,9 @@ A redesign of the whole UI, Sentry and MCP integrations, and automation that let
 - Form fields are readable in light mode.
 - The session token is never written to the background-mode log.
 
-## [0.0.1] - 2026-10-19
+## Pre-release 0.0.1 - 2026-10-19
 
-First public release on npm as `@kinleyrabgay/coxswain`.
+First internal build.
 
 ### Added
 
@@ -233,8 +237,5 @@ First public release on npm as `@kinleyrabgay/coxswain`.
 - Run ledger, append-only audit log, usage tracking and alerts.
 - Server bound to `127.0.0.1` with a per-run access token.
 
-[Unreleased]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.4...HEAD
-[0.0.4]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.3...v0.0.4
-[0.0.3]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.2...v0.0.3
-[0.0.2]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.1...v0.0.2
+[Unreleased]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.1...HEAD
 [0.0.1]: https://github.com/kinleyrabgay/coxswain/releases/tag/v0.0.1

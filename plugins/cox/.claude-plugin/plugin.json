@@ -1,6 +1,6 @@
 {
   "name": "cox",
-  "version": "0.0.4",
+  "version": "0.0.1",
   "description": "Hand work to the Cox team of bots (plan, build, test, proof, PR) and answer what they need, without leaving Claude Code. Needs the cox CLI: npm i -g @kinleyrabgay/coxswain",
   "author": { "name": "Kinley Rabgay" },
   "homepage": "https://github.com/kinleyrabgay/coxswain",
