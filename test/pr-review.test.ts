@@ -84,7 +84,8 @@ function harness(opts: { fork?: boolean; botAnswer?: string; pendingReview?: boo
         stderr: '',
       };
     if (cmd === 'gh' && args[1] === 'diff') return { code: 0, stdout: DIFF, stderr: '' };
-    if (cmd === 'gh' && args.includes('--jq')) return { code: 0, stdout: opts.pendingReview ? '6083626464\n' : '', stderr: '' };
+    if (cmd === 'gh' && args.includes('--jq') && args.some((a) => a.endsWith('/comments'))) return { code: 0, stdout: '6\n', stderr: '' };
+    if (cmd === 'gh' && args.includes('--jq')) return { code: 0, stdout: opts.pendingReview ? '{"id":6083626464,"node_id":"PRR_kw1","body":"My own notes."}\n' : '', stderr: '' };
     if (cmd === 'gh' && args.includes('--method') && opts.postFails) return { code: 1, stdout: opts.postFails, stderr: 'gh: Unprocessable Entity (HTTP 422)\n' };
     return { code: 0, stdout: '', stderr: '' };
   };
@@ -157,13 +158,20 @@ describe('PrReviewService', () => {
     expect(h.audits.some((a) => a.startsWith('Posted a request changes review'))).toBe(true);
   });
 
-  it('says so when the human already has an unsubmitted review on the PR, and posts nothing', async () => {
+  it("adds Cox's findings to the human's pending review and submits them together", async () => {
     const h = harness({ pendingReview: true });
     const r = await h.svc.start({ url: '#42', by: 'Me' });
     await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
-    await expect(h.svc.post(r.id, { event: 'COMMENT', by: 'Me' })).rejects.toThrow(/unsubmitted review on acme\/web#42.*submit or discard it/);
-    expect(h.calls.some((c) => c.args.includes('--method'))).toBe(false);
-    expect(h.svc.get(r.id).state).toBe('ready');
+    const posted = await h.svc.post(r.id, { event: 'REQUEST_CHANGES', by: 'Me' });
+    expect(posted).toMatchObject({ state: 'posted', postedEvent: 'REQUEST_CHANGES', postedWithPending: 6 });
+    // No second review: each finding becomes a thread on the pending one, then that one is submitted.
+    expect(h.calls.some((c) => c.args.includes('repos/acme/web/pulls/42/reviews') && c.args.includes('--method'))).toBe(false);
+    const threads = h.calls.filter((c) => c.args[1] === 'graphql');
+    expect(threads).toHaveLength(1);
+    expect(threads[0]!.args).toEqual(expect.arrayContaining(['review=PRR_kw1', 'path=src/a.ts', 'line=3', 'side=RIGHT', 'body=name c better']));
+    const submit = h.calls.find((c) => c.args.includes('repos/acme/web/pulls/42/reviews/6083626464/events'))!;
+    expect(JSON.parse(submit.input!)).toMatchObject({ event: 'REQUEST_CHANGES', body: expect.stringMatching(/^My own notes\.\n\nOne issue\./) });
+    expect(h.audits.some((a) => a.includes("added to the human's pending review with 6 of their own"))).toBe(true);
   });
 
   it("shows GitHub's reason, not just the HTTP status", async () => {

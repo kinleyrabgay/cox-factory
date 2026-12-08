@@ -167,7 +167,7 @@ export function reviewDetailText(d: PrReviewDetail): string {
     `  Suggest:  ${r.suggestedEvent}`,
     `  Link:     ${r.url}`,
   ];
-  if (r.postedAt) lines.push(`  Posted:   ${r.postedEvent ?? ''} by ${r.postedBy ?? 'you'} ${ago(r.postedAt)} ago`);
+  if (r.postedAt) lines.push(`  Posted:   ${r.postedEvent ?? ''} by ${r.postedBy ?? 'you'} ${ago(r.postedAt)} ago${r.postedWithPending !== undefined ? `, with ${r.postedWithPending} of your pending comments` : ''}`);
   if (r.summary.trim()) lines.push('', 'Summary', r.summary.trim());
   if (r.comments.length) {
     lines.push('', `Findings (${r.comments.length})`);

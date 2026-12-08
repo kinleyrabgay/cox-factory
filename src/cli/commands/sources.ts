@@ -576,9 +576,13 @@ async function postInteractively(client: Client, rev: PrReview): Promise<string>
     }
     if (a !== 'y' && a !== 'yes') return `  ${cur.id} not posted. Later: cox review post ${cur.id}`;
     const res = await client.post<PrReview>(`/reviews/${enc(cur.id)}/post`, { event });
-    return `✔ Posted ${event} to ${res.repo}#${res.number}: ${res.url}`;
+    return `✔ Posted ${event} to ${res.repo}#${res.number}${withPending(res)}: ${res.url}`;
   }
 }
+
+/** " together with your pending review (6 of your comments)" when Cox added to the human's own draft. */
+const withPending = (r: PrReview) =>
+  r.postedWithPending !== undefined ? ` together with your pending GitHub review (${r.postedWithPending} of your comments)` : '';
 
 /** Shown under `cox pr-review --help` and `cox review --help`. */
 const PR_REVIEW_HELP = `
@@ -659,7 +663,7 @@ export function registerPrReview(program: Command) {
           const event = autoPostEvent(d.review.suggestedEvent, explicit);
           const res = await client.post<PrReview>(`/reviews/${enc(d.review.id)}/post`, { event });
           const note = event !== d.review.suggestedEvent && !explicit ? ` (suggested ${d.review.suggestedEvent}; approve only with --event approve)` : '';
-          posted.push(`✔ Posted ${event} to ${res.repo}#${res.number}${note}: ${res.url}`);
+          posted.push(`✔ Posted ${event} to ${res.repo}#${res.number}${withPending(res)}${note}: ${res.url}`);
         }
       }
       const interactive = !o.post && !o.json && process.stdin.isTTY === true;
@@ -774,7 +778,7 @@ export function registerReview(program: Command) {
         if (!ok) throw new Error(process.stdin.isTTY === true ? 'Not posted.' : 'This posts to GitHub. Re-run with --yes to confirm.');
       }
       const res = await client.post<PrReview>(`/reviews/${enc(rev.id)}/post`, { event });
-      print(o, res, () => `✔ Posted ${event} to ${res.repo}#${res.number}: ${res.url}`);
+      print(o, res, () => `✔ Posted ${event} to ${res.repo}#${res.number}${withPending(res)}: ${res.url}`);
     }),
   );
 

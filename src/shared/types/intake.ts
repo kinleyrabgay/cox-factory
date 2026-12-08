@@ -213,6 +213,8 @@ export interface PrReview {
   postedAt?: string;
   postedEvent?: PrReviewEvent;
   postedBy?: string;
+  /** Posted by adding to the human's own pending review on GitHub; how many comments of theirs went with it. */
+  postedWithPending?: number;
   error?: string;
 }
 

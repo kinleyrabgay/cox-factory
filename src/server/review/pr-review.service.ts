@@ -308,23 +308,37 @@ export class PrReviewService {
       body,
       comments: r.comments.map((c) => ({ path: c.path, line: c.line, side: c.side, body: c.severity === 'nit' ? `nit: ${c.body}` : c.body })),
     };
-    // GitHub allows one pending (unsubmitted) review per person per PR, and answers a second with a bare
-    // 422. A pending review is only visible to its author, so any PENDING one here is the human's own.
-    const pending = await this.exec('gh', ['api', `repos/${r.repo}/pulls/${r.number}/reviews`, '--paginate', '--jq', '.[] | select(.state=="PENDING") | .id'], { cwd: this.rootOf(r) });
-    if (pending.code === 0 && pending.stdout.trim())
-      throw new Error(
-        `You have an unsubmitted review on ${r.repo}#${r.number} on GitHub, and GitHub allows only one at a time. Open ${r.url}/files, then submit or discard it ("Finish your review"), and post again.`,
-      );
-    await this.must('gh', ['api', '--method', 'POST', `repos/${r.repo}/pulls/${r.number}/reviews`, '--input', '-'], this.rootOf(r), JSON.stringify(payload));
+    // GitHub allows one pending (unsubmitted) review per person per PR and answers a second POST with a
+    // bare 422. A pending review is only visible to its author, so a PENDING one here is the human's own
+    // draft: add Cox's findings to it and submit them together, so their own comments go out too.
+    const root = this.rootOf(r);
+    const found = await this.exec('gh', ['api', `repos/${r.repo}/pulls/${r.number}/reviews`, '--paginate', '--jq', '.[] | select(.state=="PENDING") | {id, node_id, body}'], { cwd: root });
+    const pending = found.code === 0 ? parsePending(found.stdout) : null;
+    let merged: number | undefined;
+    if (pending) {
+      const theirs = await this.exec('gh', ['api', `repos/${r.repo}/pulls/${r.number}/reviews/${pending.id}/comments`, '--paginate', '--jq', 'length'], { cwd: root });
+      merged = theirs.code === 0 ? theirs.stdout.split('\n').reduce((n, l) => n + (Number(l) || 0), 0) : 0;
+      for (const c of payload.comments) {
+        await this.must(
+          'gh',
+          ['api', 'graphql', '-f', `query=${ADD_THREAD}`, '-f', `review=${pending.node_id}`, '-f', `path=${c.path}`, '-F', `line=${c.line}`, '-f', `side=${c.side}`, '-f', `body=${c.body}`],
+          root,
+        );
+      }
+      const joined = [pending.body?.trim(), body].filter(Boolean).join('\n\n');
+      await this.must('gh', ['api', '--method', 'POST', `repos/${r.repo}/pulls/${r.number}/reviews/${pending.id}/events`, '--input', '-'], root, JSON.stringify({ event: input.event, body: joined }));
+    } else {
+      await this.must('gh', ['api', '--method', 'POST', `repos/${r.repo}/pulls/${r.number}/reviews`, '--input', '-'], root, JSON.stringify(payload));
+    }
     this.deps.audit({
       kind: AuditKind.GithubWrite,
       actor: { type: ActorType.Human, name: input.by },
-      summary: `Posted a ${input.event.toLowerCase().replace('_', ' ')} review on ${r.repo}#${r.number} (${r.comments.length} comments)`,
+      summary: `Posted a ${input.event.toLowerCase().replace('_', ' ')} review on ${r.repo}#${r.number} (${r.comments.length} comments${merged !== undefined ? `, added to the human's pending review with ${merged} of their own` : ''})`,
       botId: r.botId,
       decision: 'allowed',
       detail: { review: id, url: r.url },
     });
-    return this.set(id, { state: 'posted', postedAt: this.now(), postedEvent: input.event, postedBy: input.by });
+    return this.set(id, { state: 'posted', postedAt: this.now(), postedEvent: input.event, postedBy: input.by, ...(merged !== undefined ? { postedWithPending: merged } : {}) });
   }
 
   /** Remove the review's checkout folder (the record stays). */
@@ -453,4 +467,22 @@ export function ghError(stderr: string, stdout: string): string {
     if (!head) return (stdout || '').trim().split('\n').slice(-3).join(' ');
   }
   return [head, detail].filter(Boolean).join(' — ');
+}
+
+/** GraphQL: add one comment thread to an existing pending review. */
+const ADD_THREAD = `mutation($review: ID!, $path: String!, $line: Int!, $side: DiffSide!, $body: String!) {
+  addPullRequestReviewThread(input: { pullRequestReviewId: $review, path: $path, line: $line, side: $side, body: $body }) { thread { id } }
+}`;
+
+/** The first `{id, node_id, body}` line `gh --jq` printed for a pending review, or null. */
+export function parsePending(stdout: string): { id: number; node_id: string; body?: string } | null {
+  for (const line of stdout.split('\n')) {
+    try {
+      const j = JSON.parse(line) as { id?: number; node_id?: string; body?: string };
+      if (j.id && j.node_id) return { id: j.id, node_id: j.node_id, ...(j.body ? { body: j.body } : {}) };
+    } catch {
+      /* not JSON */
+    }
+  }
+  return null;
 }

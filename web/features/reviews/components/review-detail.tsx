@@ -206,6 +206,7 @@ function Draft({ review: r, files }: { review: PrReview; files: PrReviewFile[] }
       {posted && (
         <Callout tone="success" title={`Posted as ${EVENT_LABEL[r.postedEvent ?? "COMMENT"].toLowerCase()}`}>
           {r.postedBy?.replace(/\s*<.*>$/, "")} posted this review{r.postedAt ? ` on ${new Date(r.postedAt).toLocaleString()}` : ""}.
+          {r.postedWithPending !== undefined ? ` It went out together with ${r.postedWithPending} comment${r.postedWithPending === 1 ? "" : "s"} from their pending GitHub review.` : ""}
         </Callout>
       )}
       <Summary review={r} />
