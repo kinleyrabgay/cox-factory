@@ -1,16 +1,14 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { CheckIcon, ChevronRightIcon, KeyRoundIcon, RotateCwIcon, ShieldCheckIcon, ShieldAlertIcon } from "lucide-react"
+import { CheckIcon, KeyRoundIcon, RotateCwIcon, ShieldCheckIcon, ShieldAlertIcon } from "lucide-react"
 import { toast } from "sonner"
 import type { CostEstimate, ProviderStatus, Settings } from "@shared"
 import { cn } from "@/lib/utils"
 import { engineApi } from "@/lib/api/endpoints"
 import { Button } from "@/components/ui/button"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { ToneBadge } from "@/components/kit/badge"
@@ -22,6 +20,7 @@ import { useSettingsSection } from "@/features/settings/hooks/use-settings-secti
 import { PHASES, SettingsSection } from "@/features/settings/lib/constants"
 import { SaveIndicator } from "@/features/settings/components/save-indicator"
 import { SettingsCard } from "@/features/settings/components/settings-card"
+import { SettingsRow, SettingsRows } from "@/features/settings/components/settings-rows"
 
 type Engine = Settings["engine"]
 type PhaseRoute = Settings["models"][keyof Settings["models"]]
@@ -30,7 +29,7 @@ const PROJECT_DEFAULT = "__default"
 const PROVIDER_LABEL: Record<string, string> = { claude: "Claude", codex: "Codex", gemini: "Gemini", "openai-compat": "OpenAI-compatible" }
 const usd = (n: number | null | undefined) => (n === null || n === undefined ? "–" : n < 0.01 && n > 0 ? "<$0.01" : `$${n.toFixed(2)}`)
 
-/** Providers besides Claude: status and guarantees, per-phase routing with fallbacks, and a cost preview. */
+/** Providers as rows (details in a sheet), then routing, fallbacks and the cost preview as rows with sheets. */
 export function ProvidersSection() {
   const engine = useSettingsSection("engine")
   const models = useSettingsSection("models")
@@ -69,38 +68,50 @@ export function ProvidersSection() {
   const status = engine.status !== "idle" ? engine.status : models.status
 
   return (
-    <SettingsCard id={SettingsSection.Providers} aside={<SaveIndicator status={status} />}>
+    <SettingsCard bare id={SettingsSection.Providers} aside={<SaveIndicator status={status} />}>
       {!engine.value || !models.value ? null : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <h3 className="flex-1 text-sm font-medium">Providers</h3>
+            <div className="flex items-center gap-2 px-1">
+              <h3 className="flex-1 text-xs font-medium text-muted-foreground">Providers</h3>
               <Button variant="ghost" size="xs" onClick={load} disabled={checking}>
                 <RotateCwIcon className={cn(checking && "animate-spin")} data-icon="inline-start" /> Check again
               </Button>
             </div>
             {!providers ? (
               <div className="space-y-2">
-                <Skeleton className="h-14 w-full rounded-xl" />
-                <Skeleton className="h-14 w-full rounded-xl" />
+                <Skeleton className="h-13 w-full rounded-xl" />
+                <Skeleton className="h-13 w-full rounded-xl" />
               </div>
             ) : (
-              <ul className="divide-y rounded-xl border">
+              <SettingsRows>
                 {providers.map((p) => (
                   <ProviderRow key={p.id} p={p} engine={engine.value!} update={engine.update} onKeyChanged={load} />
                 ))}
-              </ul>
+              </SettingsRows>
             )}
           </div>
 
-          <Separator />
-          <Routing value={models.value} update={models.update} providers={providers} />
-
-          <Separator />
-          <Fallback value={engine.value.fallback} onChange={(fallback) => engine.update({ fallback })} />
-
-          <Separator />
-          <EstimateView estimate={estimate} />
+          <SettingsRows title="Routing">
+            <SettingsRow
+              label="Provider per phase"
+              hint="Which provider plans, builds, reviews and tests"
+              value={<span className="text-xs">{routingSummary(models.value)}</span>}
+              sheet={{ title: "Provider per phase", wide: true, content: <Routing value={models.value} update={models.update} providers={providers} /> }}
+            />
+            <SettingsRow
+              label="Fallbacks"
+              hint="Try the next provider when a run can't start"
+              value={<span className="text-xs">{engine.value.fallback.enabled ? "On" : "Off"}</span>}
+              sheet={{ title: "Fallbacks", content: <Fallback value={engine.value.fallback} onChange={(fallback) => engine.update({ fallback })} /> }}
+            />
+            <SettingsRow
+              label="Cost of a typical goal"
+              hint="Median spend per phase in finished goals"
+              value={<span className="text-xs tabular-nums">{usd(estimate?.totalUsd)}</span>}
+              sheet={{ title: "Cost of a typical goal", content: <EstimateView estimate={estimate} /> }}
+            />
+          </SettingsRows>
         </div>
       )}
     </SettingsCard>
@@ -117,37 +128,40 @@ function ProviderRow({ p, engine, update, onKeyChanged }: { p: ProviderStatus; e
   const ready = readiness(p)
   const g = p.guarantees
   return (
-    <li>
-      <Collapsible>
-        <CollapsibleTrigger className="group flex w-full items-center gap-3 px-4 py-3 text-left">
-          <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" />
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-medium">{p.name}</span>
-              {p.version && <span className="font-mono text-xs text-muted-foreground">{p.version}</span>}
-              {p.experimental && (
-                <ToneBadge tone="info" size="sm">
-                  Experimental
-                </ToneBadge>
-              )}
-            </span>
-            <span className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-              {g.perCommandApproval ? <ShieldCheckIcon className="size-3.5 shrink-0" /> : <ShieldAlertIcon className="size-3.5 shrink-0" />}
-              <span className="truncate">{g.perCommandApproval ? "You approve risky commands" : g.sandbox}</span>
-            </span>
-          </span>
-          <ToneBadge tone={ready.tone} dot size="sm">
-            {ready.label}
-          </ToneBadge>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="space-y-4 border-t bg-sunken/50 px-4 py-4 pl-11">
+    <SettingsRow
+      label={
+        <span className="flex flex-wrap items-center gap-2">
+          {p.name}
+          {p.version && <span className="font-mono text-xs font-normal text-muted-foreground">{p.version}</span>}
+          {p.experimental && (
+            <ToneBadge tone="info" size="sm">
+              Experimental
+            </ToneBadge>
+          )}
+        </span>
+      }
+      hint={
+        <span className="flex items-center gap-1.5">
+          {g.perCommandApproval ? <ShieldCheckIcon className="size-3.5 shrink-0" /> : <ShieldAlertIcon className="size-3.5 shrink-0" />}
+          <span className="truncate">{g.perCommandApproval ? "You approve risky commands" : g.sandbox}</span>
+        </span>
+      }
+      value={
+        <ToneBadge tone={ready.tone} dot size="sm">
+          {ready.label}
+        </ToneBadge>
+      }
+      sheet={{
+        title: p.name,
+        description: p.version ?? undefined,
+        content: (
+          <div className="space-y-4">
             {p.hint && (
               <Callout tone={p.available ? "warning" : "info"} className="py-2">
                 {p.hint}
               </Callout>
             )}
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
               <Fact label="Approvals" value={g.perCommandApproval ? "Each risky command" : "Provider sandbox"} ok={g.perCommandApproval} />
               <Fact label="Cox tools" value={g.hostTools ? "Yes" : "No"} ok={g.hostTools} />
               <Fact label="Chat history" value={g.resume ? "Kept" : "Fresh each run"} ok={g.resume} />
@@ -163,10 +177,20 @@ function ProviderRow({ p, engine, update, onKeyChanged }: { p: ProviderStatus; e
             {p.id === "openai-compat" && <CompatConfig value={engine.openaiCompat} models={p.models} onChange={(openaiCompat) => update({ openaiCompat })} />}
             {p.id !== "claude" && <KeyField provider={p.id} hasKey={!!p.hasKey} onChanged={onKeyChanged} />}
           </div>
-        </CollapsibleContent>
-      </Collapsible>
-    </li>
+        ),
+      }}
+    />
   )
+}
+
+/** One line for the routing row: which phases leave the project default. */
+function routingSummary(models: Settings["models"]) {
+  const custom = PHASES.filter((ph) => {
+    const pr = models[ph.id]?.provider
+    return !!pr
+  })
+  if (!custom.length) return "Project default"
+  return custom.map((ph) => `${ph.label}: ${PROVIDER_LABEL[models[ph.id]!.provider!] ?? models[ph.id]!.provider}`).join(" · ")
 }
 
 function Fact({ label, value, ok }: { label: string; value: string; ok: boolean }) {

@@ -20,7 +20,7 @@ import {
   SunIcon,
 } from "lucide-react"
 import { BotStatus, TaskStatus } from "@shared"
-import { View } from "@/lib/constants"
+import { STATUS_META, View, isBusy } from "@/lib/constants"
 import { useAppStore } from "@/lib/store/app-store"
 import { VIEW_META } from "@/lib/views"
 import { useNeedsYou } from "@/hooks/use-needs-you"
@@ -58,6 +58,7 @@ import { useIsMember } from "@/features/room/lib/room-store"
 import { OWNER_ONLY_VIEWS } from "@/features/room/components/room-presence"
 import { RepoSwitcher } from "@/features/workspaces/components/repo-switcher"
 import { ProjectSwitcher } from "@/features/workspaces/components/project-switcher"
+import { ProjectRail } from "@/features/workspaces/components/project-rail"
 import {
   SettingsBackButton,
   SettingsSidebarNav,
@@ -70,13 +71,18 @@ export function AppSidebar() {
   const settings =
     !member && (view === View.Settings || view === View.Connections)
   return (
-    <Sidebar variant="inset" collapsible="icon">
+    <Sidebar variant="inset" collapsible="icon" className="p-0 [&>[data-slot=sidebar-inner]]:flex-row">
+      <ProjectRail member={member} />
+      <div className="flex min-w-0 flex-1 flex-col gap-2 py-2 pr-1 pl-1.5 group-data-[collapsible=icon]:p-2">
       <SidebarHeader className="gap-1.5 pb-1">
         <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col">
           <div className="min-w-0 flex-1 group-data-[collapsible=icon]:flex-none">
             <ProjectSwitcher member={member} />
           </div>
-          <HeaderActions member={member} />
+          {/* The rail carries search and Home; these come back when the sidebar collapses to icons. */}
+          <div className="hidden group-data-[collapsible=icon]:flex">
+            <HeaderActions member={member} />
+          </div>
         </div>
         {/* Multi-repo projects: which repo the board and map show (renders nothing on a plain folder). */}
         {!settings && (
@@ -105,10 +111,12 @@ export function AppSidebar() {
           </>
         )}
       </SidebarContent>
-      <SidebarFooter>
+      {/* Settings, theme and the live status sit on the rail; collapsed to icons, they come back here. */}
+      <SidebarFooter className="hidden group-data-[collapsible=icon]:flex">
         {!member && !settings && <SettingsNav />}
         <FooterStatus />
       </SidebarFooter>
+      </div>
       <SidebarRail />
     </Sidebar>
   )
@@ -386,48 +394,54 @@ function BotList() {
   const previews = useAppStore((s) => s.previews)
   const selected = useAppStore((s) => s.selectedBot)
   const select = useAppStore((s) => s.select)
+  // One line under the avatars: who is busy right now, and who waits on you.
+  const busy = bots.find((b) => statuses[b.id] && isBusy(statuses[b.id].status) && statuses[b.id].status !== BotStatus.Waiting)
+  const waiting = bots.find((b) => statuses[b.id]?.status === BotStatus.Waiting)
 
   return (
-    <CollapsibleSidebarGroup
-      id="bots"
-      label="Bots"
-      count={bots.length}
-      defaultOpen={false}
-    >
-      <SidebarGroupContent>
-        <SidebarMenu>
+    <CollapsibleSidebarGroup id="bots" label="Bots" count={bots.length}>
+      <SidebarGroupContent className="flex flex-col gap-2 px-2 pb-1 group-data-[collapsible=icon]:px-0">
+        <div className="flex flex-wrap gap-1.5 group-data-[collapsible=icon]:flex-col group-data-[collapsible=icon]:items-center">
           {bots.map((b) => {
             const st = statuses[b.id]
-            const active = st && st.status !== BotStatus.Idle
+            const label = `${b.name} · ${st && st.status !== BotStatus.Idle ? (st.activity ?? STATUS_META[st.status].label) : b.role}`
             return (
-              <SidebarMenuItem key={b.id}>
-                <SidebarMenuButton
-                  isActive={selected === b.id}
-                  onClick={() => select(b.id)}
-                  tooltip={`${b.name}${active ? ` — ${st.activity ?? st.status}` : ""}`}
-                  className="h-auto py-1.5"
-                >
-                  <BotAvatar
-                    bot={b}
-                    showStatus
-                    className="size-6 rounded-md text-sm"
-                  />
-                  <div className="grid min-w-0 leading-tight">
-                    <span className="truncate">{b.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {active ? (st.activity ?? st.status) : b.role}
-                    </span>
-                  </div>
-                </SidebarMenuButton>
-                {previews[b.id] && (
-                  <SidebarMenuBadge>
-                    <GlobeIcon className="size-3.5 text-info" />
-                  </SidebarMenuBadge>
-                )}
-              </SidebarMenuItem>
+              <Tooltip key={b.id}>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label={label}
+                    aria-pressed={selected === b.id}
+                    onClick={() => select(b.id)}
+                    className={cn(
+                      "relative rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+                      selected === b.id && "ring-2 ring-brand ring-offset-2 ring-offset-sidebar"
+                    )}
+                  >
+                    <BotAvatar bot={b} showStatus className="size-7 rounded-lg text-sm" />
+                    {previews[b.id] && <GlobeIcon className="absolute -top-1 -right-1 size-3 rounded-full bg-sidebar text-info" />}
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="right">{label}</TooltipContent>
+              </Tooltip>
             )
           })}
-        </SidebarMenu>
+        </div>
+        {(busy || waiting) && (
+          <p className="text-xs leading-snug text-muted-foreground group-data-[collapsible=icon]:hidden">
+            {busy && (
+              <>
+                <span className="text-brand-ink">{busy.name}</span> {statuses[busy.id]?.activity ?? "working"}
+              </>
+            )}
+            {busy && waiting && " · "}
+            {waiting && (
+              <>
+                <span className="text-warning-ink">{waiting.name}</span> needs you
+              </>
+            )}
+          </p>
+        )}
       </SidebarGroupContent>
     </CollapsibleSidebarGroup>
   )

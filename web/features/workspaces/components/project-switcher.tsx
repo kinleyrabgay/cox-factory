@@ -59,7 +59,8 @@ export function ProjectSwitcher({ member }: { member: boolean }) {
       title={project ? `${project.workspace}/${project.name} · ${project.repos.map((r) => r.id).join(", ")}` : undefined}
       className={cn("h-11 gap-2 px-1.5", member ? "cursor-default hover:bg-transparent active:bg-transparent" : "data-[state=open]:bg-sidebar-accent")}
     >
-      <LogoMark className="size-7" />
+      {/* The rail shows the logo; it comes back here when the sidebar collapses to icons. */}
+      <LogoMark className="hidden size-7 group-data-[collapsible=icon]:block" />
       <div className="grid min-w-0 flex-1 text-left leading-tight">
         <span className="truncate text-[13px] font-semibold tracking-tight">{project ? project.name : (info?.name ?? APP_NAME)}</span>
         <span className="flex items-center gap-1 truncate text-xs text-muted-foreground">

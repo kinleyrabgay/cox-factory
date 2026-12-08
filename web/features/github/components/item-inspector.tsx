@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- static export: avatars are remote GitHub images */
 import { useEffect } from "react"
-import { ExternalLinkIcon, GitPullRequestIcon, MessageSquareIcon, TagIcon, UserMinusIcon, UserPlusIcon, UsersIcon } from "lucide-react"
+import { ExternalLinkIcon, GitPullRequestIcon, MessageSquareIcon, UserMinusIcon, UserPlusIcon } from "lucide-react"
 import type { Goal, GithubItem, GithubUser } from "@shared"
 import { cn } from "@/lib/utils"
 import { timeAgo } from "@/lib/time"
@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ToneBadge } from "@/components/kit/badge"
-import { PropertyGrid } from "@/components/kit/property-grid"
 import { OPTION_COLORS } from "../constants"
 import { loadDetail, setAssigned } from "../lib/actions"
 import { itemRef } from "../lib/board-view"
@@ -82,57 +81,50 @@ export function GithubItemInspector({ id }: { id: string }) {
         </>
       }
     >
-      <div className="space-y-6 p-5">
-        <PropertyGrid
-          className="rounded-xl border bg-sunken/50 p-4 sm:grid-cols-3"
-          items={[
-            {
-              label: "Status",
-              value: (
-                <span className="flex items-center gap-1.5">
-                  <span className="size-2 shrink-0 rounded-full" style={{ background: OPTION_COLORS[column?.color ?? "GRAY"] ?? OPTION_COLORS.GRAY }} aria-hidden />
-                  <span className="truncate">{column?.name ?? "No status"}</span>
-                </span>
-              ),
-            },
-            { label: "Priority", value: item.priority },
-            { label: "Sprint", value: item.iteration },
-            {
-              label: "Repository",
-              value: item.repo ? (
-                <span className="font-mono text-[13px]" title={item.repo}>
-                  {item.repo.split("/").pop()}
-                </span>
-              ) : (
-                "Draft"
-              ),
-            },
-            { label: "Updated", value: <span title={new Date(item.updatedAt).toLocaleString()}>{timeAgo(Date.parse(item.updatedAt))}</span> },
-            { label: "Pull requests", value: item.linkedPrs.length ? `${item.linkedPrs.length} linked` : undefined },
-          ]}
-        />
-
-        <DetailSection icon={UsersIcon} title="Assignees" count={item.assignees.length}>
-          {item.assignees.length ? (
-            <div className="flex flex-wrap gap-1.5">
-              {item.assignees.map((u) => (
-                <UserChip key={u.login} user={u} you={u.login === viewer?.login} />
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No one is assigned.</p>
+      <div className="space-y-5 p-4">
+        {/* Compact property rows: one line each, so the card's facts fit above the fold. */}
+        <dl className="divide-y rounded-xl border bg-sunken/40 px-3">
+          <PropRow label="Status">
+            <span className="flex items-center gap-1.5">
+              <span className="size-2 shrink-0 rounded-full" style={{ background: OPTION_COLORS[column?.color ?? "GRAY"] ?? OPTION_COLORS.GRAY }} aria-hidden />
+              <span className="truncate">{column?.name ?? "No status"}</span>
+            </span>
+          </PropRow>
+          {item.priority && <PropRow label="Priority">{item.priority}</PropRow>}
+          {item.iteration && <PropRow label="Sprint">{item.iteration}</PropRow>}
+          <PropRow label="Assignees">
+            {item.assignees.length ? (
+              <span className="flex flex-wrap gap-1">
+                {item.assignees.map((u) => (
+                  <UserChip key={u.login} user={u} you={u.login === viewer?.login} />
+                ))}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">No one</span>
+            )}
+          </PropRow>
+          {item.labels.length > 0 && (
+            <PropRow label="Labels">
+              <span className="flex flex-wrap gap-1">
+                {item.labels.map((l) => (
+                  <LabelPill key={l.name} label={l} />
+                ))}
+              </span>
+            </PropRow>
           )}
-        </DetailSection>
-
-        {item.labels.length > 0 && (
-          <DetailSection icon={TagIcon} title="Labels">
-            <div className="flex flex-wrap gap-1.5">
-              {item.labels.map((l) => (
-                <LabelPill key={l.name} label={l} />
-              ))}
-            </div>
-          </DetailSection>
-        )}
+          <PropRow label="Repository">
+            {item.repo ? (
+              <span className="font-mono text-xs" title={item.repo}>
+                {item.repo.split("/").pop()}
+              </span>
+            ) : (
+              "Draft"
+            )}
+          </PropRow>
+          <PropRow label="Updated">
+            <span title={new Date(item.updatedAt).toLocaleString()}>{timeAgo(Date.parse(item.updatedAt))}</span>
+          </PropRow>
+        </dl>
 
         {item.linkedPrs.length > 0 && (
           <DetailSection icon={GitPullRequestIcon} title="Linked pull requests" count={item.linkedPrs.length}>
@@ -206,6 +198,8 @@ export function GithubItemInspector({ id }: { id: string }) {
           </DetailSection>
         )}
 
+        {/* The hand-off closes the card, set apart so it reads as the one thing to do next. */}
+        <div className="-mx-4 -mb-4 border-t bg-sunken/40 px-4 pt-4 pb-4">
         <HandoffSection
           id={HANDOFF_ID}
           description="Everything above (title, description, labels, comments) goes along. Add what only you know."
@@ -217,6 +211,7 @@ export function GithubItemInspector({ id }: { id: string }) {
             onDone: close,
           }}
         />
+        </div>
       </div>
     </InspectorPanel>
   )
@@ -254,10 +249,20 @@ function RefLine({ item, goal }: { item: GithubItem; goal?: Goal }) {
   )
 }
 
+/** One property: a fixed label column and its value, one line high where it fits. */
+function PropRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-9 items-center gap-3 py-1.5">
+      <dt className="w-24 shrink-0 text-xs text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 flex-1 text-[13px]">{children}</dd>
+    </div>
+  )
+}
+
 function UserChip({ user, you }: { user: GithubUser; you: boolean }) {
   return (
-    <span className={cn("flex h-7 items-center gap-1.5 rounded-full border pr-3 pl-0.5 text-[13px]", you ? "tone-brand tone-soft text-foreground" : "bg-surface")}>
-      <img src={user.avatarUrl} alt="" className="size-6 rounded-full bg-muted" />
+    <span className={cn("flex h-6 items-center gap-1.5 rounded-full border pr-2.5 pl-0.5 text-xs", you ? "tone-brand tone-soft text-foreground" : "bg-surface")}>
+      <img src={user.avatarUrl} alt="" className="size-5 rounded-full bg-muted" />
       {user.login}
       {you && <span className="text-muted-foreground">(you)</span>}
     </span>

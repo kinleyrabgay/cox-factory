@@ -15,8 +15,9 @@ export function RepoBadge({ task, repo, className }: { task?: Pick<Task, "repo">
   const r = workspace.repos.find((x) => x.id === id)
   if (!r) return null
   return (
-    <ToneBadge size="sm" icon={FolderGit2Icon} className={cn("font-mono font-normal", className)} title={`${r.root}${r.primary ? " (primary)" : ""}`}>
-      {r.name}
+    <ToneBadge size="sm" icon={FolderGit2Icon} className={cn("max-w-full min-w-0 overflow-hidden font-mono font-normal", className)} title={`${r.root}${r.primary ? " (primary)" : ""}`}>
+      {/* Long repo names truncate instead of pushing the badge out of its row. */}
+      <span className="min-w-0 truncate">{r.name}</span>
     </ToneBadge>
   )
 }

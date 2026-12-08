@@ -69,27 +69,28 @@ export const TaskCard = memo(function TaskCard({
         }}
         style={assignee ? { ["--bot" as string]: assignee.color } : undefined}
         className={cn(
-          "group cursor-pointer space-y-2.5 rounded-xl border bg-card p-3 text-sm shadow-xs transition-[border-color,box-shadow] outline-none hover:border-foreground/15 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/60 active:cursor-grabbing",
+          "group cursor-pointer space-y-2 rounded-lg border bg-card p-2.5 text-[13px] shadow-xs transition-[border-color,box-shadow] outline-none hover:border-foreground/15 hover:shadow-sm focus-visible:ring-2 focus-visible:ring-ring/60 active:cursor-grabbing",
           selected && "border-brand/50 ring-2 ring-brand/20",
           live &&
             "ring-2 ring-[color-mix(in_oklch,var(--bot)_45%,transparent)]",
           task.status === TaskStatus.Done && "opacity-75"
         )}
       >
-        <div className="flex items-center gap-1.5">
-          <span className="font-mono text-xs text-muted-foreground">
+        {/* One line: id and kind keep their width, the repo badge truncates, the avatar stays at the end. */}
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span className="shrink-0 font-mono text-xs whitespace-nowrap text-muted-foreground">
             {task.id}
           </span>
           <KindBadge kind={task.kind} />
-          <RepoBadge task={task} />
+          <RepoBadge task={task} className="shrink" />
           {task.blockedReason && (
-            <ToneBadge tone="warning" icon={CircleAlertIcon} size="sm">
+            <ToneBadge tone="warning" icon={CircleAlertIcon} size="sm" title={task.blockedReason}>
               Blocked
             </ToneBadge>
           )}
-          <span className="ml-auto">
+          <span className="ml-auto shrink-0">
             {assignee && (
-              <BotAvatar bot={assignee} className="size-6 rounded-md text-xs" />
+              <BotAvatar bot={assignee} className="size-5 rounded-md text-[10px]" />
             )}
           </span>
         </div>
@@ -120,14 +121,14 @@ export const TaskCard = memo(function TaskCard({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {total > 0 && (
               <span
-                className="flex items-center gap-1.5"
+                className="flex min-w-24 flex-1 items-center gap-1.5"
                 title={`${checked} of ${total} acceptance criteria met`}
               >
-                <ListChecksIcon className="size-3.5" />
+                <ListChecksIcon className="size-3.5 shrink-0" />
                 <span className="tabular-nums">
                   {checked}/{total}
                 </span>
-                <span className="h-1 w-10 overflow-hidden rounded-full bg-muted">
+                <span className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
                   <span
                     className="block h-full rounded-full bg-success"
                     style={{ width: `${(checked / total) * 100}%` }}

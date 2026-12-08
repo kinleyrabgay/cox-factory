@@ -73,16 +73,12 @@ function initialWidth() {
 }
 
 /**
- * The page fills the space; the Inspector floats over it on the right (it never squeezes the page).
- * It shows the page's open detail (issue, card, task) or a bot, with a switch when both are open;
- * the most recently opened one comes to the front. Drag its left edge to resize (remembered).
- * On Team the canvas is drawn full-window by the shell; this layer lets clicks through to it.
+ * The page and, on Team and Work, the command bar under it. The Inspector is docked beside this
+ * column by the shell (InspectorDock). On Team the canvas is drawn under it by the shell; this layer
+ * lets clicks through to it.
  */
 export function Workspace() {
   const view = useAppStore((s) => s.view)
-  const selected = useAppStore((s) => s.selectedBot)
-  const bot = useAppStore((s) => s.bots.find((b) => b.id === s.selectedBot))
-  const detail = useInspectorDetail()
   const overCanvas = view === View.Team
   // Team room viewers follow along; they don't start goals or message bots.
   const decides = useCanDecide()
@@ -90,7 +86,32 @@ export function Workspace() {
   const blocked = useIsMember() && OWNER_ONLY_VIEWS.has(view)
   const Main = VIEWS[view]
 
-  // Whatever opened last comes to the front (derived during render, no effect needed).
+  return (
+    <div className={cn("relative flex min-h-0 flex-1 flex-col", overCanvas && "pointer-events-none")}>
+      <div className="relative min-h-0 flex-1">
+        {!overCanvas && !blocked && (
+          // Keyed by view: switching views clears a crashed section.
+          <ErrorBoundary key={view} label={VIEW_META[view].label}>
+            <Main />
+          </ErrorBoundary>
+        )}
+      </div>
+      {WITH_COMMAND_BAR.has(view) && decides && <CommandBar floating={overCanvas} />}
+    </div>
+  )
+}
+
+/**
+ * The Inspector, docked as a full-height column on the right of the page panel (it floats over the
+ * page only on narrow screens). It shows the page's open detail (issue, card, task) or a bot, with a
+ * switch when both are open; the most recently opened one comes to the front. Drag its left edge to
+ * resize (remembered).
+ */
+export function InspectorDock() {
+  const selected = useAppStore((s) => s.selectedBot)
+  const bot = useAppStore((s) => s.bots.find((b) => b.id === s.selectedBot))
+  const detail = useInspectorDetail()
+
   const [focus, setFocus] = useState<Focus>("bot")
   const [seen, setSeen] = useState({ bot: selected, detail: detail?.key ?? null })
   if (seen.bot !== selected || seen.detail !== (detail?.key ?? null)) {
@@ -131,74 +152,51 @@ export function Workspace() {
     setWidth((w) => Math.min(Math.round(window.innerWidth * MAX_SHARE), Math.max(MIN_WIDTH, w + step)))
   }
 
+  if (!showing) return null
   return (
-    <div
-      className={cn("relative min-h-0 flex-1", overCanvas && "pointer-events-none")}
-      // Floating chrome (the Team composer) keeps clear of the open Inspector.
-      style={{ "--inspector-space": showing ? `${width + 16}px` : "0px" } as React.CSSProperties}
+    <aside
+      data-bot-panel
+      aria-label="Inspector"
+      style={{ width: `min(${width}px, calc(100vw - 1rem))` }}
+      className="pointer-events-auto relative z-30 flex shrink-0 flex-col overflow-hidden border-l bg-background animate-in fade-in-0 slide-in-from-right-4 duration-200 max-md:fixed max-md:inset-y-0 max-md:right-0 max-md:shadow-2xl"
     >
-      <div className="flex h-full flex-col">
-        <div className="relative min-h-0 flex-1">
-          {!overCanvas && !blocked && (
-            // Keyed by view: switching views clears a crashed section.
-            <ErrorBoundary key={view} label={VIEW_META[view].label}>
-              <Main />
-            </ErrorBoundary>
-          )}
-        </div>
-        {WITH_COMMAND_BAR.has(view) && decides && (
-          <div className="pr-(--inspector-space) transition-[padding] duration-200">
-            <CommandBar floating={overCanvas} />
-          </div>
-        )}
+      {/* Resize from the left edge; arrow keys when focused. */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize panel"
+        aria-valuenow={width}
+        aria-valuemin={MIN_WIDTH}
+        tabIndex={0}
+        onPointerDown={startResize}
+        onKeyDown={nudge}
+        className="group/resize absolute inset-y-0 left-0 z-10 w-2 cursor-col-resize outline-none"
+      >
+        <span className="absolute inset-y-6 left-0.5 w-0.5 rounded-full bg-brand opacity-0 transition-opacity group-hover/resize:opacity-60 group-focus-visible/resize:opacity-100" />
       </div>
-
-      {showing && (
-        <aside
-          data-bot-panel
-          aria-label="Inspector"
-          style={{ width: `min(${width}px, calc(100vw - 1rem))` }}
-          className="pointer-events-auto fixed top-16 right-4 bottom-4 z-30 flex flex-col overflow-hidden rounded-xl border bg-background shadow-2xl animate-in fade-in-0 slide-in-from-right-4 duration-200"
-        >
-          {/* Resize from the left edge; arrow keys when focused. */}
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize panel"
-            aria-valuenow={width}
-            aria-valuemin={MIN_WIDTH}
-            tabIndex={0}
-            onPointerDown={startResize}
-            onKeyDown={nudge}
-            className="group/resize absolute inset-y-0 left-0 z-10 w-2 cursor-col-resize outline-none"
-          >
-            <span className="absolute inset-y-6 left-0.5 w-0.5 rounded-full bg-brand opacity-0 transition-opacity group-hover/resize:opacity-60 group-focus-visible/resize:opacity-100" />
-          </div>
-          {detail && selected && bot && (
-            <div className="flex items-center justify-center border-b bg-sunken/60 px-3 py-1.5">
-              <Segmented<Focus>
-                size="sm"
-                aria-label="Inspector shows"
-                value={showing}
-                onChange={setFocus}
-                options={[
-                  { value: "detail", label: <><PanelRightIcon className="size-3.5" /> {detail.label}</> },
-                  { value: "bot", label: <><BotIcon className="size-3.5" /> {bot.name}</> },
-                ]}
-              />
-            </div>
-          )}
-          <div className="min-h-0 flex-1">
-            {showing === "detail" && detail ? (
-              <ErrorBoundary key={detail.key} label="Details">
-                {detail.node}
-              </ErrorBoundary>
-            ) : selected ? (
-              <BotPanel botId={selected} />
-            ) : null}
-          </div>
-        </aside>
+      {detail && selected && bot && (
+        <div className="flex items-center justify-center border-b bg-sunken/60 px-3 py-1.5">
+          <Segmented<Focus>
+            size="sm"
+            aria-label="Inspector shows"
+            value={showing}
+            onChange={setFocus}
+            options={[
+              { value: "detail", label: <><PanelRightIcon className="size-3.5" /> {detail.label}</> },
+              { value: "bot", label: <><BotIcon className="size-3.5" /> {bot.name}</> },
+            ]}
+          />
+        </div>
       )}
-    </div>
+      <div className="min-h-0 flex-1">
+        {showing === "detail" && detail ? (
+          <ErrorBoundary key={detail.key} label="Details">
+            {detail.node}
+          </ErrorBoundary>
+        ) : selected ? (
+          <BotPanel botId={selected} />
+        ) : null}
+      </div>
+    </aside>
   )
 }

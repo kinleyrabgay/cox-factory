@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useState } from "react"
+import { PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 import type { Task, TaskStatus } from "@shared"
 import { cn } from "@/lib/utils"
@@ -9,6 +10,7 @@ import { taskApi } from "@/lib/api/endpoints"
 import { orderForDrop } from "../lib/reorder"
 import { TaskCard } from "./task-card"
 import { ToneDot } from "@/components/kit/badge"
+import { Button } from "@/components/ui/button"
 import type { Tone } from "@/components/kit/tone"
 
 /** Kanban column. Dropping a card moves it here, at the position under the cursor. */
@@ -18,12 +20,15 @@ export function TaskColumn({
   hint,
   tone,
   tasks,
+  onAdd,
 }: {
   status: TaskStatus
   label: string
   hint?: string
   tone: Tone
   tasks: Task[]
+  /** Shows a "+" in the header (the To do column jumps to the quick-add box). */
+  onAdd?: () => void
 }) {
   const [over, setOver] = useState(false)
   /** Card id the dragged card would be inserted before; null = end of column. */
@@ -65,19 +70,22 @@ export function TaskColumn({
       aria-label={`${label}: ${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}`}
       role="region"
       className={cn(
-        "flex min-h-0 w-72 shrink-0 flex-col rounded-2xl border border-transparent bg-sunken transition-colors",
+        "flex min-h-0 w-64 shrink-0 flex-col rounded-xl border border-transparent bg-sunken transition-colors",
         over && "border-brand/40 bg-brand/5"
       )}
     >
-      <div className="flex items-center gap-2 px-3 pt-3 pb-2">
+      <div className="flex h-10 items-center gap-2 px-3">
         <ToneDot tone={tone} />
-        <span className="text-sm font-medium">{label}</span>
-        {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
-        <span className="ml-auto text-xs text-muted-foreground tabular-nums">
-          {tasks.length}
-        </span>
+        <span className="text-[13px] font-medium">{label}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">{tasks.length}</span>
+        {hint && <span className="truncate text-xs text-muted-foreground">· {hint}</span>}
+        {onAdd && (
+          <Button variant="ghost" size="icon-xs" className="ml-auto text-muted-foreground" onClick={onAdd} aria-label={`Add a task to ${label}`}>
+            <PlusIcon />
+          </Button>
+        )}
       </div>
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-2">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-1.5 pb-1.5">
         {tasks.map((t) => (
           <TaskCard
             key={t.id}
@@ -92,7 +100,7 @@ export function TaskColumn({
         {!tasks.length && (
           <div
             className={cn(
-              "grid h-20 place-items-center rounded-xl border border-dashed text-xs text-muted-foreground",
+              "grid h-16 place-items-center rounded-lg border border-dashed text-xs text-muted-foreground",
               over && "border-brand/50 text-foreground"
             )}
           >

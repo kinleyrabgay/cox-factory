@@ -109,13 +109,19 @@ export function Composer({ bot, running }: { bot: Bot; running: boolean }) {
             {files.uploading ? "Uploading…" : running ? <><Kbd>Enter</Kbd> queue · <Kbd>⌘ Enter</Kbd> steer</> : <><Kbd>Enter</Kbd> send · <Kbd>⇧ Enter</Kbd> newline</>}
           </span>
           {running && (
-            <Button size="icon-sm" variant="outline" className="ml-auto sm:ml-0" onClick={() => submit({ mod: true })} disabled={!canSend} aria-label="Steer: send into the running turn" title="Steer (⌘ Enter): send into the running turn">
-              <CornerDownRightIcon />
+            <Button size="sm" variant="outline" className="ml-auto h-8 sm:ml-0" onClick={() => submit({ mod: true })} disabled={!canSend} title="Steer (⌘ Enter): send into the running turn">
+              <CornerDownRightIcon data-icon="inline-start" /> Steer
             </Button>
           )}
-          <Button size="icon-sm" className={running ? undefined : "ml-auto sm:ml-0"} onClick={() => submit()} disabled={!canSend} aria-label={files.uploading ? "Wait for uploads to finish" : running ? "Queue" : "Send"}>
-            <ArrowUpIcon />
-          </Button>
+          {running ? (
+            <Button size="sm" className="h-8" onClick={() => submit()} disabled={!canSend} aria-label={files.uploading ? "Wait for uploads to finish" : "Queue"}>
+              Queue
+            </Button>
+          ) : (
+            <Button size="icon-sm" className="ml-auto sm:ml-0" onClick={() => submit()} disabled={!canSend} aria-label={files.uploading ? "Wait for uploads to finish" : "Send"}>
+              <ArrowUpIcon />
+            </Button>
+          )}
         </div>
       </div>
     </div>

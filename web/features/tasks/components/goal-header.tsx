@@ -18,8 +18,8 @@ import { Progress } from "@/components/ui/progress"
 import { GOAL_STATUS_META } from "../constants"
 import { goalProgress, phaseIndex } from "../lib/goal-phase"
 import { GoalActions } from "./goal-actions"
-import { PlanSection, ReportSection } from "./goal-sections"
-import { PhaseStepper } from "./phase-stepper"
+import { ReportSection } from "./goal-sections"
+import { PhaseTrack } from "./phase-stepper"
 import { useGoalSpend } from "../hooks/use-goal-spend"
 import { usd } from "@/features/usage/lib/format"
 import { GoalBudget } from "./goal-budget"
@@ -43,7 +43,11 @@ const STOPPED: Partial<
   [GoalStatus.Cancelled]: { title: "Cancelled", destructive: false },
 }
 
-export function GoalHeader({ goal, tasks }: { goal: Goal; tasks: Task[] }) {
+/**
+ * The selected goal, kept short so the board starts high: switcher (id and status), badges, the
+ * editable title, a one-line brief, then one row with the step track, progress, runs and budget.
+ */
+export function GoalHeader({ goal, tasks, switcher }: { goal: Goal; tasks: Task[]; switcher?: React.ReactNode }) {
   // null = not editing: show the server's title (which may change while the run goes on).
   const [draft, setDraft] = useState<string | null>(null)
   const [briefOpen, setBriefOpen] = useState(false)
@@ -82,14 +86,19 @@ export function GoalHeader({ goal, tasks }: { goal: Goal; tasks: Task[] }) {
   }
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs text-muted-foreground">{goal.id}</span>
-            <ToneBadge tone={meta.tone} dot pulse={meta.live}>
-              {meta.label}
-            </ToneBadge>
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+        <div className="min-w-0 flex-1 space-y-1">
+          {/* Every chip in this row is the switcher's height (h-8), whether it's a direct child or wrapped in a tooltip span. */}
+          <div className="flex flex-wrap items-center gap-2 [&>.tone-soft]:h-8 [&>.tone-soft]:px-3 [&>span>.tone-soft]:h-8 [&>span>.tone-soft]:px-3">
+            {switcher ?? (
+              <>
+                <span className="font-mono text-xs text-muted-foreground">{goal.id}</span>
+                <ToneBadge tone={meta.tone} dot pulse={meta.live}>
+                  {meta.label}
+                </ToneBadge>
+              </>
+            )}
             {goal.risk && <RiskBadge risk={goal.risk} />}
             <GoalOwnerChip goalId={goal.id} />
             {goal.autopilot?.confidence && (
@@ -113,14 +122,14 @@ export function GoalHeader({ goal, tasks }: { goal: Goal; tasks: Task[] }) {
             onBlur={saveTitle}
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
             aria-label="Goal title"
-            className="-mx-1.5 w-[calc(100%+0.75rem)] truncate rounded-lg bg-transparent px-1.5 text-xl font-semibold tracking-tight outline-none hover:bg-accent/50 focus:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="-mx-1.5 w-[calc(100%+0.75rem)] truncate rounded-lg bg-transparent px-1.5 text-lg font-semibold tracking-tight outline-none hover:bg-accent/50 focus:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring/50"
           />
           <button
             onClick={() => setBriefOpen(!briefOpen)}
             aria-expanded={briefOpen}
             className={cn(
               "block max-w-3xl rounded-md text-left text-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-              !briefOpen && "line-clamp-2"
+              !briefOpen && "line-clamp-1"
             )}
           >
             {goal.brief}
@@ -134,13 +143,14 @@ export function GoalHeader({ goal, tasks }: { goal: Goal; tasks: Task[] }) {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border bg-surface px-3 py-2.5">
-        <PhaseStepper
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <PhaseTrack
+          className="min-w-[18rem] flex-1"
           current={phaseIndex(goal, tasks)}
           waiting={!!stopped || goal.status === GoalStatus.AwaitingApproval}
           skipped={{ ...(securitySkip ? { security: securitySkip } : {}), ...(goal.proof?.status === "skipped" ? { verify: "skipped" } : {}) }}
         />
-        <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {goal.status === GoalStatus.Securing && (
             <span className="flex items-center gap-1.5">
               <Loader2Icon className="size-3.5 animate-spin" /> Security Auditor reviewing
@@ -189,10 +199,8 @@ export function GoalHeader({ goal, tasks }: { goal: Goal; tasks: Task[] }) {
         </Callout>
       )}
 
-      <div className="grid gap-2">
-        <ReportSection goal={goal} />
-        <PlanSection goal={goal} />
-      </div>
+      {/* The Planner's plan lives in the Plan tab, next to the plan folder; only the report stays up here. */}
+      <ReportSection goal={goal} />
     </section>
   )
 }

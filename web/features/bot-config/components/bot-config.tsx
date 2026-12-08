@@ -53,18 +53,15 @@ export function BotConfig({ bot }: { bot: Bot }) {
 
   const managers = [
     { label: "Nobody (top of the team)", value: NO_MANAGER },
-    ...bots.filter((b) => b.id !== bot.id).map((b) => ({ label: `${b.avatar} ${b.name}`, value: b.id, sublabel: b.role })),
+    ...bots.filter((b) => b.id !== bot.id).map((b) => ({ label: b.name, value: b.id, sublabel: b.role })),
   ]
 
   return (
     <div className="flex h-full flex-col">
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-4">
         <section className="grid gap-4">
-          <div className="grid grid-cols-[64px_1fr_48px] items-end gap-2">
-            <div className="grid gap-2">
-              <Label htmlFor="cfg-avatar">Icon</Label>
-              <Input id="cfg-avatar" className="text-center text-lg" value={draft.avatar} onChange={(e) => setDraft({ ...draft, avatar: e.target.value })} />
-            </div>
+          {/* The avatar is the name's first letter in the bot's colour, so there is no separate icon to pick. */}
+          <div className="grid grid-cols-[1fr_48px] items-end gap-2">
             <div className="grid gap-2">
               <Label htmlFor="cfg-name">Name</Label>
               <Input id="cfg-name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />

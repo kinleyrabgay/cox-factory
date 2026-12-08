@@ -14,6 +14,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Callout } from "@/components/kit/callout"
 import { ToneBadge } from "@/components/kit/badge"
 import { SettingsCard } from "@/features/settings/components/settings-card"
+import { SettingsRow, SettingsRows } from "@/features/settings/components/settings-rows"
 import { SettingsSection } from "@/features/settings/lib/constants"
 import { useWorkspaceStore } from "../lib/workspace-store"
 
@@ -77,7 +78,27 @@ export function WorkspaceSection() {
       ) : (
         <CreateProject projectRoot={view.projectRoot} workspaces={view.workspaces.map((w) => w.name)} onCreated={load} />
       )}
-      {view && <AllProjects view={view} onChanged={load} />}
+      {view && (
+        <SettingsRows className="mt-5">
+          {live && (
+            <SettingsRow
+              label="New project"
+              hint="Group repos you work on together into a project"
+              sheet={{ title: "New project", content: <CreateProject projectRoot={view.projectRoot} workspaces={view.workspaces.map((w) => w.name)} onCreated={load} /> }}
+            />
+          )}
+          <SettingsRow
+            label="All workspaces"
+            hint="Other projects and how to start them"
+            value={
+              <span className="text-xs tabular-nums">
+                {view.workspaces.length} · {view.workspaces.reduce((n, w) => n + w.projects.filter((p) => !p.current).length, 0)} other projects
+              </span>
+            }
+            sheet={{ title: "All workspaces", content: <AllProjects view={view} onChanged={load} /> }}
+          />
+        </SettingsRows>
+      )}
     </SettingsCard>
   )
 }
@@ -223,7 +244,6 @@ function AllProjects({ view, onChanged }: { view: WorkspacesView; onChanged: () 
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(false)
   const workspaces = view.workspaces
-  const total = workspaces.reduce((n, w) => n + w.projects.filter((p) => !p.current).length, 0)
   const addWorkspace = async (e: React.FormEvent) => {
     e.preventDefault()
     const n = name.trim()
@@ -241,11 +261,7 @@ function AllProjects({ view, onChanged }: { view: WorkspacesView; onChanged: () 
     }
   }
   return (
-    <details className="mt-5 border-t pt-4 text-sm">
-      <summary className="cursor-pointer list-none text-xs text-muted-foreground hover:text-foreground">
-        All workspaces ({workspaces.length}) · other projects ({total})
-      </summary>
-      <div className="mt-3 space-y-4">
+    <div className="space-y-4 text-sm">
         {workspaces.map((w) => (
           <section key={w.name} className="space-y-2" aria-label={`Workspace ${w.name}`}>
             <h4 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{w.name}</h4>
@@ -278,8 +294,7 @@ function AllProjects({ view, onChanged }: { view: WorkspacesView; onChanged: () 
             Add workspace
           </Button>
         </form>
-      </div>
-    </details>
+    </div>
   )
 }
 
@@ -327,7 +342,8 @@ function CreateProject({ projectRoot, workspaces, onCreated }: { projectRoot: st
       <p className="text-sm text-muted-foreground">
         Work on several repos as one, like a web app and its API: one team, one board, one map, and a linked pull request per repo. The first repo hosts the team. Projects live in a workspace.
       </p>
-      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)]">
+      {/* Two short fields side by side, the repo list full width under them: it reads well in a narrow sheet. */}
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="ws-workspace" className="text-xs text-muted-foreground">
             Workspace
@@ -351,11 +367,19 @@ function CreateProject({ projectRoot, workspaces, onCreated }: { projectRoot: st
           </Label>
           <Input id="ws-name" value={name} onChange={(e) => setName(e.target.value.toLowerCase())} placeholder="shop" pattern="[a-z0-9][a-z0-9-]{0,39}" title="Lowercase letters, digits and dashes" autoComplete="off" />
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 sm:col-span-2">
           <Label htmlFor="ws-paths" className="text-xs text-muted-foreground">
             Repo folders, one per line
           </Label>
-          <Textarea id="ws-paths" value={paths} onChange={(e) => setPaths(e.target.value)} rows={3} className="font-mono text-xs" spellCheck={false} />
+          <Textarea
+            id="ws-paths"
+            value={paths}
+            onChange={(e) => setPaths(e.target.value)}
+            rows={3}
+            placeholder={"/Users/you/code/web\n/Users/you/code/api"}
+            className="rounded-xl font-mono text-xs leading-relaxed break-all"
+            spellCheck={false}
+          />
         </div>
       </div>
       <div className="flex justify-end">

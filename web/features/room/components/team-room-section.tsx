@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { CopyIcon, GlobeIcon, KeyRoundIcon, Loader2Icon, MoreHorizontalIcon, PowerIcon, RefreshCwIcon, UserMinusIcon, UserPlusIcon, UsersIcon, WifiIcon, XIcon } from "lucide-react"
+import { ChevronRightIcon, CopyIcon, GlobeIcon, KeyRoundIcon, Loader2Icon, MoreHorizontalIcon, PowerIcon, RefreshCwIcon, UserMinusIcon, UserPlusIcon, UsersIcon, WifiIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
 import type { RoomInvite, RoomMemberView, RoomStatus } from "@shared"
 import { timeAgo } from "@/lib/time"
@@ -14,6 +14,7 @@ import { Callout } from "@/components/kit/callout"
 import { Dropdown } from "@/components/kit/dropdown"
 import { ToneBadge } from "@/components/kit/badge"
 import { SettingsCard } from "@/features/settings/components/settings-card"
+import { SettingsRows, SettingsSheet } from "@/features/settings/components/settings-rows"
 import { SettingsSection } from "@/features/settings/lib/constants"
 import { roomApi } from "../lib/room-api"
 import { ROLE_LABEL } from "../lib/room-store"
@@ -32,6 +33,7 @@ export function TeamRoomSection() {
   const [status, setStatus] = useState<RoomStatus | null>(null)
   const [invite, setInvite] = useState<RoomInvite | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [inviting, setInviting] = useState(false)
 
   const load = useCallback(() => {
     roomApi
@@ -108,7 +110,24 @@ export function TeamRoomSection() {
           {!reachable && <p className="text-xs text-muted-foreground">Both are off: links work only on this machine until you share on the network or turn on a tunnel.</p>}
         </section>
 
-        <InviteForm busy={busy} run={run} onInvite={(inv) => (setInvite(inv), load())} />
+        {/* The invite form opens in a sheet; the links it makes show here, where the QR can be scanned. */}
+        <SettingsRows>
+          <button
+            type="button"
+            onClick={() => setInviting(true)}
+            className="flex min-h-13 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-inset"
+          >
+            <UserPlusIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium">Invite someone</span>
+              <span className="block text-xs text-muted-foreground">A personal link as approver or viewer, with a QR code</span>
+            </span>
+            <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          </button>
+        </SettingsRows>
+        <SettingsSheet open={inviting} onOpenChange={setInviting} title="Invite someone">
+          <InviteForm busy={busy} run={run} onInvite={(inv) => (setInvite(inv), setInviting(false), load())} />
+        </SettingsSheet>
         {invite && <InviteLinks invite={invite} onClose={() => setInvite(null)} />}
 
         <section className="space-y-2" aria-labelledby="room-people">

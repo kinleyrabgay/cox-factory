@@ -17,7 +17,7 @@ import { RouteSync } from "./route-sync"
 import { AppearanceEffects } from "@/features/appearance/components/appearance-effects"
 import { TokenGate } from "./token-gate"
 import { TopBar } from "./top-bar"
-import { Workspace } from "./workspace"
+import { InspectorDock, Workspace } from "./workspace"
 
 export function AppShell() {
   const view = useAppStore((s) => s.view)
@@ -29,7 +29,8 @@ export function AppShell() {
 
   return (
     <TokenGate>
-      <SidebarProvider className="h-svh">
+      {/* Project rail (3.5rem) plus the project nav. */}
+      <SidebarProvider className="h-svh" style={{ "--sidebar-width": "19.5rem" } as React.CSSProperties}>
         {home && (
           <ErrorBoundary label="Home">
             <HomePage />
@@ -38,18 +39,25 @@ export function AppShell() {
         {!home && <AppSidebar />}
         {!home && (
           // The page is an inset panel beside the sidebar (rounded, bordered). On Team the canvas fills
-          // the panel and the header and composer float over it.
+          // the page column and the header and composer float over it.
           <SidebarInset className="min-w-0 overflow-hidden md:border md:peer-data-[variant=inset]:h-[calc(100svh-1rem)]">
-            {fullCanvas && (
-              <div className="absolute inset-0 z-0">
-                <ErrorBoundary label="Team">
-                  <TeamCanvas fullBleed />
-                </ErrorBoundary>
+            {/* The page column (top bar, page, command bar) beside the docked Inspector, which runs the
+                panel's full height so the top bar and the Team canvas stop at its edge. */}
+            <div className="flex min-h-0 flex-1">
+              <div className="relative flex min-w-0 flex-1 flex-col">
+                {fullCanvas && (
+                  <div className="absolute inset-0 z-0">
+                    <ErrorBoundary label="Team">
+                      <TeamCanvas fullBleed />
+                    </ErrorBoundary>
+                  </div>
+                )}
+                <div className={cn("relative z-10 flex min-h-0 flex-1 flex-col", fullCanvas && "pointer-events-none")}>
+                  <TopBar floating={fullCanvas} />
+                  <Workspace />
+                </div>
               </div>
-            )}
-            <div className={cn("relative z-10 flex min-h-0 flex-1 flex-col", fullCanvas && "pointer-events-none")}>
-              <TopBar floating={fullCanvas} />
-              <Workspace />
+              <InspectorDock />
             </div>
           </SidebarInset>
         )}

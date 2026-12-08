@@ -19,15 +19,28 @@ import { BoardSettings } from "./board-settings"
 
 const ALL = "__all__"
 
-/** Top-bar actions: the project link, freshness, Refresh and board settings. */
+/** Top-bar action: the project on GitHub. Freshness, Refresh and settings sit at the end of the toolbar. */
 export function BoardActions({ project }: { project: GithubProjectConfig }) {
+  return (
+    <PageActions>
+      <Button asChild size="sm" variant="ghost" className="hidden text-muted-foreground md:inline-flex">
+        <a href={project.url} target="_blank" rel="noreferrer noopener">
+          <span className="max-w-48 truncate">{project.title}</span>
+          <ExternalLinkIcon data-icon="inline-end" />
+        </a>
+      </Button>
+    </PageActions>
+  )
+}
+
+/** Freshness (or why the last refresh failed), Refresh and board settings: the toolbar's right end. */
+function BoardStatus({ project }: { project: GithubProjectConfig }) {
   const fetchedAt = useGithubStore((s) => s.board?.fetchedAt)
   const refreshing = useGithubStore((s) => s.refreshing)
   const error = useGithubStore((s) => s.error)
   const now = useNow()
-
   return (
-    <PageActions>
+    <div className="ml-auto flex items-center gap-1.5">
       {error ? (
         <Tooltip>
           <TooltipTrigger asChild>
@@ -41,22 +54,16 @@ export function BoardActions({ project }: { project: GithubProjectConfig }) {
       ) : (
         <span className="hidden text-xs text-muted-foreground tabular-nums lg:inline">{fetchedAt ? `Updated ${timeAgo(fetchedAt, now)}` : "Loading…"}</span>
       )}
-      <Button asChild size="sm" variant="ghost" className="hidden text-muted-foreground md:inline-flex">
-        <a href={project.url} target="_blank" rel="noreferrer noopener">
-          <span className="max-w-48 truncate">{project.title}</span>
-          <ExternalLinkIcon data-icon="inline-end" />
-        </a>
-      </Button>
-      <Button size="icon-sm" variant="outline" onClick={() => loadBoard(true)} disabled={refreshing} aria-label="Refresh board">
+      <Button size="icon-sm" variant="ghost" className="text-muted-foreground" onClick={() => loadBoard(true)} disabled={refreshing} aria-label="Refresh board">
         <RefreshCwIcon className={cn(refreshing && "animate-spin")} />
       </Button>
       <BoardSettings project={project} />
-    </PageActions>
+    </div>
   )
 }
 
-/** Search and filters, in one row above the columns. */
-export function BoardToolbar({ items }: { items: GithubItem[] }) {
+/** One compact row above the columns: search, filters, then freshness, Refresh and settings. */
+export function BoardToolbar({ items, project }: { items: GithubItem[]; project: GithubProjectConfig }) {
   const search = useGithubStore((s) => s.search)
   const assignee = useGithubStore((s) => s.assignee)
   const label = useGithubStore((s) => s.label)
@@ -65,8 +72,8 @@ export function BoardToolbar({ items }: { items: GithubItem[] }) {
   const filtered = !!search || !!label || !!sprint
 
   return (
-    <div className="flex flex-wrap items-center gap-2 px-6 pt-4 pb-3">
-      <div className="relative w-full max-w-72 min-w-48 flex-1 sm:flex-none">
+    <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5">
+      <div className="relative w-full max-w-64 min-w-44 flex-1 sm:flex-none">
         <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
@@ -78,6 +85,7 @@ export function BoardToolbar({ items }: { items: GithubItem[] }) {
         />
       </div>
       <Segmented<AssigneeFilter>
+        size="sm"
         aria-label="Assignee"
         value={assignee}
         onChange={setAssignee}
@@ -114,6 +122,7 @@ export function BoardToolbar({ items }: { items: GithubItem[] }) {
           <XIcon data-icon="inline-start" /> Reset
         </Button>
       )}
+      <BoardStatus project={project} />
     </div>
   )
 }

@@ -8,6 +8,9 @@ import { useAppStore } from "@/lib/store/app-store"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
+/** Id of the input, so the To do column's "+" can jump to it. */
+export const QUICK_ADD_ID = "quick-add-task"
+
 /** Add a task to the current goal (or as a standalone task) and open it for details. */
 export function QuickAddTask({
   goalId,
@@ -40,7 +43,9 @@ export function QuickAddTask({
       <Input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
+        id={QUICK_ADD_ID}
         placeholder="Add a task…"
+        aria-label="Add a task"
         className="h-8"
       />
       <Button

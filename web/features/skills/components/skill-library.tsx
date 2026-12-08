@@ -14,6 +14,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { endSkillDrag, startSkillDrag } from "../lib/drag"
+import { BotAvatar } from "@/components/shared/bot-avatar"
 import { NEW_SKILL } from "../lib/skill-store"
 import { SkillDialog } from "./skill-dialog"
 import { BrowseSkillsDialog } from "./browse-skills-dialog"
@@ -96,12 +97,8 @@ export function SkillLibrary() {
                       </span>
                       <span className="ml-auto flex -space-x-1">
                         {users.map((b) => (
-                          <span
-                            key={b.id}
-                            title={b.name}
-                            className="text-xs"
-                          >
-                            {b.avatar}
+                          <span key={b.id} title={b.name}>
+                            <BotAvatar bot={b} className="size-4 rounded text-[9px] ring-1 ring-sidebar" />
                           </span>
                         ))}
                       </span>

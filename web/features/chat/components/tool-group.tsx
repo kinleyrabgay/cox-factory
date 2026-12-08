@@ -17,16 +17,16 @@ export function ToolGroup({ steps, live }: { steps: ToolStep[]; live: boolean })
   const failed = steps.filter((s) => s.state === ToolStepState.Failed).length
 
   return (
-    <div className="rounded-xl border bg-sunken/60">
+    <div className={cn("rounded-xl transition-colors", open && "bg-sunken/60 ring-1 ring-border")}>
       <button
         onClick={() => setUserOpen(!open)}
         aria-expanded={open}
-        className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
+        className="flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left text-xs text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
       >
         <GroupIcon active={active} />
-        <span className="font-medium">{groupTitle(steps, active)}</span>
+        <span className={cn("font-medium", active && "text-foreground")}>{groupTitle(steps, active)}</span>
         {failed > 0 && <span className="tone-danger tone-text">· {failed} failed</span>}
-        <ChevronRightIcon className={cn("ml-auto size-3.5 shrink-0 text-muted-foreground transition-transform", open && "rotate-90")} />
+        <ChevronRightIcon className={cn("size-3.5 shrink-0 transition-transform", open && "rotate-90")} />
       </button>
       {open && (
         <ol className="space-y-0.5 border-t px-2 py-1.5">

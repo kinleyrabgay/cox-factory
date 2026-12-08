@@ -30,8 +30,11 @@ export function ConnectionsPage() {
   )
 }
 
-/** MCP servers: what the bots can reach, what needs you, and what's already set up in Claude Code. */
-export function McpServersSection() {
+/**
+ * MCP servers: what the bots can reach, what needs you, and what's already set up in Claude Code.
+ * `embedded`: inside a Settings sheet, whose header already says what this is, so the intro line goes.
+ */
+export function McpServersSection({ embedded = false }: { embedded?: boolean }) {
   const mcp = useAppStore((s) => s.mcp)
   const [adding, setAdding] = useState<{ preset?: string } | null>(null)
   const servers = mcp?.servers
@@ -40,9 +43,9 @@ export function McpServersSection() {
 
   return (
     <div className="space-y-5">
+      {!embedded && <p className="text-sm text-muted-foreground">Bots only get the servers listed here, never everything set up in Claude Code.</p>}
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 text-sm text-muted-foreground">Bots only get the servers listed here, never everything set up in Claude Code.</p>
-        <span className="text-xs text-muted-foreground">
+        <span className="mr-auto text-xs text-muted-foreground">
           {mcp?.checking ? "Checking…" : mcp?.checkedAt ? `Checked ${timeAgo(Date.parse(mcp.checkedAt))}` : ""}
         </span>
         <Button variant="outline" size="sm" onClick={refresh} disabled={!mcp || mcp.checking}>
@@ -120,13 +123,15 @@ function FoundInClaudeCode({ available, checking }: { available: McpAvailable[];
 
   return (
     <Collapsible defaultOpen={available.some((a) => a.repo && !a.added)} className="rounded-xl border bg-card">
-      <CollapsibleTrigger className="group flex w-full items-center gap-2 px-4 py-3 text-left">
-        <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" />
-        <span className="font-medium">{available.some((a) => a.repo) ? "Found in Claude Code and other repos" : "Found in Claude Code"}</span>
-        <span className="text-xs text-muted-foreground">
-          {checking && !available.length ? "looking…" : `${available.length} servers · ${connected} connected`}
+      {/* Title on one line, counts and the caveat under it, so it reads well in a narrow sheet too. */}
+      <CollapsibleTrigger className="group flex w-full items-center gap-3 px-4 py-3 text-left">
+        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" />
+        <span className="grid min-w-0 gap-0.5">
+          <span className="truncate font-medium">{available.some((a) => a.repo) ? "Found in Claude Code and other repos" : "Found in Claude Code"}</span>
+          <span className="text-xs text-muted-foreground">
+            {checking && !available.length ? "looking…" : `${available.length} servers · ${connected} connected`} · Not given to bots unless you add them
+          </span>
         </span>
-        <span className="ml-auto hidden text-xs text-muted-foreground sm:block">Not given to bots unless you add them</span>
       </CollapsibleTrigger>
       <CollapsibleContent>
         {!available.length ? (

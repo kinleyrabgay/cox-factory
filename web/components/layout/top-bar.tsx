@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronRightIcon, InboxIcon, OctagonXIcon } from "lucide-react"
+import { InboxIcon, OctagonXIcon } from "lucide-react"
 import { ClientMessageType } from "@shared"
 import { isBusy, View } from "@/lib/constants"
 import { send } from "@/lib/realtime/socket"
@@ -18,27 +18,24 @@ import { InboxButton } from "@/features/inbox/components/inbox-button"
 import { PAGE_ACTIONS_ID } from "./page-actions"
 import { RoomGuards, RoomPresence } from "@/features/room/components/room-presence"
 import { useCanDecide, useIsMember } from "@/features/room/lib/room-store"
-import { useWorkspaceStore } from "@/features/workspaces/lib/workspace-store"
 
 /** A floating, translucent group over the canvas. */
 const PILL = "pointer-events-auto rounded-full border bg-background/85 p-1.5 shadow-sm backdrop-blur-md"
 
 /**
- * Breadcrumb (project › page; the description is the title's tooltip), the page's own actions
+ * Breadcrumb (page; the project is on the rail; the description is the title's tooltip), the page's own actions
  * (portal slot), then what's global:
  * what needs you, spend, alerts and Stop all.
  * `floating`: over the full-page Team canvas, as two pills with clicks passing through the gap.
  */
 export function TopBar({ floating = false }: { floating?: boolean }) {
   const view = useAppStore((s) => s.view)
-  const info = useAppStore((s) => s.info)
   const setView = useAppStore((s) => s.setView)
   const anyBusy = useAppStore((s) => Object.values(s.statuses).some((st) => isBusy(st.status)))
   const needs = useNeedsYou()
   const member = useIsMember()
   const canStop = useCanDecide()
   const { label, description, icon: Icon } = VIEW_META[view]
-  const project = useWorkspaceStore((s) => s.workspace?.name) ?? info?.name ?? null
 
   return (
     <header className={cn("flex h-12 shrink-0 items-center gap-3 px-3", floating ? "pointer-events-none pt-2 pr-2" : "border-b")}>
@@ -47,12 +44,6 @@ export function TopBar({ floating = false }: { floating?: boolean }) {
         <Separator orientation="vertical" className="mx-1 h-4! data-[orientation=vertical]:self-center" />
         {/* Breadcrumb: project › page. The page's one-line description is its tooltip. */}
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-sm">
-          {project && (
-            <>
-              <span className="hidden max-w-40 truncate text-muted-foreground sm:inline">{project}</span>
-              <ChevronRightIcon className="hidden size-3.5 shrink-0 text-muted-foreground/60 sm:inline" aria-hidden />
-            </>
-          )}
           <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <h1 className="truncate font-medium tracking-tight" title={description}>
             {label}
@@ -63,36 +54,39 @@ export function TopBar({ floating = false }: { floating?: boolean }) {
       <div id={PAGE_ACTIONS_ID} className={cn("ml-auto flex items-center gap-2 empty:hidden", floating && "pointer-events-auto")} />
 
       <div className={cn("flex items-center gap-1.5", !floating && "ml-auto [#page-actions:not(:empty)+&]:ml-0", floating && PILL)}>
-        {needs.total > 0 && view !== View.Inbox && (
-          <button
-            onClick={() => setView(View.Inbox)}
-            className="tone-warning tone-soft inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 whitespace-nowrap text-[13px] font-medium transition-colors hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
-          >
-            <span className="relative flex size-2">
-              <span className="tone-solid absolute inset-0 animate-ping rounded-full opacity-60" />
-              <span className="tone-solid relative size-2 rounded-full" />
-            </span>
-            {needs.total} {needs.total === 1 ? "needs you" : "need you"}
-            <InboxIcon className="size-3.5 opacity-70" />
-          </button>
-        )}
+        {/* One status cluster: what needs you, the next run, usage and alerts. Each widget drops its own pill. */}
+        <div className="flex h-9 items-center gap-0.5 rounded-full border bg-surface px-1 [&>button:not(.tone-soft)]:h-7 [&>button:not(.tone-soft)]:border-0 [&>button:not(.tone-soft)]:bg-transparent [&>button:not(.tone-soft)]:shadow-none">
+          {needs.total > 0 && view !== View.Inbox && (
+            <button
+              onClick={() => setView(View.Inbox)}
+              className="tone-warning tone-soft inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 whitespace-nowrap text-[13px] font-medium transition-colors hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none"
+            >
+              <span className="relative flex size-2">
+                <span className="tone-solid absolute inset-0 animate-ping rounded-full opacity-60" />
+                <span className="tone-solid relative size-2 rounded-full" />
+              </span>
+              {needs.total} {needs.total === 1 ? "needs you" : "need you"}
+              <InboxIcon className="size-3.5 opacity-70" />
+            </button>
+          )}
+          {view !== View.Automation && !member && (
+            <ErrorBoundary label="Next run" compact fallback={null}>
+              <NextRunPill />
+            </ErrorBoundary>
+          )}
+          {!member && (
+            <ErrorBoundary label="Usage" compact fallback={null}>
+              <UsageMeter />
+            </ErrorBoundary>
+          )}
+          <ErrorBoundary label="Alerts" compact fallback={null}>
+            <InboxButton />
+          </ErrorBoundary>
+        </div>
         {/* Optional widgets: a failure in one hides it, never the whole app. */}
         <ErrorBoundary label="Team room" compact fallback={null}>
           <RoomPresence />
           <RoomGuards />
-        </ErrorBoundary>
-        {view !== View.Automation && !member && (
-          <ErrorBoundary label="Next run" compact fallback={null}>
-            <NextRunPill />
-          </ErrorBoundary>
-        )}
-        {!member && (
-          <ErrorBoundary label="Usage" compact fallback={null}>
-            <UsageMeter />
-          </ErrorBoundary>
-        )}
-        <ErrorBoundary label="Alerts" compact fallback={null}>
-          <InboxButton />
         </ErrorBoundary>
         {anyBusy && canStop && (
           <Button variant="outline" size="sm" className="tone-danger tone-text" onClick={() => send({ type: ClientMessageType.Stop })}>

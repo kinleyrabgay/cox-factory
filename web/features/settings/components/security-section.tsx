@@ -6,17 +6,16 @@ import { SecurityReviewMode, type Settings } from "@shared"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { ToneBadge } from "@/components/kit/badge"
 import { Callout } from "@/components/kit/callout"
 import { Dropdown } from "@/components/kit/dropdown"
-import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { REVIEW_MODE_META, SCANNER_CHECKS } from "@/features/security/constants"
 import { useSettingsSection } from "../hooks/use-settings-section"
 import { SettingsSection } from "../lib/constants"
 import { SaveIndicator } from "./save-indicator"
 import { SettingsCard } from "./settings-card"
+import { SettingsRow, SettingsRows } from "./settings-rows"
 
 type BlockOn = Settings["security"]["blockOn"]
 
@@ -38,104 +37,54 @@ const DEFAULT_SENSITIVE_PATHS = [
   "**/secrets/**",
 ]
 
-/** Team-wide security policy (committed in settings.json). */
+/** Team-wide security policy (committed in settings.json), as rows; lists and choices open in sheets. */
 export function SecuritySection() {
   const { value, update, status } = useSettingsSection("security")
   if (!value) return null
 
   return (
-    <SettingsCard id={SettingsSection.Security} aside={<SaveIndicator status={status} />}>
-      <div className="space-y-5">
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">Security review for new goals</legend>
-          <p className="text-xs text-muted-foreground">Each goal can override this when it&apos;s created or from its header.</p>
-          <div role="radiogroup" className="grid gap-2 sm:grid-cols-3">
-            {Object.values(SecurityReviewMode).map((m) => {
-              const meta = REVIEW_MODE_META[m]
-              const checked = value.review === m
-              return (
-                <button
-                  key={m}
-                  role="radio"
-                  aria-checked={checked}
-                  onClick={() => update({ review: m })}
-                  className={cn(
-                    "rounded-xl border p-3 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60",
-                    checked && "tone-brand border-[color-mix(in_oklch,var(--tone)_45%,transparent)] bg-[color-mix(in_oklch,var(--tone)_7%,transparent)]"
-                  )}
-                >
-                  <span className="flex items-center gap-2 text-sm font-medium">
-                    <span className={cn("grid size-3.5 place-items-center rounded-full border", checked && "border-brand")}>
-                      {checked && <span className="size-1.5 rounded-full bg-brand" />}
-                    </span>
-                    {meta.label}
-                    {m === SecurityReviewMode.Auto && (
-                      <ToneBadge tone="brand" size="sm" className="font-normal">
-                        Recommended
-                      </ToneBadge>
-                    )}
-                  </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">{meta.description}</span>
-                </button>
-              )
-            })}
-          </div>
-        </fieldset>
-
-        <Separator />
-
-        <div className="flex flex-wrap items-start gap-3">
-          <div className="min-w-48 flex-1">
-            <Label className="text-sm font-medium">
-              Block commits and PRs on
-            </Label>
-            <p className="text-xs text-muted-foreground">Blocked actions wait for you to approve or deny, with the findings shown.</p>
-          </div>
-          <div className="w-64">
-            <Dropdown<BlockOn>
-              datas={BLOCK_OPTIONS}
-              selectedValue={value.blockOn}
-              showSearch={false}
-              onSelect={(v) => update({ blockOn: v as BlockOn })}
-            />
-          </div>
-        </div>
+    <SettingsCard bare id={SettingsSection.Security} aside={<SaveIndicator status={status} />}>
+      <div className="space-y-3">
+        <SettingsRows>
+          <SettingsRow
+            label="Security review for new goals"
+            hint="Each goal can override this when it's created or from its header"
+            value={<span className="text-xs">{REVIEW_MODE_META[value.review].label}</span>}
+            sheet={{ title: "Security review for new goals", content: <ReviewModePicker value={value.review} onChange={(review) => update({ review })} /> }}
+          />
+          <SettingsRow
+            label="Block commits and PRs on"
+            hint="Blocked actions wait for you, with the findings shown"
+            value={
+              <span className="w-56">
+                <Dropdown<BlockOn> datas={BLOCK_OPTIONS} selectedValue={value.blockOn} showSearch={false} onSelect={(v) => update({ blockOn: v as BlockOn })} />
+              </span>
+            }
+          />
+          <SettingsRow
+            label="Approval gates for high-risk goals"
+            hint="High risk scores pause before Test and before the PR"
+            htmlFor="sec-gates"
+            value={<Switch id="sec-gates" checked={value.riskGates} onCheckedChange={(v) => update({ riskGates: v })} />}
+          />
+          <SettingsRow
+            label="Sensitive paths"
+            hint="Changes here always get a security review"
+            value={<span className="text-xs tabular-nums">{value.sensitivePaths.length} {value.sensitivePaths.length === 1 ? "glob" : "globs"}</span>}
+            sheet={{ title: "Sensitive paths", content: <SensitivePaths paths={value.sensitivePaths} onChange={(sensitivePaths) => update({ sensitivePaths })} /> }}
+          />
+          <SettingsRow
+            label="What the scanner checks"
+            hint="Secrets, injection, auth, dependencies and more"
+            value={<span className="text-xs tabular-nums">{SCANNER_CHECKS.length} checks</span>}
+            sheet={{ title: "What the scanner checks", content: <ScannerChecks /> }}
+          />
+        </SettingsRows>
         {value.blockOn === "none" && (
           <Callout tone="warning">
             Findings are still recorded, but bots can commit, push and open PRs without stopping. Only use this for throwaway repos.
           </Callout>
         )}
-
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <Label htmlFor="sec-gates" className="text-sm font-medium">
-              Approval gates for high-risk goals
-            </Label>
-            <p className="text-xs text-muted-foreground">High risk scores pause before Test and before the PR until you approve.</p>
-          </div>
-          <Switch id="sec-gates" checked={value.riskGates} onCheckedChange={(v) => update({ riskGates: v })} />
-        </div>
-
-        <Separator />
-
-        <SensitivePaths paths={value.sensitivePaths} onChange={(sensitivePaths) => update({ sensitivePaths })} />
-
-        <Separator />
-
-        <div>
-          <h3 className="mb-2 text-sm font-medium">What the scanner checks</h3>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {SCANNER_CHECKS.map(({ label, detail, icon: Icon }) => (
-              <li key={label} className="flex items-start gap-2 rounded-lg border px-3 py-2">
-                <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0">
-                  <span className="block text-sm">{label}</span>
-                  <span className="block text-xs text-muted-foreground">{detail}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
       </div>
     </SettingsCard>
   )
@@ -185,5 +134,57 @@ function SensitivePaths({ paths, onChange }: { paths: string[]; onChange: (paths
         </Button>
       </form>
     </div>
+  )
+}
+
+function ReviewModePicker({ value, onChange }: { value: SecurityReviewMode; onChange: (m: SecurityReviewMode) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Security review for new goals" className="grid gap-2">
+      {Object.values(SecurityReviewMode).map((m) => {
+        const meta = REVIEW_MODE_META[m]
+        const checked = value === m
+        return (
+          <button
+            key={m}
+            role="radio"
+            aria-checked={checked}
+            onClick={() => onChange(m)}
+            className={cn(
+              "rounded-xl border p-3 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60",
+              checked && "tone-brand border-[color-mix(in_oklch,var(--tone)_45%,transparent)] bg-[color-mix(in_oklch,var(--tone)_7%,transparent)]"
+            )}
+          >
+            <span className="flex items-center gap-2 text-sm font-medium">
+              <span className={cn("grid size-3.5 place-items-center rounded-full border", checked && "border-brand")}>
+                {checked && <span className="size-1.5 rounded-full bg-brand" />}
+              </span>
+              {meta.label}
+              {m === SecurityReviewMode.Auto && (
+                <ToneBadge tone="brand" size="sm" className="font-normal">
+                  Recommended
+                </ToneBadge>
+              )}
+            </span>
+            <span className="mt-1 block text-xs text-muted-foreground">{meta.description}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function ScannerChecks() {
+  return (
+    <ul className="grid gap-2">
+      {SCANNER_CHECKS.map(({ label, detail, icon: Icon }) => (
+        <li key={label} className="flex items-start gap-2 rounded-lg border px-3 py-2">
+          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0">
+            <span className="block text-sm">{label}</span>
+            <span className="block text-xs text-muted-foreground">{detail}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
   )
 }

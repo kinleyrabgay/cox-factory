@@ -73,9 +73,9 @@ function ConnectedBoard() {
   return (
     <div className="absolute inset-0 flex flex-col">
       <BoardActions project={project} />
-      <BoardToolbar items={items} />
+      <BoardToolbar items={items} project={project} />
       {nothingMine && (
-        <div className="px-6 pb-3">
+        <div className="px-4 pt-3">
           <Callout
             tone="info"
             icon={UserRoundXIcon}
@@ -91,19 +91,20 @@ function ConnectedBoard() {
       )}
       {!board ? (
         error ? (
-          <div className="px-6">
+          <div className="px-4 pt-3">
             <GhError message={error} className="max-w-xl" />
           </div>
         ) : (
-          <div className="flex gap-3 px-6">
+          <div className="flex gap-2.5 px-4 pt-3">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-80 w-[19rem] rounded-2xl" />
+              <Skeleton key={i} className="h-80 w-[17rem] rounded-xl" />
             ))}
           </div>
         )
       ) : (
         <div className="min-h-0 flex-1 overflow-x-auto">
-          <div className="flex h-full gap-3 px-6 pb-6">
+          {/* Bottom padding clears the floating selection bar. */}
+          <div className="flex h-full gap-2.5 px-4 pt-3 pb-20">
             {columns.map((view) => (
               <GithubColumn
                 key={view.column.id}

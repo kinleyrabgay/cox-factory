@@ -1,4 +1,3 @@
-import { CheckIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { PHASES } from "../constants"
 
@@ -15,61 +14,6 @@ function stepState(i: number, current: number, skipped: Partial<Record<PhaseKey,
   return "upcoming" as const
 }
 
-/**
- * Plan → Review → Build → Security → Test → Report → Done. `waiting` marks the current step as
- * waiting on the human (plan review, paused, failed). `skipped` marks steps that don't run for this goal.
- */
-export function PhaseStepper({
-  current,
-  waiting,
-  skipped = {},
-}: {
-  current: number
-  waiting: boolean
-  /** Step key → short reason, e.g. { security: "off" }. */
-  skipped?: Partial<Record<PhaseKey, string>>
-}) {
-  return (
-    <ol className="flex flex-wrap items-center gap-y-2" aria-label="Goal progress">
-      {PHASES.map((p, i) => {
-        const state = stepState(i, current, skipped)
-        const skip = skipped[p.key]
-        return (
-          <li key={p.key} className="flex items-center">
-            <span
-              aria-current={state === "current" ? "step" : undefined}
-              title={skip ? `${p.label}: ${skip}` : undefined}
-              className={cn(
-                "flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors",
-                state === "done" && "tone-success tone-text",
-                state === "current" && cn(waiting ? "tone-warning" : "tone-brand", "tone-soft border"),
-                state === "upcoming" && "text-muted-foreground",
-                state === "skipped" && "text-muted-foreground/70 line-through decoration-muted-foreground/40"
-              )}
-            >
-              {state === "done" ? (
-                <CheckIcon className="size-3.5" aria-hidden />
-              ) : state === "current" ? (
-                <span className="relative flex size-2" aria-hidden>
-                  {!waiting && <span className="tone-solid absolute inset-0 animate-ping rounded-full opacity-50" />}
-                  <span className="tone-solid relative size-2 rounded-full" />
-                </span>
-              ) : (
-                <span className="size-1.5 rounded-full bg-current opacity-40" aria-hidden />
-              )}
-              {p.label}
-              {skip && <span className="font-normal no-underline">({skip})</span>}
-            </span>
-            {i < last && (
-              <span aria-hidden className={cn("mx-0.5 h-px w-4", i < current ? "bg-success/50" : "bg-border")} />
-            )}
-          </li>
-        )
-      })}
-    </ol>
-  )
-}
-
 /** The same progress as a thin segmented bar (goal list rows). */
 export function PhaseBar({ current, waiting, className }: { current: number; waiting: boolean; className?: string }) {
   return (
@@ -84,5 +28,58 @@ export function PhaseBar({ current, waiting, className }: { current: number; wai
         />
       ))}
     </div>
+  )
+}
+
+/**
+ * Goal header progress: one thin segment per step with its label under it, so the whole run reads
+ * in a single line. Same states as PhaseStepper (done, current, waiting, skipped with a reason).
+ */
+export function PhaseTrack({
+  current,
+  waiting,
+  skipped = {},
+  className,
+}: {
+  current: number
+  waiting: boolean
+  skipped?: Partial<Record<PhaseKey, string>>
+  className?: string
+}) {
+  return (
+    <ol className={cn("grid min-w-0 grid-cols-8 gap-1", className)} aria-label="Goal progress">
+      {PHASES.map((p, i) => {
+        const state = stepState(i, current, skipped)
+        const skip = skipped[p.key]
+        return (
+          <li
+            key={p.key}
+            aria-current={state === "current" ? "step" : undefined}
+            title={skip ? `${p.label}: ${skip}` : `${p.label}${state === "done" ? " · done" : state === "current" ? (waiting ? " · waiting on you" : " · now") : ""}`}
+            className="flex min-w-0 flex-col gap-1"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                "h-1 rounded-full",
+                state === "done" && "bg-success/70",
+                state === "current" && (waiting ? "bg-warning" : "bg-brand"),
+                state === "upcoming" && "bg-border",
+                state === "skipped" && "bg-[repeating-linear-gradient(90deg,var(--border)_0_4px,transparent_4px_7px)]"
+              )}
+            />
+            <span
+              className={cn(
+                "truncate text-[11px]",
+                state === "current" ? cn("font-medium", waiting ? "tone-warning tone-text" : "text-brand-ink") : "text-muted-foreground",
+                state === "skipped" && "line-through decoration-muted-foreground/40"
+              )}
+            >
+              {p.label}
+            </span>
+          </li>
+        )
+      })}
+    </ol>
   )
 }

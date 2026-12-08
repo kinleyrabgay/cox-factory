@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { UserIcon, UsersIcon } from "lucide-react"
 import { PageActions } from "@/components/layout/page-actions"
 import { Segmented } from "@/components/kit/segmented"
-import { SECTION_GROUPS, SettingsSection } from "../lib/constants"
+import { SECTIONS, SettingsSection } from "../lib/constants"
 import { useSettingsNav } from "../lib/settings-nav"
 import { useSaveScope, type SaveScope } from "../lib/scope"
 import { RunnerSection } from "./runner-section"
@@ -47,48 +47,37 @@ const RENDER: Record<SettingsSection, () => React.ReactNode> = {
 }
 
 /**
- * Settings: one document column. Its section list lives in the app sidebar while Settings is open
- * (see SettingsSidebar). Follows `#/settings/<section>`.
+ * Settings: one section at a time, so every page is short. The section list lives in the app
+ * sidebar while Settings is open (see SettingsSidebar). Follows `#/settings/<section>`.
  */
 export function SettingsPage() {
   const loaded = useAppStore((s) => s.settings !== null)
   const target = useAppStore((s) => s.settingsSection)
+  const active = useSettingsNav((s) => s.active)
   const setActive = useSettingsNav((s) => s.setActive)
   const scroller = useRef<HTMLDivElement>(null)
 
-  // Highlight the section nearest the top while scrolling.
+  // Deep link (route or a "Fix in Settings" button) picks the section; unknown ids keep the current one.
   useEffect(() => {
-    const root = scroller.current
-    if (!root || !loaded) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
-        const id = visible?.target.getAttribute("data-section") as SettingsSection | null
-        if (id) setActive(id)
-      },
-      { root, rootMargin: "0px 0px -60% 0px" }
-    )
-    root.querySelectorAll("[data-section]").forEach((el) => observer.observe(el))
-    return () => observer.disconnect()
-  }, [loaded, setActive])
+    if (target && SECTIONS.some((x) => x.id === target)) setActive(target as SettingsSection)
+  }, [target, setActive])
 
-  // Deep link (route or a "Fix in Settings" button): scroll to that section once it exists.
+  // A new section starts at its top.
   useEffect(() => {
-    if (!loaded || !target) return
-    const id = requestAnimationFrame(() => document.getElementById(`settings-${target}`)?.scrollIntoView({ block: "start" }))
-    return () => cancelAnimationFrame(id)
-  }, [loaded, target])
+    scroller.current?.scrollTo({ top: 0 })
+  }, [active])
 
+  const render = RENDER[active] ?? RENDER[SettingsSection.General]
   return (
     <div ref={scroller} className="absolute inset-0 overflow-y-auto">
       <SaveScopeSwitch />
-      <div className="mx-auto max-w-3xl space-y-12 px-6 py-8 pb-24">
+      <div className="mx-auto max-w-3xl px-6 py-8 pb-24">
         {loaded ? (
-          SECTION_GROUPS.flatMap((g) => g.ids).map((id) => <Fragment key={id}>{RENDER[id]()}</Fragment>)
+          <Fragment key={active}>{render()}</Fragment>
         ) : (
           <>
             <Skeleton className="h-64 w-full rounded-xl" />
-            <Skeleton className="h-48 w-full rounded-xl" />
+            <Skeleton className="mt-6 h-48 w-full rounded-xl" />
           </>
         )}
       </div>

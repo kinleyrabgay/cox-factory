@@ -34,8 +34,8 @@ export function BotPanel({ botId }: { botId: string }) {
     <div className="flex h-full flex-col bg-background">
       <BotPanelHeader bot={bot} />
       <Tabs value={tab} onValueChange={(v) => setTab(v as BotTab)} className="min-h-0 flex-1 gap-0">
-        <div className="overflow-x-auto border-b px-3">
-          <TabsList variant="line" className="h-10">
+        <div className="overflow-x-auto border-b px-2">
+          <TabsList variant="line" className="h-9 gap-0 text-xs [&_svg]:size-3.5">
             <TabsTrigger value={BotTab.Chat}><MessageSquareIcon /> Chat</TabsTrigger>
             <TabsTrigger value={BotTab.Activity}><ActivityIcon /> Activity</TabsTrigger>
             <TabsTrigger value={BotTab.Skills}>

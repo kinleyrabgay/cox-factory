@@ -77,7 +77,7 @@ function MessageBubble({ text, fromBot }: { text: string; fromBot: boolean }) {
     <div
       className={cn(
         "max-w-full overflow-hidden rounded-2xl rounded-tr-md text-sm",
-        fromBot ? "border bg-sunken text-foreground" : "bg-primary text-primary-foreground"
+        fromBot ? "border bg-sunken text-foreground" : "bg-secondary text-secondary-foreground"
       )}
     >
       {/* Collapsed: the text fades out under a mask (no coloured overlay, works on any fill). */}
@@ -97,7 +97,7 @@ function MessageBubble({ text, fromBot }: { text: string; fromBot: boolean }) {
             aria-expanded={open}
             className={cn(
               "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none",
-              fromBot ? "border bg-surface text-foreground hover:bg-accent" : "bg-primary-foreground/15 hover:bg-primary-foreground/25"
+              fromBot ? "border bg-surface text-foreground hover:bg-accent" : "bg-foreground/10 hover:bg-foreground/15"
             )}
           >
             <ChevronDownIcon className={cn("size-3.5 transition-transform", open && "rotate-180")} />

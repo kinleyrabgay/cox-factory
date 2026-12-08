@@ -8,8 +8,11 @@ import { ToneBadge } from "@/components/kit/badge"
 import { SECTIONS, type SettingsSection } from "../lib/constants"
 import { overridesOf, SECTION_KEY } from "../lib/scope"
 
-/** One section of the Settings document: heading and one line on the left edge, content in a card. `id` is the scroll anchor. */
-export function SettingsCard({ id, aside, children }: { id: SettingsSection; aside?: React.ReactNode; children: React.ReactNode }) {
+/**
+ * One Settings section: heading and one line, content in a card. `bare` when the content brings its
+ * own row cards (SettingsRows), so there's no frame inside a frame.
+ */
+export function SettingsCard({ id, aside, bare = false, children }: { id: SettingsSection; aside?: React.ReactNode; bare?: boolean; children: React.ReactNode }) {
   const meta = SECTIONS.find((s) => s.id === id)!
   const settings = useAppStore((s) => s.settings)
   const key = SECTION_KEY[id]
@@ -25,7 +28,7 @@ export function SettingsCard({ id, aside, children }: { id: SettingsSection; asi
     }
   }
   return (
-    <section id={`settings-${id}`} data-section={id} aria-labelledby={`settings-${id}-title`} className="scroll-mt-6 space-y-3">
+    <section id={`settings-${id}`} data-section={id} aria-labelledby={`settings-${id}-title`} className="scroll-mt-6 space-y-4">
       <header className="flex items-end gap-3">
         <div className="min-w-0 flex-1">
           <h2 id={`settings-${id}-title`} className="text-base font-semibold tracking-tight">
@@ -45,7 +48,7 @@ export function SettingsCard({ id, aside, children }: { id: SettingsSection; asi
         )}
         {aside}
       </header>
-      <div className="rounded-xl border bg-card p-5">{children}</div>
+      {bare ? <div>{children}</div> : <div className="rounded-xl border bg-card p-4">{children}</div>}
     </section>
   )
 }

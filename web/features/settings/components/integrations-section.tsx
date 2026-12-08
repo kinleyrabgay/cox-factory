@@ -1,9 +1,9 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Loader2Icon, MailIcon, MessageSquareIcon, PlugIcon } from "lucide-react"
+import { BugIcon, Loader2Icon, MailIcon, MessageSquareIcon, PlugIcon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
-import type { IntegrationStatus } from "@shared"
+import type { IntegrationStatus, TrackerId } from "@shared"
 import { integrationsApi } from "@/lib/api/endpoints"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,45 +20,148 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { useSettingsSection } from "../hooks/use-settings-section"
 import { SaveIndicator } from "./save-indicator"
 import { SettingsCard } from "./settings-card"
+import { SettingsRow, SettingsRows } from "./settings-rows"
+import type { Tone } from "@/components/kit/tone"
+import { GithubMark } from "@/components/kit/brand-icons"
+import { loadProject } from "@/features/github/lib/actions"
+import { SetupState, useGithubStore } from "@/features/github/lib/github-store"
+import { loadStatus as loadSentryStatus } from "@/features/sentry/lib/actions"
+import { SentrySetup, useSentryStore } from "@/features/sentry/lib/sentry-store"
+import { TRACKER_META } from "@/features/issues/lib/meta"
+import { loadTrackerStatus, useTrackerStore } from "@/features/issues/lib/tracker-store"
 
-/** The one place to connect services: GitHub, Sentry, MCP servers, and where digests go. */
+/**
+ * The one place to connect services. Each service is a row with its status; its connect form opens
+ * in a sheet, so the page stays one screen.
+ */
 export function IntegrationsSection() {
   return (
-    <SettingsCard id={SettingsSection.Integrations}>
-      <div className="space-y-4">
-        {/* GitHub and Sentry draw their own header and frame. */}
-        <GithubConnectionSettings />
-        <SentryConnectionSettings />
-        <TrackerConnectionSettings tracker="linear" />
-        <TrackerConnectionSettings tracker="jira" />
-        <TeamsSettings />
-        <Block icon={<PlugIcon className="size-4" />} title="MCP servers" description="External tools your bots can use, like Sentry or Linear.">
-          <McpServersSection />
-        </Block>
-        <Block icon={<MessageSquareIcon className="size-4" />} title="Digests" description="A short daily summary posted to Slack or Teams. Webhooks are stored only on this machine.">
-          <div className="space-y-5">
-            <DigestSchedule />
-            <DigestChannels />
-          </div>
-        </Block>
+    <SettingsCard bare id={SettingsSection.Integrations}>
+      <div className="space-y-5">
+        <SettingsRows title="Sources">
+          <SettingsRow
+            icon={<GithubMark className="size-4" />}
+            label="GitHub"
+            hint="The project board and pull requests"
+            value={<GithubStatus />}
+            sheet={{ title: "GitHub", description: "Which project board the GitHub page shows.", content: <GithubConnectionSettings /> }}
+          />
+          <SettingsRow
+            icon={<BugIcon className="size-4" />}
+            label="Sentry"
+            hint="Production errors to hand to a bot"
+            value={<SentryStatusBadge />}
+            sheet={{ title: "Sentry", description: "Which org and projects the Sentry page shows.", content: <SentryConnectionSettings /> }}
+          />
+          {(["linear", "jira"] as const).map((t) => (
+            <SettingsRow
+              key={t}
+              icon={<TrackerIcon tracker={t} />}
+              label={TRACKER_META[t].label}
+              hint="Issues to hand off; status can sync back"
+              value={<TrackerStatus tracker={t} />}
+              sheet={{ title: TRACKER_META[t].label, content: <TrackerConnectionSettings tracker={t} /> }}
+            />
+          ))}
+        </SettingsRows>
+        <SettingsRows title="Tools and messages">
+          <SettingsRow
+            icon={<PlugIcon className="size-4" />}
+            label="MCP servers"
+            hint="External tools your bots can use"
+            value="Manage"
+            sheet={{ title: "MCP servers", description: "Bots only get the servers listed here, never everything set up in Claude Code.", content: <McpServersSection embedded /> }}
+          />
+          <SettingsRow
+            icon={<UsersIcon className="size-4" />}
+            label="Microsoft Teams"
+            hint="Approve and get updates from Teams"
+            value="Set up"
+            sheet={{ title: "Microsoft Teams", content: <TeamsSettings /> }}
+          />
+          <SettingsRow
+            icon={<MessageSquareIcon className="size-4" />}
+            label="Digests"
+            hint="A short daily summary posted to Slack or Teams"
+            value={<DigestStatus />}
+            sheet={{
+              title: "Digests",
+              description: "A short daily summary posted to Slack or Teams. Webhooks are stored only on this machine.",
+              content: (
+                <div className="space-y-5">
+                  <DigestSchedule />
+                  <DigestChannels />
+                </div>
+              ),
+            }}
+          />
+        </SettingsRows>
       </div>
     </SettingsCard>
   )
 }
 
-function Block({ icon, title, description, children }: { icon: React.ReactNode; title: string; description: string; children: React.ReactNode }) {
+function Status({ tone, children }: { tone: Tone; children: React.ReactNode }) {
   return (
-    <section className="overflow-hidden rounded-xl border" aria-label={title}>
-      <header className="flex items-start gap-3 border-b bg-sunken/50 px-4 py-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg border bg-surface">{icon}</span>
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold">{title}</h3>
-          <p className="text-xs text-muted-foreground">{description}</p>
-        </div>
-      </header>
-      <div className="px-4 py-4">{children}</div>
-    </section>
+    <ToneBadge tone={tone} size="sm" dot>
+      {children}
+    </ToneBadge>
   )
+}
+
+/** Row status reads the same stores the forms use, and loads them when nothing has yet. */
+function GithubStatus() {
+  const setup = useGithubStore((s) => s.setup)
+  const project = useGithubStore((s) => s.project)
+  useEffect(() => {
+    if (useGithubStore.getState().setup === SetupState.Loading) void loadProject()
+  }, [])
+  if (setup === SetupState.Loading) return <span className="text-xs">Checking…</span>
+  return setup === SetupState.Connected && project ? (
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="hidden max-w-40 truncate text-xs sm:inline">{project.title}</span>
+      <Status tone="success">Connected</Status>
+    </span>
+  ) : (
+    <Status tone="neutral">Not connected</Status>
+  )
+}
+
+function SentryStatusBadge() {
+  const setup = useSentryStore((s) => s.setup)
+  useEffect(() => {
+    void loadSentryStatus()
+  }, [])
+  switch (setup) {
+    case SentrySetup.Loading:
+      return <span className="text-xs">Checking…</span>
+    case SentrySetup.Connected:
+      return <Status tone="success">Connected</Status>
+    case SentrySetup.NeedsToken:
+      return <Status tone="warning">Needs a token</Status>
+    case SentrySetup.Error:
+      return <Status tone="danger">Can&apos;t connect</Status>
+    default:
+      return <Status tone="neutral">Not connected</Status>
+  }
+}
+
+function TrackerStatus({ tracker }: { tracker: TrackerId }) {
+  const status = useTrackerStore((s) => s[tracker].status)
+  useEffect(() => {
+    void loadTrackerStatus(tracker)
+  }, [tracker])
+  return status?.config ? <Status tone="success">Connected</Status> : <Status tone="neutral">Not connected</Status>
+}
+
+function TrackerIcon({ tracker }: { tracker: TrackerId }) {
+  const Icon = TRACKER_META[tracker].icon
+  return <Icon className="size-4" />
+}
+
+function DigestStatus() {
+  const { value } = useSettingsSection("digest")
+  return <span className="text-xs">{value?.enabled ? `Daily at ${value.time}` : "Off"}</span>
 }
 
 type Channel = "slackWebhook" | "teamsWebhook"
