@@ -4,7 +4,7 @@
 
 1. **Intake.** Issue, comments, linked designs and PRs, every file the person named.
 2. **Scout.** One `cox-scout` per unrelated area, in parallel (max 3). Do not redo the scan yourself; the brief is your codebase context.
-3. **⛔ Clarify.** The scout's open questions plus anything the inputs leave unclear. Ask once: numbered, max 5, each with a recommended default. If the person says "just do it", record each default under Assumptions.
+3. **⛔ Clarify.** The scout's open questions plus anything the inputs leave unclear For a raw dump with nothing to anchor it, ask them as a readback (`readback` skill): the person confirms your understanding and answers the questions in one reply. Ask once: numbered, max 5, each with a recommended default. If the person says "just do it", record each default under Assumptions.
 4. **Plan** with `cox-planner`:
    - Name the data shape first: the types, the state machine or table that organizes the logic.
    - Agree the **seams** tests will use (highest existing seam first).

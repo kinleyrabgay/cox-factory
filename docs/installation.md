@@ -4,7 +4,7 @@ cox-factory runs inside [Claude Code](https://code.claude.com). Pick one way to 
 
 | Way | Commands you type | Best for |
 |---|---|---|
-| [A. Plugin](#a-plugin-recommended) | `/cox-factory:cox-mode`, `/cox-factory:blueprint` | Trying it, keeping it updated with one command |
+| [A. Plugin](#a-plugin-recommended) | `/cox-factory:cox-mode`, `/cox-factory:readback`, `/cox-factory:blueprint` | Trying it, keeping it updated with one command |
 | [B. Project install](#b-project-install-short-names) | `/cox-mode`, `/blueprint` | Daily use with short names, committing the setup with the repo |
 | [C. Team setup](#c-team-setup) | either | Making every teammate get it automatically |
 
@@ -58,7 +58,7 @@ claude plugin marketplace remove cox-factory
 
 ## B. Project install (short names)
 
-Copies the skills, agents and guard hook into a project's `.claude/` folder, so the commands are `/cox-mode` and `/blueprint`.
+Copies the skills, agents and guard hook into a project's `.claude/` folder, so the commands are `/cox-mode`, `/readback` and `/blueprint`.
 
 ```bash
 git clone https://github.com/kinleyrabgay/cox-factory ~/.cox-factory
@@ -70,7 +70,7 @@ What it writes:
 
 ```
 your-project/.claude/
-  skills/cox-mode/      skills/blueprint/
+  skills/cox-mode/      skills/readback/      skills/blueprint/
   agents/cox-*.md       (7 agents)
   hooks/cox-guard.mjs
   settings.json         (adds one PreToolUse hook; your existing settings are kept, a .bak copy is made)

@@ -4,11 +4,58 @@ What to type for each kind of work, what the factory does, and when it needs you
 
 ⛔ marks the points where it waits for you.
 
+- [A rough idea](#a-rough-idea)
 - [Bug fixes](#bug-fixes)
 - [Features](#features)
 - [Refactor](#refactor) · [Performance](#performance) · [Quick change](#quick-change)
 - [Triage](#triage) · [PRs to merge-ready](#prs-to-merge-ready) · [Long unattended run](#long-unattended-run) · [Questions](#questions-about-the-code)
 - [Tips for good prompts](#tips-for-good-prompts)
+
+---
+
+## A rough idea
+
+Not sure how to phrase it? Dump it. Skill: `readback`.
+
+```
+/readback ok so the sales guys keep exporting the orders table to excel every monday and then
+fixing the dates by hand, its annoying, also maybe they want it emailed?? not sure. dont touch the
+old export button tho finance uses it
+```
+
+```
+What I heard
+Sales wants a weekly orders export they can use as-is, without fixing dates by hand.
+
+Why
+Every Monday someone exports orders and corrects date formats in Excel before using it. (guess: the export writes ISO dates and their Excel expects DD.MM.YYYY)
+
+Done looks like
+- A download of last week's orders with dates in the format sales uses
+- It opens in Excel with no manual fixes
+
+Constraints
+- The existing export button stays exactly as it is (finance uses it)
+
+Not included
+- Emailing the file (you weren't sure; easy to add next)
+
+I'm assuming
+- "Last week" means Monday to Sunday, in the company's time zone
+- Same columns as the current export
+
+Questions
+1. Date format? [recommended: DD.MM.YYYY, matching your locale settings]
+
+Next
+/cox-mode feature, about 2 tasks
+
+Is that right? Correct anything, or say "yes".
+```
+
+Reply `yes`, or correct it (`also email it to sales@ every monday 8am`). On yes it saves `.plan/weekly-orders-export/brief.md` and starts the feature.
+
+`/cox-mode` does the same by itself when you give it a raw dump instead of an issue or an error, so you can also just type `/cox-mode ok so the sales guys keep…`.
 
 ---
 

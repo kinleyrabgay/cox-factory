@@ -69,9 +69,9 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 
 | Stage | Owner | Output | Gate |
 |---|---|---|---|
-| Intake | Lead | inputs read: issue + comments, links, files the user named | |
+| Intake | Lead | inputs read: issue + comments, links, files the user named. Note whether it is a raw dump: no issue, error or PR to anchor it, several ideas, or loose paragraphs | |
 | Scout | `cox-scout` agent | brief ≤60 lines with `file:line`, rules in play, open questions | |
-| Clarify | Lead | ≤5 numbered questions, each with a recommended default | ⛔ wait, or skip with one line if nothing is open |
+| Clarify | Lead | ≤5 numbered questions, each with a recommended default. For a raw dump, this step **is** a readback (the `readback` skill) built with the scout's brief: its Questions hold the clarify questions and "yes" answers them; saved to `.plan/<slug>/brief.md` | ⛔ wait, or skip with one line if nothing is open |
 | Plan | `cox-planner` agent | `.plan/<slug>/`: ACs, seams, phases, test cases (`references/plan-folder.md`) | ⛔ user approves (they may edit `plan.md` first) |
 | Build | `cox-builder` agent, fresh per task | one slice at a time: failing test → code → blueprint `commands` | |
 | Task review | `cox-reviewer` agent | spec verdict + quality verdict, each finding citing a rule or AC | fix loop ≤3 |
@@ -81,7 +81,7 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 | Final review | `cox-reviewer` | whole-branch review, one fix wave | |
 | Ship | Lead | commits, PR (`references/pr-body.md`) | stop before merge |
 
-The two ⛔ gates are the only planned stops before code. After approval, the run continues on rulings until the PR is open.
+The two ⛔ gates are the only planned stops before code; a readback never adds a third. After approval, the run continues on rulings until the PR is open.
 
 ## 4. The only four stops after approval
 

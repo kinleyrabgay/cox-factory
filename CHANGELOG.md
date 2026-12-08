@@ -4,6 +4,11 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- `/readback`: dump a rough idea in your own words; the skill reads it back as a clear goal, the need behind it, what done looks like, constraints, what is out, its assumptions and up to 3 questions, and waits for confirmation before any work. The confirmed version is saved to `.plan/<slug>/brief.md` with your original words.
+- `/cox-mode` runs a readback by itself when the request is a raw dump, at the Clarify step after the scout, so it adds no extra stop. Unattended runs log their reading as a ruling instead of waiting.
+
 ### Changed
 
 - Plans now live in a committed folder per goal: `.plan/<issue>-<slug>/` with `plan.md`, `decisions.md` (clarify answers, rulings, plan edits), `review.md` (review rounds) and `evidence/`. The PR carries the folder.
