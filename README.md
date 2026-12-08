@@ -6,36 +6,48 @@ It is framework-agnostic. The **blueprint** (`.cox/blueprint/`) tells the factor
 
 Works on its own in Claude Code, and is the built-in factory of [Cox](https://github.com/kinleyrabgay/coxswain).
 
-## Install
+## Install in Claude Code
 
-As a Claude Code plugin:
+Needs [Claude Code](https://code.claude.com), Git and Node.js 18+.
+
+**As a plugin** (commands are `/cox-factory:cox-mode` and `/cox-factory:blueprint`). Inside Claude Code:
 
 ```
 /plugin marketplace add kinleyrabgay/cox-factory
 /plugin install cox-factory@cox-factory
 ```
 
-Plugin commands are prefixed: `/cox-factory:cox-mode`, `/cox-factory:blueprint`.
-
-For the short names `/cox-mode` and `/blueprint`, install into the project instead (needs Node 18+):
+**Into a project** (short commands `/cox-mode` and `/blueprint`). In your terminal:
 
 ```bash
-git clone https://github.com/kinleyrabgay/cox-factory /tmp/cox-factory
-node /tmp/cox-factory/scripts/install.mjs            # this project
-node /tmp/cox-factory/scripts/install.mjs --global   # every project
+git clone https://github.com/kinleyrabgay/cox-factory ~/.cox-factory
+cd path/to/your-project
+node ~/.cox-factory/scripts/install.mjs
 ```
+
+Restart Claude Code after either one. Team setup, updating, removing and checking the install: **[docs/installation.md](docs/installation.md)**.
 
 ## Quick start
 
 ```
 /blueprint init                      # once per repo: drafts .cox/blueprint/ from what the repo already says
 /cox-mode #812                       # a GitHub issue
-/cox-mode fix sentry SBH-4411        # an error report
+/cox-mode fix sentry SHOP-4411       # an error report
 /cox-mode invoice list takes 4s, get it under 1s
 /cox-mode how does token refresh work?
 ```
 
-Commit `.cox/blueprint/` so your team and every agent share it.
+Commit `.cox/blueprint/` so your team and every agent share it. A full first run, with what you will see at each step: **[docs/getting-started.md](docs/getting-started.md)**.
+
+## Documentation
+
+| Guide | |
+|---|---|
+| [Installation](docs/installation.md) | Plugin, project install, team setup, update, remove |
+| [Getting started](docs/getting-started.md) | Your first run, start to finish |
+| [Examples](docs/examples.md) | What to type for bugs, features, refactors, perf, PRs, triage, questions |
+| [Writing a blueprint](docs/blueprint.md) | Make the factory follow your architecture, for any stack |
+| [Troubleshooting](docs/troubleshooting.md) | When something does not work |
 
 ## Playbooks
 
