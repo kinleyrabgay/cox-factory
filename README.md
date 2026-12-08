@@ -266,6 +266,24 @@ cox goal pr G-4                                      # or: cox goal merge G-4
 
 `cox goal` follows the goal live and asks in the terminal when it needs you: approve the plan (or send changes), answer a bot's question, allow a tool call. Ctrl+C detaches; it keeps running (`cox goal watch G-4` picks it up again). For scripts and CI: `--auto` approves the plan, `--pr` / `--draft` / `--merge` ship it when done, `--json` prints the result, and the exit code is 0 done, 1 failed, 2 needs you. `--auto` never answers questions or allows tool calls for you; set `COX_PERMISSION_MODE=auto` for an unattended run (commands in `alwaysAsk` still stop it). `docs/ci/cox-goal.yml` runs a goal from a labelled GitHub issue and opens a draft PR.
 
+**The whole control room works from the terminal too.** `cox ui` opens a full-screen terminal app with the web UI's main views (Inbox, Goals, Team chat, Tasks, Activity, Automation, Security), kept live over the same channel the browser uses. Move with ↑↓ and Tab, act with single keys (`a` approve, `y`/`n` allow or deny, `i` talk to a bot, `P` open a PR), `?` for help. Every other view has a scriptable command with `--json`:
+
+```bash
+cox ui                                  # full-screen control room
+cox chat developer "why is CI red?"     # talk to a bot; no message = live chat (/stop, /steer, /queue)
+cox bot list|show|add|edit|remove|reset|skill|memory
+cox task list|add|move|assign|edit      # task board
+cox schedule add "every weekday at 9am" "triage new Sentry issues"
+cox trigger list|add|test               # run something when Sentry, GitHub, Linear, Jira or a goal fires
+cox brief                               # what happened while you were away
+cox github|sentry|linear|jira issues    # browse sources; `handoff <id>` gives one to the team
+cox review new owner/repo#42            # PR review; `review post <id>` posts it (asks first)
+cox security|audit|ledger|insights|usage
+cox settings|integrations|config|models|alerts|engine|servers|proof
+```
+
+Secrets (API keys, tokens, MCP secrets) are read from stdin or a hidden prompt and never printed.
+
 **In Claude Code**, Cox is a set of MCP tools: Claude writes the brief, starts the goal, shows you the plan, relays bot questions, and ships the result when you say so.
 
 ```bash

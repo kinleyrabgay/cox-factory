@@ -1,0 +1,683 @@
+import type { Command } from 'commander';
+import type {
+  AutopilotIssueRun,
+  Goal,
+  GithubBoard,
+  GithubItem,
+  GithubItemDetail,
+  GithubProjectConfig,
+  HandoffResult,
+  PrReview,
+  PrReviewComment,
+  PrReviewDetail,
+  PrReviewEvent,
+  SentryIssue,
+  SentryIssueDetail,
+  SentryIssuePage,
+  SentryOrg,
+  SentryProject,
+  SentryStatus,
+  TrackerId,
+  TrackerIssueDetail,
+  TrackerIssuesPage,
+  TrackerScope,
+  TrackerStatus,
+} from '../../shared/types/index.js';
+import { common, connect, many, parseBool, print, readStdin, run, table, type Common } from '../factory/kit.js';
+import { confirm, originRepo, pickByName, prUrl, readSecret, splitList } from '../sources/helpers.js';
+import {
+  autopilotRunsText,
+  columnOf,
+  githubBoardText,
+  githubItemRef,
+  githubItemText,
+  githubStatusText,
+  reviewDetailText,
+  reviewListText,
+  sentryDetailText,
+  sentryIssuesText,
+  sentryStatusText,
+  trackerDetailText,
+  trackerIssuesText,
+  trackerStatusText,
+} from '../sources/render.js';
+
+const enc = encodeURIComponent;
+const qs = (q: Record<string, string | undefined>) => {
+  const p = Object.entries(q).filter((e): e is [string, string] => !!e[1]);
+  return p.length ? `?${p.map(([k, v]) => `${k}=${enc(v)}`).join('&')}` : '';
+};
+
+interface HandoffFlags extends Common {
+  bot?: string;
+  note?: string;
+  file?: string[];
+  link?: string[];
+}
+
+const handoffOptions = (c: Command) =>
+  common(c)
+    .option('--bot <id>', 'give it to this bot (default: the Team Lead, who starts a goal)')
+    .option('--note <text>', 'extra instructions for the bot')
+    .option('--file <path>', 'repo file the bot should read (repeatable)', many)
+    .option('--link <url>', 'PR, doc or design link (repeatable)', many);
+
+const handoffBody = (o: HandoffFlags) => ({
+  ...(o.bot ? { botId: o.bot } : {}),
+  ...(o.note ? { note: o.note } : {}),
+  ...(o.file?.length ? { files: o.file } : {}),
+  ...(o.link?.length ? { links: o.link } : {}),
+});
+
+const handoffText = (r: HandoffResult) => (r.goal ? `✔ Handed to ${r.botId}. Goal ${r.goal.id} started: cox goal watch ${r.goal.id}` : `✔ Handed to ${r.botId}.`);
+
+// ---------------------------------------------------------------- GitHub
+
+type Client = Awaited<ReturnType<typeof connect>>;
+
+async function boardItem(client: Client, input: string): Promise<{ item: GithubItem; board: GithubBoard }> {
+  const board = await client.get<GithubBoard>('/github/items');
+  const item = pickByName(
+    input.replace(/^#/, ''),
+    board.items.map((it) => ({ it, label: githubItemRef(it), names: [it.id, ...(it.number ? [String(it.number), githubItemRef(it)] : [])] })),
+    'card',
+  ).it;
+  return { item, board };
+}
+
+/** `cox github`: the project board, from the terminal. */
+export function registerGithub(program: Command) {
+  const gh = program.command('github').enablePositionalOptions().description('GitHub project board: connect, list cards, assign yourself, hand cards to the team');
+
+  common(gh.command('status').description('is a GitHub project connected?')).action(
+    run(async (o: Common) => {
+      const { project } = await (await connect(o)).get<{ project: GithubProjectConfig | null }>('/github');
+      print(o, { connected: !!project, project }, () => githubStatusText(project));
+    }),
+  );
+
+  common(gh.command('connect <project-url>').description('connect a GitHub project board (uses your gh login)')).action(
+    run(async (url: string, o: Common) => {
+      const p = await (await connect(o)).request<GithubProjectConfig>('PUT', '/github', { url });
+      print(o, p, () => `✔ Connected.\n${githubStatusText(p)}`);
+    }),
+  );
+
+  common(gh.command('disconnect').description('forget the connected project board')).action(
+    run(async (o: Common) => {
+      await (await connect(o)).del('/github');
+      print(o, { ok: true }, () => '✔ Disconnected GitHub.');
+    }),
+  );
+
+  common(
+    gh
+      .command('config')
+      .description('choose which board columns are hidden (no flags: show them)')
+      .option('--hide <columns>', 'comma list of column names to hide')
+      .option('--show <columns>', 'comma list of column names to show again')
+      .option('--show-all', 'show every column'),
+  ).action(
+    run(async (o: Common & { hide?: string; show?: string; showAll?: boolean }) => {
+      const client = await connect(o);
+      const { project } = await client.get<{ project: GithubProjectConfig | null }>('/github');
+      if (!project) throw new Error('GitHub is not connected. Run: cox github connect <project-url>');
+      if (!o.hide && !o.show && !o.showAll) {
+        return print(o, project, () => `${githubStatusText(project)}\n  Hidden:  ${project.columns.filter((c) => project.hiddenColumns.includes(c.id)).map((c) => c.name).join(', ') || 'none'}`);
+      }
+      const ids = (names: string[]) => names.map((n) => pickByName(n, project.columns.map((c) => ({ ...c, label: c.name, names: [c.name, c.id] })), 'column').id);
+      let hidden = o.showAll ? [] : [...project.hiddenColumns];
+      hidden = [...new Set([...hidden, ...ids(splitList(o.hide))])].filter((id) => !ids(splitList(o.show)).includes(id));
+      const next = await client.patch<GithubProjectConfig>('/github', { hiddenColumns: hidden });
+      print(o, next, () => `✔ Hidden columns: ${next.columns.filter((c) => next.hiddenColumns.includes(c.id)).map((c) => c.name).join(', ') || 'none'}.`);
+    }),
+  );
+
+  common(gh.command('sync-columns').description('re-read the board columns from GitHub')).action(
+    run(async (o: Common) => {
+      const p = await (await connect(o)).post<GithubProjectConfig>('/github/sync-columns');
+      print(o, p, () => `✔ Columns: ${p.columns.map((c) => c.name).join(', ')}`);
+    }),
+  );
+
+  common(
+    gh
+      .command('issues')
+      .alias('items')
+      .description('cards on the board')
+      .option('--mine', 'only cards assigned to you')
+      .option('--column <name>', 'only this column (part of the name is enough)')
+      .option('--query <text>', 'title, repo or label contains…')
+      .option('--refresh', 'ask GitHub again instead of using the cache'),
+  ).action(
+    run(async (o: Common & { mine?: boolean; column?: string; query?: string; refresh?: boolean }) => {
+      const board = await (await connect(o)).get<GithubBoard>(`/github/items${o.refresh ? '?refresh=1' : ''}`);
+      const filter = { ...(o.column ? { column: o.column } : {}), ...(o.mine ? { mine: true } : {}), ...(o.query ? { query: o.query } : {}) };
+      if (o.json) {
+        const keep = new Set(githubBoardTextIds(board, filter));
+        return print(o, { ...board, items: board.items.filter((i) => keep.has(i.id)) }, () => '');
+      }
+      console.log(githubBoardText(board, filter));
+    }),
+  );
+
+  common(gh.command('show <id>').description('one card with its description and comments (full id, prefix, number or owner/repo#n)')).action(
+    run(async (id: string, o: Common) => {
+      const client = await connect(o);
+      const { item, board } = await boardItem(client, id);
+      const d = await client.get<GithubItemDetail>(`/github/items/${enc(item.id)}`);
+      print(o, d, () => githubItemText(d, board.project));
+    }),
+  );
+
+  common(gh.command('assign <id>').description('assign the card to yourself (the GitHub login Cox uses)').option('--unassign', 'remove yourself instead')).action(
+    run(async (id: string, o: Common & { unassign?: boolean }) => {
+      const client = await connect(o);
+      const { item } = await boardItem(client, id);
+      const res = await client.post<GithubItem>(`/github/items/${enc(item.id)}/assign`, { assign: !o.unassign });
+      print(o, res, () => `✔ ${o.unassign ? 'Unassigned you from' : 'Assigned you to'} ${githubItemRef(res)}.`);
+    }),
+  );
+
+  handoffOptions(gh.command('handoff <id...>').description('give cards to the team: the Team Lead starts a goal, or --bot sends them to one bot')).action(
+    run(async (ids: string[], o: HandoffFlags) => {
+      const client = await connect(o);
+      const itemIds = [];
+      for (const id of ids) itemIds.push((await boardItem(client, id)).item.id);
+      const r = await client.post<HandoffResult>('/github/handoff', { itemIds, ...handoffBody(o) });
+      print(o, r, () => handoffText(r));
+    }),
+  );
+}
+
+function githubBoardTextIds(board: GithubBoard, f: { column?: string; mine?: boolean; query?: string }): string[] {
+  const col = f.column?.toLowerCase();
+  const q = f.query?.toLowerCase();
+  return board.items
+    .filter((it) => (!col || columnOf(board.project, it).toLowerCase().includes(col)) && (!f.mine || it.assignees.some((a) => a.login === board.viewer?.login)) && (!q || `${it.title} ${githubItemRef(it)}`.toLowerCase().includes(q)))
+    .map((i) => i.id);
+}
+
+// ---------------------------------------------------------------- Sentry
+
+async function sentryId(client: Client, input: string): Promise<string> {
+  if (/^\d+$/.test(input.trim())) return input.trim();
+  const page = await client.get<SentryIssuePage>(`/sentry/issues${qs({ status: 'all', period: '90d' })}`);
+  return pickByName(
+    input,
+    page.issues.map((i) => ({ id: i.id, label: i.shortId, names: [i.shortId, i.id] })),
+    'Sentry issue',
+  ).id;
+}
+
+interface SentryIssueFlags extends Common {
+  query?: string;
+  projects?: string;
+  repo?: string;
+  env?: string;
+  status?: string;
+  level?: string;
+  assigned?: string;
+  mine?: boolean;
+  sort?: string;
+  period?: string;
+  cursor?: string;
+}
+
+/** `cox sentry`: errors from Sentry, hand them to the team or start an autopilot run. */
+export function registerSentry(program: Command) {
+  const s = program.command('sentry').enablePositionalOptions().description('Sentry: connect, browse issues, hand them to the team, start incident autopilot');
+
+  common(s.command('status').description('is Sentry connected?')).action(
+    run(async (o: Common) => {
+      const st = await (await connect(o)).get<SentryStatus>('/sentry');
+      print(o, st, () => sentryStatusText(st));
+    }),
+  );
+
+  common(
+    s
+      .command('connect')
+      .description('save a Sentry auth token (piped in or typed hidden) and pick the organization')
+      .option('--token-stdin', 'read the token from stdin')
+      .option('--host <url>', 'self-hosted Sentry URL (default https://sentry.io)')
+      .option('--org <slug>', 'organization to use')
+      .option('--projects <slugs>', 'comma list of project slugs (default: all)')
+      .option('--env <name>', 'default environment'),
+  ).action(
+    run(async (o: Common & { tokenStdin?: boolean; host?: string; org?: string; projects?: string; env?: string }) => {
+      const client = await connect(o);
+      const st = await client.get<SentryStatus>('/sentry');
+      let orgs: SentryOrg[] | undefined;
+      if (o.tokenStdin || !st.hasToken) {
+        const token = await readSecret({ stdin: o.tokenStdin === true, prompt: 'Sentry auth token (hidden): ' });
+        orgs = (await client.request<{ orgs: SentryOrg[] }>('PUT', '/sentry/token', { token, ...(o.host ? { host: o.host } : {}) })).orgs;
+      }
+      if (!o.org) {
+        const list = orgs ?? (await client.get<SentryOrg[]>(`/sentry/orgs${qs({ host: o.host })}`));
+        return print(o, { orgs: list }, () => `✔ Token saved.\n\n${table(['ORG', 'NAME'], list.map((x) => [x.slug, x.name]))}\n\n  Pick one: cox sentry connect --org <slug> [--projects a,b]`);
+      }
+      const res = await client.request<SentryStatus>('PUT', '/sentry', {
+        org: o.org,
+        projects: splitList(o.projects),
+        ...(o.env ? { environment: o.env } : {}),
+        ...(o.host ? { host: o.host } : {}),
+      });
+      print(o, res, () => `✔ Connected.\n${sentryStatusText(res)}`);
+    }),
+  );
+
+  common(s.command('orgs').description('organizations your token can see').option('--host <url>', 'self-hosted Sentry URL')).action(
+    run(async (o: Common & { host?: string }) => {
+      const list = await (await connect(o)).get<SentryOrg[]>(`/sentry/orgs${qs({ host: o.host })}`);
+      print(o, list, () => (list.length ? table(['ORG', 'NAME'], list.map((x) => [x.slug, x.name])) : 'No organizations.'));
+    }),
+  );
+
+  common(s.command('projects').description('projects in an organization (default: the connected one)').option('--org <slug>', 'organization')).action(
+    run(async (o: Common & { org?: string }) => {
+      const list = await (await connect(o)).get<SentryProject[]>(`/sentry/projects${qs({ org: o.org })}`);
+      print(o, list, () => (list.length ? table(['PROJECT', 'NAME', 'PLATFORM'], list.map((x) => [x.slug, x.name, x.platform ?? '-'])) : 'No projects.'));
+    }),
+  );
+
+  common(s.command('environments').description('environments seen in the connected projects')).action(
+    run(async (o: Common) => {
+      const list = await (await connect(o)).get<string[]>('/sentry/environments');
+      print(o, list, () => (list.length ? list.join('\n') : 'No environments.'));
+    }),
+  );
+
+  common(
+    s
+      .command('config')
+      .description('change the connected organization, projects or default environment')
+      .option('--org <slug>', 'organization (default: the current one)')
+      .option('--projects <slugs>', 'comma list of project slugs; "all" for every project')
+      .option('--env <name>', 'default environment; "any" to clear'),
+  ).action(
+    run(async (o: Common & { org?: string; projects?: string; env?: string }) => {
+      const client = await connect(o);
+      const st = await client.get<SentryStatus>('/sentry');
+      if (!st.config) throw new Error('Sentry is not connected. Run: cox sentry connect');
+      if (!o.org && !o.projects && !o.env) return print(o, st, () => sentryStatusText(st));
+      const projects = o.projects ? (o.projects === 'all' ? [] : splitList(o.projects)) : st.config.projects;
+      const environment = o.env ? (o.env === 'any' ? undefined : o.env) : st.config.environment;
+      const res = await client.request<SentryStatus>('PUT', '/sentry', {
+        org: o.org ?? st.config.org,
+        projects,
+        ...(environment ? { environment } : {}),
+        host: st.config.host,
+      });
+      print(o, res, () => `✔ Saved.\n${sentryStatusText(res)}`);
+    }),
+  );
+
+  common(s.command('disconnect').description('forget the Sentry connection')).action(
+    run(async (o: Common) => {
+      await (await connect(o)).del('/sentry');
+      print(o, { ok: true }, () => '✔ Disconnected Sentry.');
+    }),
+  );
+
+  common(
+    s
+      .command('issues')
+      .description('Sentry issues')
+      .option('--query <text>', 'free text or Sentry search syntax')
+      .option('--projects <slugs>', 'comma list of project slugs')
+      .option('--repo <repo>', 'workspaces: only this repo')
+      .option('--env <name>', 'environment')
+      .option('--status <s>', 'unresolved | resolved | ignored | all')
+      .option('--level <l>', 'fatal | error | warning | info | debug')
+      .option('--assigned <a>', 'me | unassigned | any')
+      .option('--mine', 'same as --assigned me')
+      .option('--sort <s>', 'date | new | freq | user')
+      .option('--period <p>', '24h | 7d | 14d | 30d | 90d')
+      .option('--cursor <c>', 'next page (from a previous --json result)'),
+  ).action(
+    run(async (o: SentryIssueFlags) => {
+      const page = await (await connect(o)).get<SentryIssuePage>(
+        `/sentry/issues${qs({ query: o.query, projects: o.projects, repo: o.repo, environment: o.env, status: o.status, level: o.level, assigned: o.mine ? 'me' : o.assigned, sort: o.sort, period: o.period, cursor: o.cursor })}`,
+      );
+      print(o, page, () => `${sentryIssuesText(page.issues)}${page.nextCursor ? `\n\n  More: add --cursor ${page.nextCursor}` : ''}`);
+    }),
+  );
+
+  common(s.command('show <id>').description('one issue with its latest stack trace (id or short id like WEB-1A2)').option('--refresh', 'skip the cache')).action(
+    run(async (id: string, o: Common & { refresh?: boolean }) => {
+      const client = await connect(o);
+      const d = await client.get<SentryIssueDetail>(`/sentry/issues/${enc(await sentryId(client, id))}${o.refresh ? '?refresh=1' : ''}`);
+      print(o, d, () => sentryDetailText(d));
+    }),
+  );
+
+  handoffOptions(s.command('handoff <id...>').description('give issues to the team: the Team Lead starts a goal, or --bot sends them to one bot')).action(
+    run(async (ids: string[], o: HandoffFlags) => {
+      const client = await connect(o);
+      const issueIds = [];
+      for (const id of ids) issueIds.push(await sentryId(client, id));
+      const r = await client.post<HandoffResult>('/sentry/handoff', { issueIds, ...handoffBody(o) });
+      print(o, r, () => handoffText(r));
+    }),
+  );
+
+  const startAutopilot = async (id: string, o: Common) => {
+    const client = await connect(o);
+    const goal = await client.post<Goal>(`/autopilot/sentry/${enc(await sentryId(client, id))}`);
+    print(o, goal, () => `✔ Autopilot started as ${goal.id}. It never opens a PR on its own.\n  Follow it: cox goal watch ${goal.id}`);
+  };
+  const ap = s.command('autopilot').enablePositionalOptions().description('reproduce a production error with a failing test, then fix it (cox sentry autopilot <id>)').argument('[id]', 'issue id or short id');
+  common(ap).action(run(async (id: string | undefined, o: Common) => (id ? startAutopilot(id, o) : ap.help())));
+  common(ap.command('start <id>').description('start an autopilot run for an issue')).action(run(startAutopilot));
+  common(ap.command('status <id>').description("an issue's autopilot runs")).action(
+    run(async (id: string, o: Common) => {
+      const client = await connect(o);
+      const runs = await client.get<AutopilotIssueRun[]>(`/autopilot/sentry/${enc(await sentryId(client, id))}`);
+      print(o, runs, () => autopilotRunsText(runs));
+    }),
+  );
+}
+
+// ---------------------------------------------------------------- Linear / Jira
+
+interface TrackerSpec {
+  id: TrackerId;
+  label: string;
+}
+
+/** `cox linear` and `cox jira`: one factory over /trackers/:id. */
+export function registerTrackers(program: Command) {
+  for (const spec of [{ id: 'linear', label: 'Linear' }, { id: 'jira', label: 'Jira' }] satisfies TrackerSpec[]) registerTracker(program, spec);
+}
+
+function registerTracker(program: Command, { id, label }: TrackerSpec) {
+  const base = `/trackers/${id}`;
+  const t = program.command(id).enablePositionalOptions().description(`${label}: connect, browse issues, hand them to the team, move them`);
+  const jira = id === 'jira';
+
+  common(t.command('status').description(`is ${label} connected?`)).action(
+    run(async (o: Common) => {
+      const st = await (await connect(o)).get<TrackerStatus>(base);
+      print(o, st, () => trackerStatusText(label, st));
+    }),
+  );
+
+  const connectCmd = t
+    .command('connect')
+    .description(jira ? 'save Atlassian credentials (API token piped in or typed hidden)' : 'save a Linear API key (piped in or typed hidden)')
+    .option('--token-stdin', jira ? 'read the API token from stdin' : 'read the API key from stdin');
+  if (jira) connectCmd.option('--site <site>', 'e.g. acme.atlassian.net').option('--email <email>', 'your Atlassian email');
+  connectCmd.option('--scope <key>', jira ? 'project key to use' : 'team key to use');
+  common(connectCmd).action(
+    run(async (o: Common & { tokenStdin?: boolean; site?: string; email?: string; scope?: string }) => {
+      const client = await connect(o);
+      const secret = await readSecret({ stdin: o.tokenStdin === true, prompt: `${label} ${jira ? 'API token' : 'API key'} (hidden): ` });
+      const body = jira ? { site: o.site, email: o.email, token: secret } : { apiKey: secret };
+      const res = await client.request<TrackerStatus & { scopes: TrackerScope[] }>('PUT', `${base}/credentials`, body);
+      if (o.scope) await saveScope(client, base, o.scope, res.scopes);
+      const st = o.scope ? await client.get<TrackerStatus>(base) : res;
+      print(o, { ...st, scopes: res.scopes }, () => `✔ Connected${st.viewer ? ` as ${st.viewer.name}` : ''}.\n${trackerStatusText(label, st)}${o.scope ? '' : `\n\n${scopesText(res.scopes)}\n\n  Pick one: cox ${id} config --scope <key>`}`);
+    }),
+  );
+
+  common(t.command('disconnect').description(`forget the ${label} credentials on this machine`)).action(
+    run(async (o: Common) => {
+      await (await connect(o)).del(`${base}/credentials`);
+      print(o, { ok: true }, () => `✔ ${label} credentials removed. The project setting stays.`);
+    }),
+  );
+
+  common(t.command('scopes').description(jira ? 'Jira projects you can pick' : 'Linear teams you can pick')).action(
+    run(async (o: Common) => {
+      const list = await (await connect(o)).get<TrackerScope[]>(`${base}/scopes`);
+      print(o, list, () => scopesText(list));
+    }),
+  );
+
+  common(
+    t
+      .command('config')
+      .description('choose the scope and what Cox changes in the tracker (no flags: show the setup)')
+      .option('--scope <key>', jira ? 'project key' : 'team key')
+      .option('--filter <jql>', jira ? 'extra JQL, ANDed to the search; "none" clears' : 'unused for Linear')
+      .option('--on-start <state>', 'move the issue to this state when its goal starts; "none" to stop')
+      .option('--on-pr <state>', 'move the issue to this state when its PR opens; "none" to stop')
+      .option('--comment-pr <on|off>', 'comment the PR link on the issue'),
+  ).action(
+    run(async (o: Common & { scope?: string; filter?: string; onStart?: string; onPr?: string; commentPr?: string }) => {
+      const client = await connect(o);
+      const st = await client.get<TrackerStatus>(base);
+      if (!o.scope && o.filter === undefined && o.onStart === undefined && o.onPr === undefined && o.commentPr === undefined) return print(o, st, () => trackerStatusText(label, st));
+      if (o.scope) await saveScope(client, base, o.scope);
+      const fresh = o.scope ? await client.get<TrackerStatus>(base) : st;
+      if (!fresh.config) throw new Error(`Pick a scope first: cox ${id} config --scope <key>`);
+      const none = (v: string) => (v === 'none' ? null : v);
+      const sync = {
+        onStart: o.onStart === undefined ? fresh.config.sync.onStart : none(o.onStart),
+        onPr: o.onPr === undefined ? fresh.config.sync.onPr : none(o.onPr),
+        commentPr: o.commentPr === undefined ? fresh.config.sync.commentPr : parseBool(o.commentPr),
+      };
+      const c = fresh.config;
+      const filter = o.filter === undefined ? c.filter : o.filter === 'none' ? undefined : o.filter;
+      const res = await client.request<TrackerStatus>('PUT', `${base}/config`, { scopeId: c.scopeId, scopeKey: c.scopeKey, scopeName: c.scopeName, ...(c.site ? { site: c.site } : {}), ...(filter ? { filter } : {}), sync });
+      print(o, res, () => `✔ Saved.\n${trackerStatusText(label, res)}`);
+    }),
+  );
+
+  common(
+    t
+      .command('issues')
+      .description(`${label} issues`)
+      .option('--state <names>', 'comma list of state names (default: all open)')
+      .option('--query <text>', 'search text')
+      .option('--mine', 'only issues assigned to you')
+      .option('--closed', 'include done and canceled')
+      .option('--refresh', 'skip the cache'),
+  ).action(
+    run(async (o: Common & { state?: string; query?: string; mine?: boolean; closed?: boolean; refresh?: boolean }) => {
+      const page = await (await connect(o)).get<TrackerIssuesPage>(`${base}/issues${qs({ states: o.state, q: o.query, mine: o.mine ? '1' : undefined, closed: o.closed ? '1' : undefined, refresh: o.refresh ? '1' : undefined })}`);
+      print(o, page, () => trackerIssuesText(page));
+    }),
+  );
+
+  common(t.command('show <issue>').description('one issue with its description and comments (key like ENG-12)')).action(
+    run(async (issue: string, o: Common) => {
+      const d = await (await connect(o)).get<TrackerIssueDetail>(`${base}/issues/${enc(issue)}`);
+      print(o, d, () => trackerDetailText(d));
+    }),
+  );
+
+  handoffOptions(t.command('handoff <issue...>').description('give issues to the team: the Team Lead starts a goal, or --bot sends them to one bot')).action(
+    run(async (issues: string[], o: HandoffFlags) => {
+      const client = await connect(o);
+      const r = await client.post<HandoffResult>(`${base}/handoff`, { issueIds: issues, ...handoffBody(o) });
+      print(o, r, () => handoffText(r));
+    }),
+  );
+
+  common(t.command('move <issue> <state...>').description(`move an issue to a state in ${label} (changes the real issue)`)).action(
+    run(async (issue: string, state: string[], o: Common) => {
+      const name = state.join(' ');
+      await (await connect(o)).post(`${base}/issues/${enc(issue)}/move`, { state: name });
+      print(o, { ok: true, issue, state: name }, () => `✔ Moved ${issue} to ${name}.`);
+    }),
+  );
+}
+
+const scopesText = (list: TrackerScope[]) => (list.length ? table(['KEY', 'NAME'], list.map((s) => [s.key, s.name])) : 'Nothing to pick.');
+
+async function saveScope(client: Client, base: string, input: string, known?: TrackerScope[]) {
+  const scopes = known ?? (await client.get<TrackerScope[]>(`${base}/scopes`));
+  const s = pickByName(input, scopes.map((x) => ({ ...x, label: x.key, names: [x.key, x.id, x.name] })), 'scope');
+  await client.request('PUT', `${base}/config`, { scopeId: s.id, scopeKey: s.key, scopeName: s.name });
+}
+
+// ---------------------------------------------------------------- PR review
+
+async function reviewOf(client: Client, input: string): Promise<PrReview> {
+  const list = await client.get<PrReview[]>('/reviews');
+  return pickByName(
+    input.replace(/^#/, ''),
+    list.map((r) => ({ r, label: `${r.id} (${r.repo}#${r.number})`, names: [r.id, String(r.number), `${r.repo}#${r.number}`] })),
+    'review',
+  ).r;
+}
+
+const EVENTS: Record<string, PrReviewEvent> = { comment: 'COMMENT', 'request-changes': 'REQUEST_CHANGES', approve: 'APPROVE' };
+/** "comment" | "request-changes" | "approve" → the GitHub review event. */
+export function parseEvent(v: string): PrReviewEvent {
+  const e = EVENTS[v.trim().toLowerCase().replace(/_/g, '-')];
+  if (!e) throw new Error('Review type must be comment, request-changes or approve.');
+  return e;
+}
+
+/** `cox review`: AI review of a pull request. Nothing is posted to GitHub until you say so. */
+export function registerReview(program: Command) {
+  const r = program.command('review').enablePositionalOptions().description('review a pull request with the team: start, read and edit the draft, then post it to GitHub');
+
+  common(r.command('list').description('PR reviews')).action(
+    run(async (o: Common) => {
+      const list = await (await connect(o)).get<PrReview[]>('/reviews');
+      print(o, list, () => reviewListText(list));
+    }),
+  );
+
+  common(r.command('new <pr>').description('start a review (PR link, owner/repo#n, or a number in this clone)').option('--bot <id>', 'which bot reviews')).action(
+    run(async (pr: string, o: Common & { bot?: string }) => {
+      const url = prUrl(pr, /^#?\d+$/.test(pr.trim()) ? originRepo() : null);
+      const rev = await (await connect(o)).post<PrReview>('/reviews', { url, ...(o.bot ? { botId: o.bot } : {}) });
+      print(o, rev, () => `✔ Review ${rev.id} started for ${rev.repo}#${rev.number}. It posts nothing.\n  Read it when ready: cox review show ${rev.id}`);
+    }),
+  );
+
+  common(r.command('show <id>').description('a review with its findings (id, prefix, PR number or owner/repo#n)').option('--diff', 'also print the diff')).action(
+    run(async (id: string, o: Common & { diff?: boolean }) => {
+      const client = await connect(o);
+      const d = await client.get<PrReviewDetail>(`/reviews/${enc((await reviewOf(client, id)).id)}`);
+      print(o, d, () => `${reviewDetailText(d)}${o.diff ? `\n\n${d.files.map((f) => `--- ${f.path} (+${f.additions} -${f.deletions})\n${f.diff}`).join('\n')}` : ''}`);
+    }),
+  );
+
+  common(
+    r
+      .command('edit <id>')
+      .description('change the draft before posting')
+      .option('--summary <text>', 'replace the review body')
+      .option('--summary-stdin', 'read the review body from stdin')
+      .option('--event <type>', 'comment | request-changes | approve')
+      .option('--add <spec>', 'add a finding: path:line:text (repeatable)', many)
+      .option('--severity <s>', 'severity for --add: blocker | major | minor | nit', 'minor')
+      .option('--set <n=text>', 'rewrite finding number n (repeatable)', many)
+      .option('--drop <n>', 'delete finding number n or id prefix (repeatable)', many)
+      .option('--note <text>', 'add a general note (repeatable)', many)
+      .option('--clear-notes', 'delete all general notes'),
+  ).action(
+    run(async (id: string, o: Common & { summary?: string; summaryStdin?: boolean; event?: string; add?: string[]; severity: string; set?: string[]; drop?: string[]; note?: string[]; clearNotes?: boolean }) => {
+      const client = await connect(o);
+      const rev = await reviewOf(client, id);
+      const patch = applyEdits(rev, { ...o, ...(o.summaryStdin ? { summary: (await readStdin()).trim() } : {}) });
+      const res = await client.patch<PrReview>(`/reviews/${enc(rev.id)}`, patch);
+      print(o, res, () => `✔ Draft updated: ${res.comments.length} findings, suggested ${res.suggestedEvent}.`);
+    }),
+  );
+
+  common(r.command('rerun <id>').description('run the review again').option('--allow-scripts', "let the PR's own scripts and tests run (needed for forks you trust)")).action(
+    run(async (id: string, o: Common & { allowScripts?: boolean }) => {
+      const client = await connect(o);
+      const rev = await reviewOf(client, id);
+      const res = await client.post<PrReview>(`/reviews/${enc(rev.id)}/rerun`, { allowScripts: o.allowScripts === true });
+      print(o, res, () => `✔ Review ${res.id} is running again.`);
+    }),
+  );
+
+  common(
+    r
+      .command('post <id>')
+      .description('post the review to GitHub as you (visible to everyone on the PR)')
+      .option('--event <type>', 'comment | request-changes | approve (default: comment)')
+      .option('--yes', 'skip the confirmation'),
+  ).action(
+    run(async (id: string, o: Common & { event?: string; yes?: boolean }) => {
+      const client = await connect(o);
+      const rev = await reviewOf(client, id);
+      const event = o.event ? parseEvent(o.event) : 'COMMENT';
+      if (!o.yes) {
+        const ok = await confirm(`Post ${event} with ${rev.comments.length} findings to ${rev.repo}#${rev.number} on GitHub?`);
+        if (!ok) throw new Error(process.stdin.isTTY === true ? 'Not posted.' : 'This posts to GitHub. Re-run with --yes to confirm.');
+      }
+      const res = await client.post<PrReview>(`/reviews/${enc(rev.id)}/post`, { event });
+      print(o, res, () => `✔ Posted ${event} to ${res.repo}#${res.number}: ${res.url}`);
+    }),
+  );
+
+  common(r.command('cleanup <id>').description("remove the review's working copy of the PR (keeps the review)")).action(
+    run(async (id: string, o: Common) => {
+      const client = await connect(o);
+      const rev = await reviewOf(client, id);
+      await client.post(`/reviews/${enc(rev.id)}/cleanup`);
+      print(o, { ok: true }, () => `✔ Cleaned up ${rev.id}.`);
+    }),
+  );
+
+  common(r.command('remove <id>').alias('rm').description('delete a review from Cox (nothing changes on GitHub)')).action(
+    run(async (id: string, o: Common) => {
+      const client = await connect(o);
+      const rev = await reviewOf(client, id);
+      await client.del(`/reviews/${enc(rev.id)}`);
+      print(o, { ok: true }, () => `✔ Removed ${rev.id}.`);
+    }),
+  );
+}
+
+interface Edits {
+  summary?: string;
+  event?: string;
+  add?: string[];
+  severity: string;
+  set?: string[];
+  drop?: string[];
+  note?: string[];
+  clearNotes?: boolean;
+}
+
+/** Turn edit flags into the PATCH body (comments are replaced as a whole list). Pure. */
+export function applyEdits(rev: PrReview, e: Edits): { summary?: string; suggestedEvent?: PrReviewEvent; comments?: PrReviewComment[]; general?: string[] } {
+  let comments = [...rev.comments];
+  const at = (ref: string) => {
+    const n = Number(ref);
+    if (Number.isInteger(n) && n >= 1 && n <= comments.length) return n - 1;
+    const i = comments.findIndex((c) => c.id.startsWith(ref));
+    if (i < 0) throw new Error(`No finding "${ref}". Numbers run 1-${comments.length}.`);
+    return i;
+  };
+  let touched = false;
+  for (const spec of e.set ?? []) {
+    const k = spec.indexOf('=');
+    if (k < 1) throw new Error(`--set takes n=text (got "${spec}")`);
+    const i = at(spec.slice(0, k));
+    comments[i] = { ...comments[i]!, body: spec.slice(k + 1), author: 'human' };
+    touched = true;
+  }
+  const dropped = new Set((e.drop ?? []).map(at));
+  if (dropped.size) {
+    comments = comments.filter((_, i) => !dropped.has(i));
+    touched = true;
+  }
+  if (!['blocker', 'major', 'minor', 'nit'].includes(e.severity)) throw new Error('Severity must be blocker, major, minor or nit.');
+  for (const spec of e.add ?? []) {
+    const m = /^(.+?):(\d+):(.+)$/s.exec(spec);
+    if (!m) throw new Error(`--add takes path:line:text (got "${spec}")`);
+    comments.push({ id: `h${Date.now().toString(36)}${comments.length}`, path: m[1]!, line: Number(m[2]), side: 'RIGHT', body: m[3]!.trim(), severity: e.severity as PrReviewComment['severity'], author: 'human' });
+    touched = true;
+  }
+  const general = e.clearNotes ? [] : e.note?.length ? [...rev.general, ...e.note] : undefined;
+  const out = {
+    ...(e.summary !== undefined ? { summary: e.summary } : {}),
+    ...(e.event ? { suggestedEvent: parseEvent(e.event) } : {}),
+    ...(touched ? { comments } : {}),
+    ...(general ? { general } : {}),
+  };
+  if (!Object.keys(out).length) throw new Error('Nothing to change. See: cox review edit --help');
+  return out;
+}

@@ -3,10 +3,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ProjectPaths } from '../../core/paths.js';
 import { formatAddress, loadProject, primaryOf, projectsWithRepo } from '../../core/workspaces/index.js';
-import { API_PREFIX, TOKEN_HEADER } from '../../shared/constants.js';
+import { API_PREFIX, TOKEN_HEADER, TOKEN_QUERY, WS_PATH } from '../../shared/constants.js';
 import { liveSession, readSession, type SessionInfo } from '../../server/runner/background.js';
 import { launchServer } from '../../server/workspaces/launcher.js';
-import type { FeedMessage } from '../../shared/types/index.js';
+import type { ClientMessage, FeedMessage, ServerMessage } from '../../shared/types/index.js';
+
+/** The realtime channel, as the CLI sees it. */
+export interface CoxSocket {
+  send(msg: ClientMessage): void;
+  close(): void;
+  /** Resolves when the socket closes. */
+  closed: Promise<void>;
+}
 
 /** Which Cox server a command talks to: a saved project (by its primary repo) or a plain repo. */
 export interface Target {
@@ -120,7 +128,37 @@ export class CoxClient {
   get = <T>(route: string) => this.request<T>('GET', route);
   post = <T>(route: string, body: unknown = {}) => this.request<T>('POST', route, body);
   patch = <T>(route: string, body: unknown) => this.request<T>('PATCH', route, body);
+  put = <T>(route: string, body: unknown) => this.request<T>('PUT', route, body);
   del = <T>(route: string) => this.request<T>('DELETE', route);
+
+  /**
+   * Open the realtime channel the web UI uses (chat with bots, live state pushes). Never sends
+   * Focus, so a terminal never becomes the tab that runs in-app browser commands.
+   */
+  async socket(onMessage: (m: ServerMessage) => void, opts: { signal?: AbortSignal } = {}): Promise<CoxSocket> {
+    const WS = (globalThis as { WebSocket?: typeof WebSocket }).WebSocket;
+    if (!WS) throw new Error('Live chat needs Node 22 or newer (global WebSocket).');
+    const url = `ws://127.0.0.1:${this.session.port}${WS_PATH}?${TOKEN_QUERY}=${encodeURIComponent(this.session.token)}`;
+    const ws = new WS(url);
+    await new Promise<void>((resolve, reject) => {
+      ws.addEventListener('open', () => resolve(), { once: true });
+      ws.addEventListener('error', () => reject(new Error("Couldn't open the live channel to Cox.")), { once: true });
+    });
+    ws.addEventListener('message', (e) => {
+      try {
+        onMessage(JSON.parse(String(e.data)) as ServerMessage);
+      } catch {
+        /* skip a malformed message */
+      }
+    });
+    const closed = new Promise<void>((resolve) => ws.addEventListener('close', () => resolve(), { once: true }));
+    opts.signal?.addEventListener('abort', () => ws.close(), { once: true });
+    return {
+      send: (msg) => ws.send(JSON.stringify(msg)),
+      close: () => ws.close(),
+      closed,
+    };
+  }
 
   /**
    * Follow the live feed (one goal, or everything) until `signal` aborts or the server goes away.

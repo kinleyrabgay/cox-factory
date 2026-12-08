@@ -16,6 +16,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **CI:** `docs/ci/cox-goal.yml` runs a goal from a labelled issue or by hand and opens a draft PR. `COX_PERMISSION_MODE` (ask-all, ask-writes, auto) overrides the permission mode for a run.
 - API: `GET /api/inbox`, `POST /api/inbox/questions/:id`, `POST /api/inbox/approvals/:id`, and `GET /api/feed?goal=` (live events as server-sent events). Owner-only.
 
+### Added — The control room in the terminal
+
+- **`cox ui`** (alias `cox tui`): full-screen terminal app with Inbox, Goals, Team (live chat with each bot), Tasks, Activity, Automation and Security, live over the WebSocket. Single-key actions for approving plans, allowing tool calls, answering questions, requesting changes, shipping, stopping bots, moving tasks, running schedules and resolving findings. No new dependencies.
+- **`cox chat <bot> [message]`**: one-shot or live chat with a bot, streaming the reply; tool approvals and questions are asked inline; `--attach`, `--json`.
+- **`cox bot`** now goes through the server: `list|show|add|edit|remove|reset`, `skill add|remove`, `memory show|set|keep|ignore`.
+- **`cox task`**, **`cox schedule`** (natural-language times), **`cox trigger`**, **`cox brief`**.
+- **`cox github`**, **`cox sentry`** (incl. autopilot), **`cox linear`**, **`cox jira`**: connect, browse, hand off; **`cox review`** for PR reviews (posting asks first or needs `--yes`).
+- **`cox security`**, **`cox audit`**, **`cox ledger`**, **`cox insights`**, **`cox usage`**, **`cox proof`**, **`cox settings`**, **`cox integrations`**, **`cox config`**, **`cox models`**, **`cox info`**, **`cox alerts`**, **`cox engine`**, **`cox servers`** (MCP servers).
+- Every command takes `--project` and `--json`; ids accept a unique prefix. Secrets come from stdin or a hidden prompt and are never printed.
+
 ### Changed
 
 - **Renamed to Cox** (short for coxswain, who steers the crew). The command is `cox`, the npm package is `@kinleyrabgay/coxswain`, the repo is `kinleyrabgay/coxswain`, and project files live in `.cox/` (home folder `~/.cox`). Goal branches are `cox/<goal-id>`, environment variables are `COX_*`, and skills are addressed as `cox:<skill>`.
