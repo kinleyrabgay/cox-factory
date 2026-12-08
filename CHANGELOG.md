@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Letter avatars**: bots show 1–3 letters (`TL`, `P`, `D`, `QA`, `R`, `SA`) in the web UI and the CLI. Templates use letters; emoji avatars from older setups show the bot's initials.
+
 ## [0.0.2] - 2026-12-08
 
 ### Added
@@ -22,8 +26,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Mouse** in `cox ui`: click tabs, list rows, key chips (`y allow`, `1`–`9` options, the hint bar) and the message box; the wheel scrolls the list or the detail pane. `COX_UI_MOUSE=off` turns it off.
 - **Answer questions where they're asked**: a bot's question shows in Team and Flow with its options; `1`–`9` picks one, `r` or `i` answers in your own words.
 - **Light theme**: `T` switches dark/light and remembers it (`~/.cox/ui.json`); `COX_UI_THEME` overrides.
-
-- **Letter avatars**: bots show 1–3 letters (`TL`, `P`, `D`, `QA`, `R`, `SA`) in the web UI and the CLI. Templates use letters; emoji avatars from older setups show the bot's initials.
 
 ### Fixed
 
