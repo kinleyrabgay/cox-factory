@@ -20,6 +20,8 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 [Install](#-install) ·
 [Quick start](#-quick-start) ·
 [How it works](#%EF%B8%8F-how-it-works) ·
+[Readback](#%EF%B8%8F-readback-say-it-your-way) ·
+[Plan folder](#-the-plan-folder) ·
 [Playbooks](#-playbooks) ·
 [Blueprint](#-the-blueprint) ·
 [Docs](#-documentation) ·
@@ -97,7 +99,7 @@ Commit `.cox/blueprint/` so your team and every agent share the same rules. A fu
  /cox-mode <task>
        │
        ▼
-   Route ──► Scout ──► ⛔ Clarify ──► Plan + test cases ──► ⛔ Approve
+   Route ──► Scout ──► ⛔ Clarify / readback ──► Plan + test cases ──► ⛔ Approve
                                                                 │
        ┌────────────────────────────────────────────────────────┘
        ▼
@@ -125,6 +127,52 @@ Ruling: rows with a blank SKU are reported, not imported — AC3 is silent — c
 ### The ten rules every run follows
 
 1. Goal first. 2. Evidence before claims. 3. Name the data shape before logic. 4. Smallest change the evidence justifies. 5. Follow the blueprint; write down every deviation. 6. Tests at agreed seams, red before green, one slice at a time. 7. The builder never reviews its own work. 8. Rulings, not stalls. 9. Every loop has a cap. 10. Lessons become structure.
+
+## 🗣️ Readback: say it your way
+
+You don't have to write a perfect ticket. Dump the idea the way you'd say it to a colleague, and the factory reads it back before doing anything:
+
+```
+/readback the sales guys export orders to excel every monday and fix the dates by hand,
+maybe email it?? dont touch the old export button, finance uses it
+```
+
+```
+What I heard      Sales wants a weekly orders export they can use as-is.
+Why               Someone fixes date formats by hand every Monday. (guess: ISO vs DD.MM.YYYY)
+Done looks like   Last week's orders download with the right dates · opens in Excel, no fixes
+Constraints       The existing export button stays as it is
+Not included      Emailing it (you weren't sure; easy next step)
+I'm assuming      "Last week" = Monday to Sunday · same columns as today
+Questions         1. Date format? [recommended: DD.MM.YYYY]
+Next              /cox-mode feature, about 2 tasks
+Is that right?
+```
+
+Say `yes` or correct it. Nothing is built until you confirm. The confirmed version is saved to `.plan/<slug>/brief.md` with your original words.
+
+You can also skip `/readback`: when you give `/cox-mode` a raw dump instead of an issue or an error, it does the readback by itself at the Clarify step, so it never adds an extra stop. Full example: [docs/examples.md](docs/examples.md#a-rough-idea).
+
+## 📂 The plan folder
+
+Every goal gets a folder at the repo root, committed with its PR, so the reasoning travels with the code:
+
+```
+.plan/840-bulk-price-import/
+├── brief.md        the confirmed readback, with your original words
+├── plan.md         goal, acceptance criteria, phases, test cases: edit it any time
+├── decisions.md    clarify answers, rulings, and every edit you made
+├── review.md       review rounds, newest last
+└── evidence/       screenshots, logs and timings the PR links to
+```
+
+**Your edits win.** Change an acceptance criterion, delete a phase or add a note in `plan.md`, before approving or mid-build. Before every step the factory checks for your edits, applies them, and logs what it did:
+
+```
+Plan edit: AC2 now 10,000 rows (was 5,000) — reopened task 1 and TC9; parser streams instead of loading the file
+```
+
+Add `.plan/**/.agent-copy.md` to `.gitignore`: it is the factory's private copy of `plan.md`, used to spot your edits.
 
 ## 🧭 Playbooks
 
