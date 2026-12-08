@@ -158,6 +158,20 @@ rules: [ARCH-1, MONEY-1]
 | Reviewer | all rules in play: every finding cites a rule id |
 | QA | `surfaces`, `commands.dev`, `commands.e2e` |
 | Guard hook | `protected` (ask first), `generated` (blocked), `git.base` (no pushes to it) |
+| `risk.mjs` | `security_paths` and `high_risk_paths`: a change touching them always gets the security or adversary pass, whatever the agent thinks of it |
+
+### Rules a tool enforces
+
+A rule with `check` is enforced by a command, not by a reviewer remembering it. Prefer this for every `block` rule a linter can express, so a broken rule fails `lint` for people and agents alike:
+
+```yaml
+rules:
+  - id: ARCH-2
+    level: block
+    rule: "Components never inject Apollo, HttpClient or any *Api service; they inject facades only."
+    paths: ["libs/**/components/**/*.ts"]
+    check: npx eslint --rule '{"no-restricted-imports": ["error", {"patterns": [{"group": ["**/services/*-bl", "**/services/*-api"], "message": "Components inject facades only (ARCH-1)"}]}]}' "libs/**/components/**/*.ts"
+```
 
 ## Keeping it alive
 

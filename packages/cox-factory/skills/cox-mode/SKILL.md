@@ -42,7 +42,7 @@ Pick one playbook from the request and its size, then read that file. If the req
 
 | Request | Playbook |
 |---|---|
-| defect, crash, error report, regression | `playbooks/bug-fix.md` |
+| defect, crash, error report, regression | `playbooks/bug-fix.md` (small, confirmed fixes take its fast lane) |
 | new or changed behavior, 1–5 tasks | `playbooks/feature.md` |
 | foggy idea, or 6+ tasks, or "plan this epic" | `playbooks/wayfinder.md` |
 | page, screen or component from a design | `playbooks/ui.md` |
@@ -76,10 +76,12 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 | Build | `cox-builder` agent, fresh per task | one slice at a time: failing test → code → blueprint `commands` | |
 | Task review | `cox-reviewer` agent | spec verdict + quality verdict, each finding citing a rule or AC | fix loop ≤3 |
 | Proof | `cox-qa` agent | evidence on the blueprint `surfaces`; every test case gets a status | |
-| Security | `cox-security` agent | exploitable findings in the diff only | findings → back to Build |
-| Interrogate | `cox-adversary` ×2–3 | only findings proven by a run | when complexity is H or the area is auth, money or data loss |
+| Security | `cox-security` agent | exploitable findings in the diff only | when `risk.mjs` says `security`; findings → back to Build |
+| Interrogate | `cox-adversary` ×2–3 | only findings proven by a run | when `risk.mjs` says `adversary` (money, auth, data loss) or complexity is H |
 | Final review | `cox-reviewer` | whole-branch review with three verdicts: spec, quality and **intent** (does it solve what `brief.md` says?); one fix wave | intent ❌ → one question |
 | Ship | Lead | commits, PR (`references/pr-body.md`) | stop before merge |
+
+**Risk is computed, not judged.** After the build, run `node <this folder>/risk.mjs <base>`. It reads the diff and the blueprint's `security_paths` / `high_risk_paths` and prints whether the change needs the security pass, the adversary pass, and whether it fits the bug-fix fast lane. Do what it says. A ruling may **add** a pass it did not ask for; it may never skip one it did. Put its output in `evidence/risk.json`.
 
 The two ⛔ gates are the only planned stops before code; a readback never adds a third. After approval, the run continues on rulings until the PR is open.
 

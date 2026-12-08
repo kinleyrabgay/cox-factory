@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+// cox-factory risk: decide from the diff, not from judgement, whether a change needs the security
+// pass and the adversary (interrogate) pass, and whether it is small enough for the bug-fix fast lane.
+//
+//   node <this folder>/risk.mjs [base]          # prints JSON; base defaults to the blueprint's git.base or main
+//
+// Blueprint keys (top-level lists, gitignore-style globs):
+//   security_paths:  [...]   a change touching these always gets the security pass
+//   high_risk_paths: [...]   ... and these always get the adversary pass (money, auth, data loss)
+// Built-in triggers apply with or without a blueprint.
+
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Self-contained (no imports from the plugin) so it works wherever the skill folder is copied:
+// the plugin, a project's .claude/skills, or Cox's skill library.
+
+/** Top-level list values from blueprint.yaml: `key: [a, b]` or `key:` followed by `  - a` lines. */
+export function readList(yaml, key) {
+  const lines = yaml.split(/\r?\n/);
+  const i = lines.findIndex((l) => new RegExp(`^${key}\\s*:`).test(l));
+  if (i < 0) return [];
+  const unquote = (s) => s.trim().replace(/^['"]|['"]$/g, '');
+  const inline = lines[i].replace(/#.*$/, '').match(/:\s*\[(.*)\]\s*$/);
+  if (inline) return inline[1].split(',').map(unquote).filter(Boolean);
+  const out = [];
+  for (const l of lines.slice(i + 1)) {
+    if (/^\s*(#.*)?$/.test(l)) continue;
+    const m = l.match(/^\s+-\s+(.+?)\s*(#.*)?$/);
+    if (!m) break;
+    out.push(unquote(m[1]));
+  }
+  return out;
+}
+
+const readScalar = (yaml, parent, key) =>
+  yaml.match(new RegExp(`^${parent}\\s*:\\s*\\n((?:[ \\t]+.*\\n?)*)`, 'm'))?.[1].match(new RegExp(`^\\s+${key}\\s*:\\s*['"]?([^'"#\\n]+)`, 'm'))?.[1].trim();
+
+/** gitignore-style glob → RegExp; a pattern without a slash matches the basename anywhere. */
+function globToRegExp(glob) {
+  const g = glob.replace(/^\.\//, '');
+  let re = '';
+  for (let i = 0; i < g.length; i++) {
+    const c = g[i];
+    if (c === '*' && g[i + 1] === '*') {
+      if (g[i + 2] === '/') { re += '(?:.*/)?'; i += 2; } else { re += '.*'; i += 1; }
+    } else if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp(g.includes('/') ? `^${re}$` : `(?:^|/)${re}$`);
+}
+const matchesAny = (p, globs) => globs.some((g) => globToRegExp(g).test(p));
+
+/** Paths that always mean security-relevant work, in any stack. */
+export const BUILTIN_SECURITY_PATHS = [
+  '**/auth/**', '**/*auth*.*', '**/*login*.*', '**/*session*.*', '**/*token*.*', '**/*permission*.*', '**/*guard*.*',
+  '**/*interceptor*.*', '**/middleware/**', '**/*middleware*.*', '**/api/**', '**/routes/**', '**/*.routes.*', '**/*controller*.*',
+  '**/*upload*.*', '**/*download*.*', '**/*export*.*', '**/*.sql', '**/migrations/**',
+  'package.json', 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'requirements*.txt', 'pyproject.toml', 'pubspec.yaml',
+  '.github/workflows/**', 'Dockerfile', '**/*.env*', '**/AndroidManifest.xml', '**/Info.plist',
+];
+
+/** Paths that always mean the adversary pass: money, identity, deletion. */
+export const BUILTIN_HIGH_RISK_PATHS = [
+  '**/*payment*.*', '**/*billing*.*', '**/*invoice*.*', '**/*price*.*', '**/*pricing*.*', '**/*refund*.*',
+  '**/auth/**', '**/*auth*.*', '**/*permission*.*', '**/migrations/**',
+];
+
+/** Added lines that mean security-relevant code, whatever the path. */
+export const SECURITY_PATTERNS = [
+  [/innerHTML|dangerouslySetInnerHTML|bypassSecurityTrust|v-html|\|\s*safe\b|mark_safe/, 'raw HTML'],
+  [/\beval\(|new Function\(|child_process|subprocess|os\.system|execSync|execFile/, 'code or command execution'],
+  [/\$queryRawUnsafe|\.raw\(|execute\(\s*[`'"].*\$\{|cursor\.execute\(.*%/, 'raw query'],
+  [/fetch\(|axios\.|HttpClient|requests\.(get|post)|http\.request/, 'outbound request'],
+  [/localStorage|sessionStorage|document\.cookie|SharedPreferences|AsyncStorage/, 'client storage'],
+  [/\b(password|passwd|secret|apiKey|api_key|credentials?|accessToken|refreshToken|bearer)\b/i, 'credential handling'],
+  [/cors\(|Access-Control-Allow|withCredentials/, 'CORS or credentials'],
+];
+
+/** Money words in added lines: the adversary pass looks for rounding, sign and limit bugs. */
+export const MONEY_PATTERNS = /[Pp]ric(e|ing)|PRICE|[Aa]mount|[Dd]iscount|[Rr]efund|[Cc]urrency|[Ii]nvoice|[a-z](Fee|Fees|Vat|Tax|Etf|Mrc|Otc)\b|\b(fee|fees|Fee|vat|tax|Tax|etf|Etf|mrc|otc)\b|(^|[^A-Za-z])(ETF|MRC|OTC|FEE|VAT|TAX|PRICE)(_|\b)/;
+
+/** The fast lane's limits: a bug fix this small skips scout, planner and QA agents (review stays). */
+export const FAST_LANE = { maxFiles: 4, maxLines: 80 };
+
+/**
+ * Decide from a diff. `files` are repo-relative paths with their added lines;
+ * `yaml` is the blueprint text ('' when there is none).
+ */
+export function assess(files, yaml = '') {
+  const securityPaths = [...BUILTIN_SECURITY_PATHS, ...readList(yaml, 'security_paths')];
+  const highRiskPaths = [...BUILTIN_HIGH_RISK_PATHS, ...readList(yaml, 'high_risk_paths')];
+  const security = [];
+  const adversary = [];
+  let lines = 0;
+  for (const f of files) {
+    lines += f.added.length + (f.removed ?? 0);
+    if (/\.(md|txt|snap)$/.test(f.path) || /(^|\/)\.plan\//.test(f.path)) continue;
+    const isTest = /(\.|_)(spec|test)\.|(^|\/)(__tests__|test|tests)\//.test(f.path);
+    if (matchesAny(f.path, securityPaths)) security.push(`${f.path}: security path`);
+    if (matchesAny(f.path, highRiskPaths)) adversary.push(`${f.path}: high-risk path`);
+    if (isTest) continue;
+    for (const [re, what] of SECURITY_PATTERNS) {
+      const hit = f.added.find((l) => re.test(l));
+      if (hit) { security.push(`${f.path}: ${what}`); break; }
+    }
+    // Removed lines count too: deleting a fee rule is as risky as adding one.
+    if ([...f.added, ...(f.removedLines ?? [])].some((l) => MONEY_PATTERNS.test(l))) adversary.push(`${f.path}: money logic`);
+  }
+  const code = files.filter((f) => !/(^|\/)\.plan\//.test(f.path) && !/\.(md|txt)$/.test(f.path));
+  return {
+    security: security.length > 0 || adversary.length > 0,
+    adversary: adversary.length > 0,
+    fastLane: code.length <= FAST_LANE.maxFiles && lines <= FAST_LANE.maxLines && adversary.length === 0,
+    files: code.length,
+    lines,
+    reasons: { security, adversary },
+  };
+}
+
+/** Parse `git diff --unified=0` into [{ path, added, removed }]. */
+export function parseDiff(text) {
+  const out = [];
+  let cur = null;
+  for (const l of String(text).split('\n')) {
+    const m = l.match(/^\+\+\+ b\/(.+)$/);
+    if (m) { cur = { path: m[1], added: [], removed: 0, removedLines: [] }; out.push(cur); continue; }
+    if (!cur || l.startsWith('+++') || l.startsWith('---')) continue;
+    if (l.startsWith('+')) cur.added.push(l.slice(1));
+    else if (l.startsWith('-')) { cur.removed++; cur.removedLines.push(l.slice(1)); }
+  }
+  return out;
+}
+
+function main() {
+  const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  let yaml = '';
+  try { yaml = fs.readFileSync(path.join(root, '.cox', 'blueprint', 'blueprint.yaml'), 'utf8'); } catch { /* none */ }
+  const base = process.argv[2] ?? readScalar(yaml, 'git', 'base') ?? 'main';
+  const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const mb = git(['merge-base', base, 'HEAD']).stdout.trim() || base;
+  // Committed work since the base, uncommitted edits, and new files (without touching the index).
+  let diff = git(['diff', '--unified=0', mb]).stdout;
+  for (const f of git(['ls-files', '--others', '--exclude-standard']).stdout.split('\n').filter(Boolean))
+    diff += git(['diff', '--no-index', '--unified=0', '/dev/null', f]).stdout.replace(/^\+\+\+ b\/\.?\/?/m, '+++ b/');
+  console.log(JSON.stringify({ base: mb, ...assess(parseDiff(diff), yaml) }, null, 2));
+}
+
+const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
+if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) main();

@@ -19,7 +19,20 @@
    TC1 is the regression test. For a 1–2 file fix with a confirmed cause, no plan approval gate is needed; otherwise ⛔ approve.
 9. **Build.** The failing test commits first; the fix lands on top. Smallest change the evidence justifies.
 10. **Verify on the same surface.** The original repro now passes. Unit tests show branch behavior, not that the bug is gone.
-11. **Review** (fix loop), **security** if the fix touches input handling or auth, then **ship**.
+11. **Review** (fix loop), then **security** and **interrogate** when `risk.mjs` says so (never skipped on judgement), then **ship**.
+
+## Fast lane
+
+Most bugs are small. When the cause is **Confirmed** after step 6 and the fix stays in one area, take the fast lane: the steps that catch real problems stay, the agents that only add context don't.
+
+- Write `plan.md` short: Goal, Root cause, the test cases. No planner agent; you write it.
+- Build it yourself: regression test first (committed), then the fix. No builder agent.
+- Run the blueprint `commands` for the touched project yourself and save the output to `evidence/`. No QA agent.
+- Run `node <cox-mode folder>/risk.mjs <base>`. If it says `fastLane: false` (too many files or lines, or money, auth or data-loss code), leave the fast lane: start a fresh builder for anything left and run the full pipeline from Review.
+- **Review stays.** One fresh `cox-reviewer` with spec, quality and intent verdicts, at most 2 rounds. This is the step that catches broken architecture rules, so it is never skipped.
+- Security and adversary passes run when `risk.mjs` says so, as always.
+
+Say `bug-fix · fast lane` in the route line.
 
 **Reply:** what was broken, root cause with status, the fix, how you verified. Paste failing-then-passing output verbatim.
 

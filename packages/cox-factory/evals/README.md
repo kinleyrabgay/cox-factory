@@ -83,6 +83,8 @@ The best tasks are real tickets your team already closed. Point the task at the 
 
 - `overlay` brings in files from another ref (a blueprint written after the old commit), committed into the starting point so they don't count as the agent's change. `setup` output is committed the same way.
 - The clone has no remote, so nothing a run does can reach the real repository.
+- Checks run with `EVAL_BASE` set to the starting commit, for scripts that check only new code (`node tools/scripts/check-arch.mjs $EVAL_BASE`).
+- A clone does not inherit `core.hooksPath`, so git hooks (husky) don't run unless `setup` turns them on: `git config core.hooksPath .husky`.
 - Write the prompt the way the ticket was written, not the way the fix was. Name an API only when the ticket would have.
 - Keep these tasks in a private folder and run them with `--tasks-dir`: they describe your code and must not ship in this package. Keep prompts in the words a real person would use: the gap between what they say and what they mean is what the factory is meant to close.
 

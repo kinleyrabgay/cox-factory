@@ -61,7 +61,7 @@ export function loadTasks(dir, only) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-const sh = (cmd, cwd, timeoutMs = 600_000) => spawnSync(cmd, { cwd, shell: true, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
+const sh = (cmd, cwd, timeoutMs = 600_000, env = {}) => spawnSync(cmd, { cwd, shell: true, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...env } });
 const git = (args, cwd) => spawnSync('git', args, { cwd, encoding: 'utf8' });
 
 const home = (p) => p.replace(/^~(?=\/|$)/, os.homedir());
@@ -120,15 +120,16 @@ export function changedSince(work, base) {
  * Copy the hidden tests in (from `hidden/`, or from git with `hidden: { ref, paths }`), run the
  * task's check, then each project check (`checks: { lint: "...", types: "..." }`).
  */
-export function hiddenCheck(task, work) {
+export function hiddenCheck(task, work, base) {
+  const env = base ? { EVAL_BASE: base } : {};
   const hidden = path.join(task.dir, 'hidden');
   if (task.hidden?.ref) fromRef(work, task.hidden);
   else if (fs.existsSync(hidden)) fs.cpSync(hidden, work, { recursive: true });
-  const r = sh(home(task.check), work, 900_000);
+  const r = sh(home(task.check), work, 900_000, env);
   const checks = {};
   let output = `${r.stdout ?? ''}${r.stderr ?? ''}`;
   for (const [name, cmd] of Object.entries(task.checks ?? {})) {
-    const c = sh(home(cmd), work, 900_000);
+    const c = sh(home(cmd), work, 900_000, env);
     checks[name] = c.status === 0;
     if (c.status !== 0) output += `\n--- ${name} failed ---\n${c.stdout ?? ''}${c.stderr ?? ''}`;
   }
@@ -152,15 +153,17 @@ export function checkFixtures(tasks) {
   const out = [];
   for (const task of tasks) {
     const before = prepare(task);
-    const start = hiddenCheck(task, before.work);
+    const start = hiddenCheck(task, before.work, before.base);
     const failsBefore = !start.passed;
     cleanup(before.work);
     let passesAfter = null;
     if (hasSolution(task)) {
       const after = prepare(task);
       applySolution(task, after.work);
-      const check = hiddenCheck(task, after.work);
-      passesAfter = check.passed && Object.values(check.checks).every(Boolean);
+      const check = hiddenCheck(task, after.work, after.base);
+      // A real fix can predate a check added later (solution.mayFail): it still proves the task can be solved.
+      const mayFail = new Set(task.solution?.mayFail ?? []);
+      passesAfter = check.passed && Object.entries(check.checks).every(([name, ok]) => ok || mayFail.has(name));
       if (!passesAfter) process.stderr.write(check.output);
       cleanup(after.work);
     }
@@ -178,7 +181,7 @@ function runOne(task, arm, run, o) {
   const claude = parseClaudeJson(r.stdout);
   if (!claude.durationMs) claude.durationMs = Date.now() - started;
   const diff = changedSince(work, base);
-  const check = hiddenCheck(task, work);
+  const check = hiddenCheck(task, work, base);
   const score = scoreRun({ checkPassed: check.passed, checks: check.checks, claude, diff, scope: scopeCheck(diff.files, task), task });
   console.log(`${score.passed ? 'pass' : 'FAIL'} · hidden ${check.passed ? '✓' : '✗'}${score.failedChecks.length ? ` · failed: ${score.failedChecks.join(', ')}` : ''} · $${score.costUsd.toFixed(2)} · ${score.minutes} min`);
   const log = { task: task.id, arm, run, score, files: diff.files, claudeExit: r.status, check: check.output.slice(-4000), work: o.keep ? work : undefined };

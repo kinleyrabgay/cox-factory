@@ -51,6 +51,14 @@ protected:
   - .github/**
   - "*.config.*"
 
+# Changes touching these always get the security pass (on top of built-in ones: auth, routes, uploads, deps...).
+security_paths:
+  - src/api/**
+
+# Changes touching these always get the adversary pass: where a quiet bug costs money or data.
+high_risk_paths:
+  - src/features/billing/**
+
 # Never edited by hand; regenerate with commands.generate.
 generated:
   - src/gql/**
