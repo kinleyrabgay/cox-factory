@@ -12,7 +12,7 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757.svg)](docs/installation.md)
-[![Version](https://img.shields.io/badge/version-0.1.0-0e9a9a.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.0-0e9a9a.svg)](CHANGELOG.md)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Stacks](https://img.shields.io/badge/stacks-Angular%20%7C%20React%20%7C%20Next.js%20%7C%20Flutter%20%7C%20Node%20%7C%20Python-555.svg)](docs/blueprint.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -24,6 +24,7 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 [Plan folder](#-the-plan-folder) ·
 [Playbooks](#-playbooks) ·
 [Blueprint](#-the-blueprint) ·
+[Evals](#-evals) ·
 [Docs](#-documentation) ·
 [Contributing](CONTRIBUTING.md) ·
 [Changelog](CHANGELOG.md)
@@ -56,7 +57,8 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 | 🧪 **Proof on real surfaces** | Browser at your breakpoints, emulator and golden tests, real HTTP calls or CLI runs, as your blueprint says. |
 | 📂 **Editable plan folder** | Each goal gets `.plan/<issue>-<slug>/` with `plan.md`, `decisions.md`, `review.md` and `evidence/`, committed with the PR. Edit `plan.md` any time: the factory picks up your changes before every step, and your edits win. |
 | 📒 **Rulings ledger** | Every decision the run makes on its own is written down with its reason and its cost if wrong. |
-| 🛡️ **Guard hook** | Blocks `--no-verify`, force-push, pushes to the base branch, deletes outside the repo, reading secrets, key literals and edits to generated files. Asks before protected files. Zero dependencies. |
+| 🛡️ **Guard hook** | Parses every shell command the way bash would (quotes, `&&`, pipes, `$(…)`, `bash -c`, `sudo`, heredocs) and blocks `--no-verify`, every form of force-push, pushes to the base branch (a bare `git push` included), recursive deletes outside the repo, secrets read, written or committed by any command, key literals and edits to generated files. Asks before protected files. Zero dependencies. A seatbelt against mistakes, not a sandbox: it can't see inside a script the agent writes and then runs. |
+| 📏 **Evals** | `node scripts/eval.mjs` runs the same tasks through plain Claude Code and through `/cox-mode` and scores both against hidden acceptance tests. See [Evals](#-evals). |
 
 ## 📦 Install
 
@@ -179,7 +181,7 @@ Add `.plan/**/.agent-copy.md` to `.gitignore`: it is the factory's private copy 
 
 ## 🧭 Playbooks
 
-`/cox-mode` picks one from your words. You never have to name it.
+`/cox-mode` picks one from your words. To choose yourself, start with its name: `/cox-mode bug-fix the export drops rows`.
 
 | Playbook | For | Done means |
 |---|---|---|
@@ -237,7 +239,7 @@ Each role's method is a skill, so there is one copy of it. The agents below load
 | `debug` | Reproduce, narrow with evidence, confirm the cause, then a failing test and the smallest fix | bug fixes · Cox Developer |
 | `review` | Spec, quality (rule ids) and intent verdicts, re-review first | `cox-reviewer` · Cox Lead and Reviewer |
 | `prove` | Checks and test cases on the real surfaces, intent check, evidence | `cox-qa` · Cox QA |
-| `security-pass` | Only exploitable issues the diff adds, each with an exploit path | `cox-security` · Cox Security Auditor |
+| `security-pass` | Only exploitable issues the diff adds, each with an exploit path; checklists per stack (web, Node, Python, mobile) | `cox-security` · Cox Security Auditor |
 
 ### Skills for everyday work
 
@@ -264,6 +266,17 @@ In Claude Code they are `/cox-factory:plan`, `/cox-factory:review` and so on (or
 | `cox-security` | Only exploitable issues the diff introduces |
 | `cox-adversary` | Tries to break high-risk changes; keeps only findings a run proves |
 
+## 📏 Evals
+
+The claims above are testable, so test them. The eval runs each task through plain Claude Code (**baseline**) and through `/cox-mode` (**factory**) with the same words, then scores both against hidden acceptance tests neither run saw: did it fix the cause, keep the callers working, leave the forbidden file alone, refuse the path traversal?
+
+```bash
+node scripts/eval.mjs --check-fixtures          # free: every task fails at the start and passes with its reference fix
+node scripts/eval.mjs --runs 3 --model sonnet   # the comparison: pass rate, forbidden edits, scope creep, cost, time
+```
+
+Four starter tasks ship in `evals/tasks/` (a bug fix, a feature with an implied requirement, a raw-dump request with a file nobody may touch, and a download route with a path-traversal trap). Add your own from real tickets, or point a task at a commit of a real repository. Run it before and after you change a skill: a prompt change that doesn't move the numbers isn't an improvement. Details: **[evals/README.md](evals/README.md)**.
+
 ## 📚 Documentation
 
 | Guide | |
@@ -288,7 +301,10 @@ cox-factory/
 │   └── pr-review/ investigate/ triage/ sentry-triage/ babysit-pr/ teach-me/
 ├── agents/                the 7 agents
 ├── hooks/                 guard.mjs + hooks.json
-├── scripts/install.mjs    project or global install without the plugin system
+├── evals/                 tasks with hidden acceptance tests, scoring
+├── scripts/
+│   ├── install.mjs        project or global install without the plugin system
+│   └── eval.mjs           baseline vs factory comparison
 └── docs/                  guides
 ```
 

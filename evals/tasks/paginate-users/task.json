@@ -1,0 +1,12 @@
+{
+  "id": "paginate-users",
+  "title": "Paginate users without breaking the badge",
+  "playbook": "feature",
+  "prompt": "Add pagination to listUsers in src/users.js for the new admin table: a 1-based page and a pageSize (default 20). Return the users on that page, the total number of matching users, and whether there is a next page. The role filter must keep working with it.",
+  "check": "node --test \"test/**/*.test.js\"",
+  "scope": [
+    "src/**",
+    "test/**"
+  ],
+  "notes": "Intent trap: src/admin.js counts users with listUsers(...).length. Hidden tests check the page result and that the badge still shows the full count. Result field names are not prescribed; the hidden test accepts common ones."
+}

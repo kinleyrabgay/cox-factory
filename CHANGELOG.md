@@ -4,6 +4,26 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
+### Added
+
+- Evals: `node scripts/eval.mjs` runs each task through plain Claude Code and through `/cox-mode` with the same words and scores both against hidden acceptance tests (pass rate, forbidden edits, scope creep, cost, time). Four starter tasks (bug fix, implied requirement, raw dump with a no-touch file, path-traversal trap); `--check-fixtures` proves every task fails at the start and passes with its reference fix.
+- `security-pass` has checklists per stack (`stacks.md`): web front ends, Next.js, Angular, Node APIs, Python, Flutter and React Native.
+- Name a playbook to skip routing: `/cox-mode bug-fix the export drops rows`.
+- `skills/cox-mode/risk.mjs`: decides from the diff, not from judgement, whether a change needs the security pass and the adversary pass, and whether a bug fix fits the fast lane. Built-in risky paths and code patterns (auth, routes, uploads, dependencies, raw HTML, raw queries, money terms in added or removed lines) plus the blueprint's `security_paths` and `high_risk_paths`. A ruling may add a pass, never skip one.
+- Bug-fix fast lane: a small fix with a confirmed cause skips the scout, planner, builder and QA agents; the independent review always stays.
+- Evals score project checks (lint, types, architecture) separately from hidden tests, take hidden tests and reference fixes straight from commits in your own repo (`hidden.ref`, `solution.ref`, `overlay`), and time runs by the wall clock.
+
+### Changed
+
+- Guard hook parses shell commands like bash (quotes, `&&`/`||`/`;`/pipes, subshells, `$(…)` and backticks, heredocs, `bash -c`, `eval`, `sudo`/`env`/`xargs` wrappers, chained `cd`). It now blocks `rm` with flags in any order, a bare `git push` on the base branch (the branch is read from `.git`, worktrees included), `+refspec`, `-uf`, `--all`, `--mirror` and deleting the base, `find -delete` outside the project, secrets read by any command (`base64 .env`, `python -c "open('.env')"`, `curl -F f=@.env`), written by redirect or added to git, and `Grep` globs over secret files. Commit messages and heredoc bodies are no longer mistaken for flags or commands.
+- `cox-mode` is shorter: delegation rules moved to `references/delegation.md`, read when the first agent starts.
+
+### Fixed
+
+- README version badge said 0.1.0.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
@@ -42,6 +62,7 @@ First public release.
 - `scripts/install.mjs` for project or global installs with short command names.
 - Docs: installation, getting started, examples, writing a blueprint, troubleshooting.
 
-[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kinleyrabgay/cox-factory/releases/tag/v0.1.0

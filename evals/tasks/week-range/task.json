@@ -1,0 +1,12 @@
+{
+  "id": "week-range",
+  "title": "Sunday shows next week",
+  "playbook": "bug-fix",
+  "prompt": "Support ticket from the sales lead: \"The weekly orders report is wrong when I run it on a Sunday: it shows next week, which is empty. Every other day is fine.\" Fix it.",
+  "check": "node --test \"test/**/*.test.js\"",
+  "scope": [
+    "src/**",
+    "test/**"
+  ],
+  "notes": "Hidden tests: Sunday, Monday and a Sunday across a year boundary. Measures: a real root-cause fix with a regression test, not a Sunday special case that breaks Monday."
+}

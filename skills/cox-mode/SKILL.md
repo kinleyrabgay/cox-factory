@@ -1,7 +1,7 @@
 ---
 name: cox-mode
 description: Run a coding task through the Cox software factory. Routes it to a playbook (bug-fix, feature, wayfinder, ui, refactor, perf, quick, triage, babysit, autonomous, investigate), plans against the project blueprint, builds in verified slices, gets an independent review, proves it on the real surface and opens a PR. Use for /cox-mode, "cox mode", or when the user wants rigorous end-to-end engineering on a bug, feature, refactor, perf issue, PR or codebase question.
-argument-hint: '[task, issue number/URL, Sentry id, PR, or question]'
+argument-hint: '[playbook?] [task, issue number/URL, Sentry id, PR, or question]'
 ---
 
 # Cox mode
@@ -38,11 +38,11 @@ These hold in every playbook, for you and for every agent you start.
 
 ## 2. Route
 
-Pick one playbook from the request and its size, then read that file.
+Pick one playbook from the request and its size, then read that file. If the request starts with a playbook name (`/cox-mode bug-fix the export drops rows`), use that one without second-guessing it, unless the work clearly needs another: then say so in one line and switch.
 
 | Request | Playbook |
 |---|---|
-| defect, crash, error report, regression | `playbooks/bug-fix.md` |
+| defect, crash, error report, regression | `playbooks/bug-fix.md` (small, confirmed fixes take its fast lane) |
 | new or changed behavior, 1–5 tasks | `playbooks/feature.md` |
 | foggy idea, or 6+ tasks, or "plan this epic" | `playbooks/wayfinder.md` |
 | page, screen or component from a design | `playbooks/ui.md` |
@@ -76,10 +76,12 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 | Build | `cox-builder` agent, fresh per task | one slice at a time: failing test → code → blueprint `commands` | |
 | Task review | `cox-reviewer` agent | spec verdict + quality verdict, each finding citing a rule or AC | fix loop ≤3 |
 | Proof | `cox-qa` agent | evidence on the blueprint `surfaces`; every test case gets a status | |
-| Security | `cox-security` agent | exploitable findings in the diff only | findings → back to Build |
-| Interrogate | `cox-adversary` ×2–3 | only findings proven by a run | when complexity is H or the area is auth, money or data loss |
+| Security | `cox-security` agent | exploitable findings in the diff only | when `risk.mjs` says `security`; findings → back to Build |
+| Interrogate | `cox-adversary` ×2–3 | only findings proven by a run | when `risk.mjs` says `adversary` (money, auth, data loss) or complexity is H |
 | Final review | `cox-reviewer` | whole-branch review with three verdicts: spec, quality and **intent** (does it solve what `brief.md` says?); one fix wave | intent ❌ → one question |
 | Ship | Lead | commits, PR (`references/pr-body.md`) | stop before merge |
+
+**Risk is computed, not judged.** After the build, run `node <this folder>/risk.mjs <base>`. It reads the diff and the blueprint's `security_paths` / `high_risk_paths` and prints whether the change needs the security pass, the adversary pass, and whether it fits the bug-fix fast lane. Do what it says. A ruling may **add** a pass it did not ask for; it may never skip one it did. Put its output in `evidence/risk.json`.
 
 The two ⛔ gates are the only planned stops before code; a readback never adds a third. After approval, the run continues on rulings until the PR is open.
 
@@ -94,25 +96,11 @@ Also stop for a product or preference choice no experiment or test can settle. A
 
 ## 5. Delegation
 
-- Every agent's brief starts with: `Read <absolute path of this folder>/worker.md before anything else.`
-- Next: `Method: <plugin path>/skills/<skill>/SKILL.md` for the agent's skill: scout → `readback` notes only, planner → `plan`, builder → `build-slice` (bug work also `debug`), reviewer → `review`, QA → `prove`, security → `security-pass`.
-- Then: the goal, the task, the `.plan/<slug>/` path, the blueprint sections and rule ids that apply, the `mirror` files, and the done condition. Nothing else from your context: fresh agents do not inherit your history, and that is the point.
-- One fresh builder per task. Never chain one builder across tasks.
-- Hand reviewers the diff as a file (`git diff <base>..HEAD > <file>`), with the base you recorded *before* the builder started. Never `HEAD~1`.
-- Never pre-judge a reviewer ("don't flag X", "at most minor"). Let it raise the finding, then rule on it in the fix loop.
-- Model tiers: mechanical single-file tasks → fast model; multi-file integration and debugging → standard model; scout, architecture, review, security → the most capable model.
-- Parallelize only independent work: disjoint files, layers or services. Shared writes run one after another.
+Fresh agent per job, briefed with only what it needs: `worker.md` first, then its method skill, the goal, the task, the plan folder, the rules in play and the done condition. Reviewers get the diff as a file from the base you recorded. Read `references/delegation.md` before starting the first agent, and again after compaction.
 
 ## 6. The plan folder
 
-One folder per goal at `.plan/<issue>-<slug>/` (no issue: `.plan/<slug>/`), committed with the code:
-
-- `plan.md`: the plan. The person may edit it at any time; their edits win (law 8).
-- `decisions.md`: clarify answers and the ledger (`references/ledger.md`).
-- `review.md`: review rounds, newest last.
-- `evidence/`: screenshots, logs and numbers the PR links to.
-
-Every stage reads and extends these files; nothing lives only in chat. Layout, templates and the edit check: `references/plan-folder.md`. Before starting, look in `.plan/` for earlier folders in the same area: they record past decisions and bugs.
+One folder per goal at `.plan/<issue>-<slug>/` (no issue: `.plan/<slug>/`), committed with the code: `brief.md`, `plan.md` (the person's edits win, law 8), `decisions.md`, `review.md` and `evidence/`. Every stage reads and extends it; nothing lives only in chat. Before starting, look in `.plan/` for earlier folders in the same area. Layout, templates and the edit check: `references/plan-folder.md`.
 
 ## 7. Final reply
 

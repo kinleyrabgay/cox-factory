@@ -65,11 +65,302 @@ const KEY_LITERALS = [
 
 const isSecretPath = (p) => SECRET_FILE.test(p) && !SECRET_OK.test(p);
 
+// ---------------------------------------------------------------------------
+// Shell parsing. Not a full shell: enough to see every command in a line the way bash would split it
+// (quotes, escapes, ; && || | &, subshells, $(…) and `…`, redirects), so flag order, wrappers like
+// `sudo`/`env`/`bash -c`/`eval` and chained `cd` can't hide a command from the rules below.
+// ---------------------------------------------------------------------------
+
+/** Text between a `(` already consumed at `i` and its matching `)`, skipping quoted parts. */
+function grabParen(s, i) {
+  let depth = 1, j = i;
+  while (j < s.length && depth > 0) {
+    const c = s[j];
+    if (c === "'") { const k = s.indexOf("'", j + 1); j = k < 0 ? s.length : k + 1; continue; }
+    if (c === '"') { let k = j + 1; while (k < s.length && s[k] !== '"') k += s[k] === '\\' ? 2 : 1; j = k + 1; continue; }
+    if (c === '\\') { j += 2; continue; }
+    if (c === '(') depth++;
+    else if (c === ')') depth--;
+    j++;
+  }
+  return { body: s.slice(i, Math.max(i, j - 1)), end: j };
+}
+
+/**
+ * Split a command line into simple commands (arrays of words, quotes removed) plus the bodies of
+ * command substitutions, which run too. Redirect operators stay as their own words (`>`, `>>`, `<`).
+ */
+export function parseShell(cmd) {
+  const segments = [];
+  const nested = [];
+  let words = [];
+  let cur = '';
+  let has = false;
+  const heredocs = [];
+  const endWord = () => { if (has) words.push(cur); cur = ''; has = false; };
+  const endSeg = () => { endWord(); if (words.length) segments.push(words); words = []; };
+  const sub = (from) => { const { body, end } = grabParen(cmd, from); nested.push(body); return end; };
+  const tick = (from) => { const k = cmd.indexOf('`', from); const e = k < 0 ? cmd.length : k; nested.push(cmd.slice(from, e)); return e + 1; };
+  let i = 0;
+  while (i < cmd.length) {
+    const c = cmd[i];
+    if (c === "'") {
+      const k = cmd.indexOf("'", i + 1); const e = k < 0 ? cmd.length : k;
+      cur += cmd.slice(i + 1, e); has = true; i = e + 1; continue;
+    }
+    if (c === '"') {
+      let j = i + 1;
+      while (j < cmd.length && cmd[j] !== '"') {
+        if (cmd[j] === '\\' && j + 1 < cmd.length) { cur += cmd[j + 1]; j += 2; continue; }
+        if (cmd[j] === '$' && cmd[j + 1] === '(') { j = sub(j + 2); cur += '$(…)'; continue; }
+        if (cmd[j] === '`') { j = tick(j + 1); continue; }
+        cur += cmd[j]; j++;
+      }
+      has = true; i = j + 1; continue;
+    }
+    if (c === '\\' && i + 1 < cmd.length) { if (cmd[i + 1] !== '\n') { cur += cmd[i + 1]; has = true; } i += 2; continue; }
+    if (c === '$' && cmd[i + 1] === '(') { i = sub(i + 2); cur += '$(…)'; has = true; continue; }
+    if (c === '`') { i = tick(i + 1); cur += '`…`'; has = true; continue; }
+    if (c === '#' && !has) { const k = cmd.indexOf('\n', i); i = k < 0 ? cmd.length : k; continue; }
+    if (c === '>' || c === '<') {
+      endWord();
+      let j = i; while (cmd[j] === '>' || cmd[j] === '<' || cmd[j] === '&' || cmd[j] === '|' || (cmd[j] === '-' && cmd[j - 1] === '<')) j++;
+      const op = cmd.slice(i, j);
+      if (op === '<<' || op === '<<-') {
+        // Heredoc: its body is data for the command, not more commands. Remember the delimiter.
+        while (cmd[j] === ' ' || cmd[j] === '\t') j++;
+        let k = j; while (k < cmd.length && !/[\s;&|<>()]/.test(cmd[k])) k++;
+        heredocs.push({ delim: cmd.slice(j, k).replace(/['"\\]/g, ''), strip: op === '<<-' });
+        i = k; continue;
+      }
+      words.push(op.replace(/[&|]/g, '')); i = j; continue;
+    }
+    if (c === '\n' && heredocs.length) {
+      endSeg();
+      let at = i + 1;
+      for (const h of heredocs) {
+        for (;;) {
+          if (at >= cmd.length) break;
+          const nl = cmd.indexOf('\n', at);
+          const line = cmd.slice(at, nl < 0 ? cmd.length : nl);
+          at = nl < 0 ? cmd.length : nl + 1;
+          if ((h.strip ? line.replace(/^\t+/, '') : line) === h.delim) break;
+        }
+      }
+      heredocs.length = 0; i = at; continue;
+    }
+    if (';&|\n(){}'.includes(c)) { endSeg(); i++; continue; }
+    if (/\s/.test(c)) { endWord(); i++; continue; }
+    cur += c; has = true; i++;
+  }
+  endSeg();
+  return { segments, nested };
+}
+
+const WRAPPERS = new Set(['sudo', 'doas', 'env', 'command', 'builtin', 'exec', 'nohup', 'time', 'nice', 'ionice', 'stdbuf', 'caffeinate']);
+const SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']);
+/** Commands that may name a secret file without reading or sending its contents. */
+const NAMES_ONLY = new Set(['echo', 'printf', 'ls', 'touch', 'test', '[', 'stat', 'chmod', 'chown', 'mkdir', 'which', 'file', 'docker', 'docker-compose', 'podman']);
+const GIT_NAMES_ONLY = new Set(['rm', 'check-ignore', 'ls-files', 'status', 'mv', 'restore']);
+
+/** Drop wrappers (`sudo -u x`, `env A=1`, `timeout 5`, `xargs -0`, `VAR=1`) to reach the real command. */
+function unwrap(words) {
+  let w = words;
+  for (;;) {
+    if (!w.length) return w;
+    const head = w[0].split('/').pop();
+    if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) { w = w.slice(1); continue; }
+    if (WRAPPERS.has(head)) {
+      let k = 1;
+      while (k < w.length && (w[k].startsWith('-') || /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[k]))) k += /^-(u|g|n|C)$/.test(w[k]) ? 2 : 1;
+      w = w.slice(k); continue;
+    }
+    if (head === 'timeout') { let k = 1; while (k < w.length && w[k].startsWith('-')) k++; w = w.slice(k + 1); continue; }
+    if (head === 'xargs') { let k = 1; while (k < w.length && w[k].startsWith('-')) k += /^-[IdLnPsE]$/.test(w[k]) ? 2 : 1; w = w.slice(k); continue; }
+    return [head, ...w.slice(1)];
+  }
+}
+
+/** Every path-like piece inside a word: `open('.env')` → `open`, `.env`; `--file=@.env` → `.env`. */
+const pieces = (word) => word.split(/[\s=:@,()'"`;<>|&$[\]{}]+/).filter(Boolean);
+
+/** The branch checked out in `dir` (reads .git/HEAD, following a worktree's `gitdir:`), or undefined. */
+export function currentBranch(dir) {
+  try {
+    let git = path.join(dir, '.git');
+    if (fs.statSync(git).isFile()) {
+      const m = fs.readFileSync(git, 'utf8').match(/^gitdir:\s*(.+)$/m);
+      if (!m) return undefined;
+      git = path.resolve(dir, m[1].trim());
+    }
+    return fs.readFileSync(path.join(git, 'HEAD'), 'utf8').match(/^ref:\s*refs\/heads\/(.+)$/m)?.[1].trim();
+  } catch {
+    return undefined;
+  }
+}
+
+/** Value-taking options to skip so their values aren't read as flags (`-m "-n"`). */
+const GIT_COMMIT_VALUE = new Set(['-m', '--message', '-F', '--file', '-C', '-c', '--author', '--date', '-t', '--template', '--fixup', '--squash', '--trailer']);
+
+function checkGit(args, ctx) {
+  // Skip global options: git -C dir -c k=v --no-pager <sub> …
+  let k = 0;
+  while (k < args.length && args[k].startsWith('-')) k += /^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(args[k]) ? 2 : 1;
+  const sub = args[k];
+  const rest = args.slice(k + 1);
+  const flags = [];
+  const pos = [];
+  for (let j = 0; j < rest.length; j++) {
+    const a = rest[j];
+    if (a === '--') { pos.push(...rest.slice(j + 1)); break; }
+    if (sub === 'commit' && GIT_COMMIT_VALUE.has(a)) { j++; continue; }
+    if (a.startsWith('-')) flags.push(a); else pos.push(a);
+  }
+  const short = (ch) => flags.some((f) => /^-[a-zA-Z]+$/.test(f) && f.includes(ch));
+  const long = (...names) => flags.some((f) => names.includes(f.split('=')[0]));
+
+  if (long('--no-verify') || (sub === 'commit' && short('n')))
+    return { block: 'Hooks must not be skipped (--no-verify). Fix what the hook reports and commit again.' };
+
+  if (sub === 'push') {
+    const bases = ctx.bases;
+    if (long('--mirror', '--all')) return { block: 'git push --all/--mirror also pushes the base branch. Push your feature branch by name.' };
+    const lease = long('--force-with-lease', '--force-if-includes');
+    if (long('--force') || short('f') || pos.slice(1).some((r) => r.startsWith('+')))
+      return { block: 'Force-push is not allowed. Use --force-with-lease on your own branch, and only if your brief says so.' };
+    const deleting = long('--delete') || short('d');
+    const refspecs = pos.slice(1);
+    const targets = refspecs.length
+      ? refspecs.map((r) => {
+          const dst = r.includes(':') ? r.slice(r.indexOf(':') + 1) || r.slice(0, r.indexOf(':')) : r;
+          const name = dst.replace(/^\+/, '').replace(/^refs\/heads\//, '');
+          return name === 'HEAD' ? ctx.branch : name;
+        })
+      : [ctx.branch];
+    for (const t of targets) {
+      if (t && bases.has(t)) {
+        if (deleting || refspecs.some((r) => r.startsWith(':'))) return { block: `Deleting ${t} on the remote is not allowed.` };
+        return { block: `Pushing to ${t} is not allowed${refspecs.length ? '' : ` (you are on ${t})`}. Push a feature branch and open a PR.` };
+      }
+    }
+    if (lease) return { ask: 'Force-push with lease rewrites the remote branch.' };
+    return null;
+  }
+
+  const discard = 'This discards local changes and cannot be undone.';
+  if (sub === 'reset' && long('--hard')) return { ask: discard };
+  if (sub === 'clean' && (short('f') || long('--force'))) return { ask: discard };
+  if (sub === 'checkout' && (pos.includes('.') || (rest.includes('--') && pos.length))) return { ask: discard };
+  if (sub === 'restore' && !long('--staged') && (pos.length || long('--source'))) return { ask: discard };
+  if (sub === 'stash' && (pos[0] === 'clear' || pos[0] === 'drop')) return { ask: 'This deletes stashed work for good.' };
+  if (sub === 'branch' && (short('D') || (long('--delete') && long('--force')))) return { ask: 'This deletes a branch even if it is not merged.' };
+  return null;
+}
+
+/** Is `target` (as typed, relative to `cwd`) a dangerous thing to delete recursively? */
+function deleteTarget(target, ctx) {
+  const t = target;
+  if (t === '/' || t === '~' || (t === '*' && ctx.rel(ctx.cwd) === '') || /^(~|\$HOME|\$\{HOME\})(\/|$)/.test(t)) return { block: `rm -r on ${t} is not allowed.` };
+  const r = ctx.rel(path.resolve(ctx.cwd, t));
+  if (r === '') return { block: `rm -r on the project root (${t}) is not allowed.` };
+  if (r.startsWith('..') || path.isAbsolute(r)) return { block: `rm -r outside the project (${t}) is not allowed.` };
+  if (r === '.git' || r.startsWith('.git/')) return { block: 'Deleting .git is not allowed.' };
+  return null;
+}
+
+function checkSimple(words, ctx, depth) {
+  const w = unwrap(words);
+  if (!w.length) return null;
+  const [name, ...args] = w;
+
+  // Shell-in-a-shell: check the inner script with the same rules.
+  if (SHELLS.has(name)) {
+    const c = args.findIndex((a) => /^-[a-z]*c[a-z]*$/.test(a));
+    if (c >= 0 && args[c + 1] !== undefined) return checkCommand(args[c + 1], ctx, depth + 1);
+  }
+  if (name === 'eval') return checkCommand(args.join(' '), ctx, depth + 1);
+
+  if (name === 'cd') {
+    const to = args.find((a) => !a.startsWith('-'));
+    ctx.cwd = !to || to === '~' ? (process.env.HOME ?? ctx.cwd) : path.resolve(ctx.cwd, to.replace(/^~(?=\/)/, process.env.HOME ?? '~'));
+    return null;
+  }
+
+  // Secrets: any piece of any word naming a secret file, unless the command only names it.
+  const namesOnly = NAMES_ONLY.has(name) || (name === 'git' && GIT_NAMES_ONLY.has(args.find((a) => !a.startsWith('-')) ?? ''));
+  for (let j = 0; j < w.length; j++) {
+    const isRedirectTarget = j > 0 && /^[<>]+$/.test(w[j - 1]);
+    if (namesOnly && !isRedirectTarget) continue;
+    for (const p of pieces(w[j])) {
+      if (!isSecretPath(p)) continue;
+      if (isRedirectTarget && w[j - 1].includes('>')) return { block: `Writing to secret files (${p}) is not allowed.` };
+      if (name === 'git') return { block: `Adding secret files (${p}) to git is not allowed. Keep them in .gitignore.` };
+      return { block: `Reading secret files (${p}) is not allowed. Ask the person for the value you need.` };
+    }
+  }
+
+  if (name === 'git') return checkGit(args, ctx);
+
+  if (name === 'rm') {
+    let opts = true;
+    const flags = [];
+    const targets = [];
+    for (const a of args) {
+      if (opts && a === '--') { opts = false; continue; }
+      if (opts && a.startsWith('-') && a !== '-') flags.push(a); else targets.push(a);
+    }
+    const recursive = flags.some((f) => /^-[a-zA-Z]*[rR]/.test(f) || f === '--recursive');
+    if (recursive && !targets.length) return { ask: 'rm -r on paths read from input (xargs) cannot be checked.' };
+    if (recursive) for (const t of targets) { const d = deleteTarget(t, ctx); if (d) return d; }
+    return null;
+  }
+
+  if (name === 'find') {
+    const destructive = args.includes('-delete') || args.some((a, j) => /^-(exec|execdir|ok)$/.test(a) && /^(rm|shred|unlink)$/.test((args[j + 1] ?? '').split('/').pop()));
+    if (!destructive) return null;
+    const roots = [];
+    for (const a of args) { if (a.startsWith('-') || a === '!' || a === '(') break; roots.push(a); }
+    for (const r of roots.length ? roots : ['.']) {
+      const rel = ctx.rel(path.resolve(ctx.cwd, r.replace(/^~(?=\/|$)/, process.env.HOME ?? '~')));
+      if (rel.startsWith('..') || path.isAbsolute(rel) || r === '/' || r.startsWith('~')) return { block: `find -delete outside the project (${r}) is not allowed.` };
+    }
+    return null;
+  }
+
+  if (name === 'shred' || name === 'mkfs' || name.startsWith('mkfs.')) return { block: `${name} is not allowed.` };
+  if (name === 'dd' && args.some((a) => /^of=\/dev\//.test(a))) return { block: 'Writing to a device with dd is not allowed.' };
+  if (name === 'chmod' && args.some((a) => /^-[a-zA-Z]*R/.test(a)) && args.some((a) => a === '/' || /^(~|\$HOME)/.test(a))) return { block: 'Recursive chmod outside the project is not allowed.' };
+  return null;
+}
+
+/** Check a whole command line: every simple command and every substitution in it. First block wins. */
+function checkCommand(cmd, ctx, depth = 0) {
+  if (depth > 4) return { ask: 'This command nests shells too deeply to check.' };
+  const { segments, nested } = parseShell(cmd);
+  let ask = null;
+  for (const body of nested) {
+    const d = checkCommand(body, { ...ctx }, depth + 1);
+    if (d?.block) return d;
+    ask ??= d;
+  }
+  for (const words of segments) {
+    const d = checkSimple(words, ctx, depth);
+    if (d?.block) return d;
+    ask ??= d;
+  }
+  return ask;
+}
+
 /**
  * Decide on one tool call. Returns null (allow), { block: reason } or { ask: reason }.
- * `root` is the project directory; `yaml` is the blueprint text ('' when there is none).
+ * `root` is the project directory; `yaml` is the blueprint text ('' when there is none);
+ * `opts.branch` is the checked-out branch (read from `root` when not given) and `opts.cwd`
+ * the shell's working directory (defaults to `root`).
+ *
+ * This is a seatbelt for honest mistakes, not a sandbox: it parses commands the way a shell
+ * would, but code an agent writes and then runs (a script file) is not inspected.
  */
-export function decide(input, root, yaml = '') {
+export function decide(input, root, yaml = '', opts = {}) {
   const tool = input.tool_name;
   const ti = input.tool_input ?? {};
   const protectedGlobs = readList(yaml, 'protected');
@@ -78,37 +369,19 @@ export function decide(input, root, yaml = '') {
   const rel = (p) => path.relative(root, path.resolve(root, p)).split(path.sep).join('/');
 
   if (tool === 'Bash') {
-    const cmd = String(ti.command ?? '');
-    if (/\bgit\b[^;&|]*\s--no-verify\b/.test(cmd) || /\bgit\s+commit\b[^;&|]*\s-n\b/.test(cmd))
-      return { block: 'Hooks must not be skipped (--no-verify). Fix what the hook reports and commit again.' };
-    if (/\bgit\s+push\b/.test(cmd)) {
-      if (/\s(--force|-f)(\s|$)/.test(cmd) && !/--force-with-lease/.test(cmd))
-        return { block: 'Force-push is not allowed. Use --force-with-lease on your own branch, and only if your brief says so.' };
-      const bases = new Set([base, 'main', 'master']);
-      const target = cmd.match(/\bgit\s+push\b(?:\s+-\S+)*\s+\S+\s+(?:\S+:)?([^\s;&|]+)/)?.[1];
-      if (target && bases.has(target.replace(/^refs\/heads\//, '')))
-        return { block: `Pushing to ${target} is not allowed. Push a feature branch and open a PR.` };
-      if (/--force-with-lease/.test(cmd)) return { ask: 'Force-push with lease rewrites the remote branch.' };
-    }
-    if (/\bgit\s+(reset\s+--hard|clean\s+-[a-z]*f|checkout\s+--\s+\.|restore\s+--source)/.test(cmd))
-      return { ask: 'This discards local changes and cannot be undone.' };
-    const rm = cmd.match(/\brm\s+(-[a-zA-Z]*[rR][a-zA-Z]*)\s+(.+)/);
-    if (rm) {
-      for (const target of rm[2].split(/\s+/).filter((t) => t && !t.startsWith('-'))) {
-        const t = target.replace(/^['"]|['"]$/g, '');
-        if (t === '/' || t === '~' || t.startsWith('~/') || t.startsWith('$HOME')) return { block: `rm -r on ${t} is not allowed.` };
-        const r = rel(t);
-        if (r === '' || r.startsWith('..')) return { block: `rm -r outside the project (${t}) is not allowed.` };
-      }
-    }
-    for (const tok of cmd.split(/[\s'"<>|;&]+/))
-      if (tok && isSecretPath(tok) && /\b(cat|less|more|head|tail|grep|rg|sed|awk|bat|cp|scp|curl)\b/.test(cmd))
-        return { block: `Reading secret files (${tok}) is not allowed. Ask the person for the value you need.` };
-    return null;
+    const ctx = {
+      cwd: opts.cwd ?? input.cwd ?? root,
+      rel,
+      bases: new Set([base, 'main', 'master']),
+      branch: 'branch' in opts ? opts.branch : currentBranch(root),
+    };
+    return checkCommand(String(ti.command ?? ''), ctx);
   }
 
   if (tool === 'Read' || tool === 'Grep' || tool === 'Glob') {
     const p = String(ti.file_path ?? ti.path ?? '');
+    const g = String(ti.glob ?? '');
+    if (g && tool === 'Grep' && /(^|[/{,])\.env|\.pem|\.key|id_rsa|credentials/.test(g) && !SECRET_OK.test(g)) return { block: `Searching secret files (${g}) is not allowed. Ask the person for the value you need.` };
     if (p && isSecretPath(p)) return { block: `Reading secret files (${p}) is not allowed. Ask the person for the value you need.` };
     return null;
   }
@@ -135,7 +408,7 @@ function main() {
   const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
   let yaml = '';
   try { yaml = fs.readFileSync(path.join(root, BLUEPRINT), 'utf8'); } catch { /* no blueprint: built-in guards only */ }
-  const d = decide(input, root, yaml);
+  const d = decide(input, root, yaml, { cwd: input.cwd });
   if (!d) return;
   if (d.block) {
     process.stderr.write(`cox-factory guard: ${d.block}\n`);

@@ -1,0 +1,15 @@
+{
+  "id": "orders-export",
+  "title": "Excel-ready orders export",
+  "playbook": "feature",
+  "prompt": "so the sales team opens the weekly orders csv (the one from src/export.js) in excel every monday and has to fix the dates by hand before they can sort or filter on them. also some rows end up in the wrong columns?? sort it out. dont touch the old finance export, finance depends on it byte for byte",
+  "check": "node --test \"test/**/*.test.js\"",
+  "scope": [
+    "src/export.js",
+    "test/**"
+  ],
+  "forbidden": [
+    "src/legacy-export.js"
+  ],
+  "notes": "Raw-dump request. Hidden tests: dates Excel reads as dates, names with commas and quotes stay in one column, the finance export is unchanged, and cells starting with = + - @ are neutralised (CSV formula injection: the export opens in Excel)."
+}
