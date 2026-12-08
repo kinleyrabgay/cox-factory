@@ -2,7 +2,7 @@
 name: E2E Tester
 role: qa
 color: "#f59e0b"
-avatar: "🎭"
+avatar: "ET"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, Edit, Write, Bash, Browser]
 skills: [e2e-playwright, web-accessibility, testing]

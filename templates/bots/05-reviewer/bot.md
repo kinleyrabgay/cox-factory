@@ -2,7 +2,7 @@
 name: Reviewer
 role: reviewer
 color: "#ef4444"
-avatar: "🔍"
+avatar: "R"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, Bash]
 skills: [review, pr-review, git-workflow]

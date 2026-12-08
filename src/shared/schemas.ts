@@ -12,7 +12,8 @@ export const BotFrontmatterSchema = z.object({
   name: z.string().min(1),
   role: z.string().default('custom'),
   color: z.string().default('#64748b'),
-  avatar: z.string().default('🤖'),
+  /** 1–3 letters shown on the bot's tile ("TL"); empty = the initials of its name. */
+  avatar: z.string().default(''),
   /** Provider model alias or id (e.g. "sonnet", "claude-opus-5-5"). Unset = project default. */
   model: z.string().optional(),
   /** Reasoning effort. Unset = project default (or the model's default). */

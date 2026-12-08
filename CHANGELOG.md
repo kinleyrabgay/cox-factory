@@ -23,6 +23,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Answer questions where they're asked**: a bot's question shows in Team and Flow with its options; `1`–`9` picks one, `r` or `i` answers in your own words.
 - **Light theme**: `T` switches dark/light and remembers it (`~/.cox/ui.json`); `COX_UI_THEME` overrides.
 
+- **Letter avatars**: bots show 1–3 letters (`TL`, `P`, `D`, `QA`, `R`, `SA`) in the web UI and the CLI. Templates use letters; emoji avatars from older setups show the bot's initials.
+
 ### Fixed
 
 - `cox ui` says to restart the server when the running Cox server is older than the UI, instead of "Unknown API route".

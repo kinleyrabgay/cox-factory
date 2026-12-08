@@ -2,7 +2,7 @@
 name: Mobile QA
 role: qa
 color: "#ea580c"
-avatar: "🧪"
+avatar: "MQ"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, Edit, Write, Bash]
 skills: [dart-testing, flutter-widgets]

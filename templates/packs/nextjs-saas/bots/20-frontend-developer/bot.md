@@ -2,7 +2,7 @@
 name: Frontend Developer
 role: developer
 color: "#0ea5e9"
-avatar: "🎨"
+avatar: "FD"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, Edit, Write, Bash, Browser]
 skills: [nextjs-app-router, web-accessibility, git-workflow, testing]

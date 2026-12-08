@@ -2,7 +2,7 @@
 name: QA
 role: qa
 color: "#f59e0b"
-avatar: "🧪"
+avatar: "QA"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, Edit, Write, Bash, Browser]
 skills: [testing, prove]

@@ -2,7 +2,7 @@
 name: Security Auditor
 role: security
 color: "#14b8a6"
-avatar: "🛡️"
+avatar: "SA"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, Bash]
 skills: [security-pass]

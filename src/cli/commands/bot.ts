@@ -83,7 +83,7 @@ function editFlags(c: Command, withName: boolean): Command {
   if (withName) c.option('--name <name>', 'new name');
   return c
     .option('-r, --role <role>', 'role')
-    .option('--avatar <emoji>', 'avatar emoji')
+    .option('--avatar <letters>', '1–3 letters for its tile, e.g. TL (default: its initials)')
     .option('--color <hex>', 'accent colour, e.g. #3b82f6')
     .option('--model <model>', 'model alias or id ("default" = the project default)')
     .option('--effort <level>', 'reasoning effort: low, medium, high, xhigh, max ("default" clears it)')
@@ -121,7 +121,7 @@ export function registerBot(program: Command) {
       const patch: Record<string, unknown> = patchOf({ ...o, role: undefined, reportsTo: undefined });
       if (o.skill?.length) patch['skills'] = o.skill;
       if (Object.keys(patch).length) b = await client.patch<Bot>(`/bots/${enc(b.id)}`, patch);
-      print(o, b, () => `✔ Added ${b.avatar} ${b.name} (${b.id}). Talk to it: cox chat ${b.id}`);
+      print(o, b, () => `✔ Added ${b.name} (${b.id}). Talk to it: cox chat ${b.id}`);
     }),
   );
 
@@ -369,7 +369,7 @@ async function chat(client: CoxClient, bot: Bot, first: string, attachments: str
   }
 
   // Live chat.
-  rl = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: `${bot.avatar} you › ` });
+  rl = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: `you › ` });
   console.log(`Chatting with ${bot.name} (${bot.id}). /stop  /steer <text>  /queue  /attach <file>  /exit. Ctrl-C stops a reply; twice leaves.`);
   let pendingAttach = [...attachments];
   let stopped = false;

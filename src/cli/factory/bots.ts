@@ -1,6 +1,7 @@
 import { AgentEventType, BotStatus, NotificationKind, ServerMessageKind, StreamDeltaType } from '../../shared/enums.js';
 import type { Bot, BotMemory, BotQueue, MemoryNote, Notification, ServerMessage, StatusMap, StampedEvent } from '../../shared/types/index.js';
 import { clip, table } from './kit.js';
+import { botInitials } from '../../shared/text.js';
 
 /** Pure helpers for `cox bot` and `cox chat`: matching, text rendering, and the chat stream reducer. */
 
@@ -26,7 +27,7 @@ export function matchBot(bots: Bot[], input: string): Bot {
 export function botList(bots: Bot[], statuses?: StatusMap): string {
   if (!bots.length) return 'No bots yet. Add one: cox bot add <name>';
   const rows = bots.map((b) => [
-    b.avatar,
+    botInitials(b),
     b.id,
     b.name,
     b.role,
@@ -40,7 +41,7 @@ export function botList(bots: Bot[], statuses?: StatusMap): string {
 /** One bot in full: its settings, skills and a memory summary. */
 export function botDetail(bot: Bot, memory?: BotMemory, status?: StatusMap[string]): string {
   const out = [
-    `${bot.avatar}  ${bot.name} (${bot.id})`,
+    `${botInitials(bot)}  ${bot.name} (${bot.id})`,
     `  role        ${bot.role}`,
     `  reports to  ${bot.reportsTo ?? '-'}`,
     `  model       ${bot.model ?? 'project default'}`,

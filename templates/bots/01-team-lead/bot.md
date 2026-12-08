@@ -2,7 +2,7 @@
 name: Team Lead
 role: lead
 color: "#8b5cf6"
-avatar: "🧭"
+avatar: "TL"
 tools: [Read, Grep, Glob]
 skills: [review, blueprint, triage, sentry-triage, teach-me]
 ---

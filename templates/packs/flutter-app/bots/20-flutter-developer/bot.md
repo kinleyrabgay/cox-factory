@@ -2,7 +2,7 @@
 name: Flutter Developer
 role: developer
 color: "#0284c7"
-avatar: "📱"
+avatar: "FD"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, Edit, Write, Bash]
 skills: [flutter-widgets, flutter-state, dart-testing, flutter-platform, git-workflow]

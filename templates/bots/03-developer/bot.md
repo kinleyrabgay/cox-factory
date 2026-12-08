@@ -2,7 +2,7 @@
 name: Developer
 role: developer
 color: "#22c55e"
-avatar: "🛠️"
+avatar: "D"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, Edit, Write, Bash, Browser]
 skills: [git-workflow, testing, build-slice, debug, babysit-pr]

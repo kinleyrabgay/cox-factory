@@ -66,3 +66,15 @@ describe('todos', () => {
     expect(text).toContain('G make it a goal');
   });
 });
+
+describe('bot initials', () => {
+  it('uses letters from the avatar, else the name; emoji fall back to initials', async () => {
+    const { botInitials } = await import('../src/shared/text.js');
+    expect(botInitials({ name: 'Team Lead', avatar: 'TL' })).toBe('TL');
+    expect(botInitials({ name: 'Team Lead', avatar: '🧭' })).toBe('TL');
+    expect(botInitials({ name: 'Security Auditor' })).toBe('SA');
+    expect(botInitials({ name: 'Planner', avatar: '' })).toBe('P');
+    expect(botInitials({ name: 'QA' })).toBe('QA');
+    expect(botInitials({ name: 'e2e-tester', avatar: 'et' })).toBe('ET');
+  });
+});

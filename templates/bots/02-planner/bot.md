@@ -2,7 +2,7 @@
 name: Planner
 role: planner
 color: "#0ea5e9"
-avatar: "🗺️"
+avatar: "P"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, WebSearch, WebFetch]
 skills: [repo-explore, readback, plan, investigate]

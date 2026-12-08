@@ -10,3 +10,20 @@ export function plainText(md: string, max = 180): string {
     .trim();
   return text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text;
 }
+
+/**
+ * A bot's avatar as letters: its `avatar` when that is 1–3 letters or digits ("TL", "QA"),
+ * else the initials of its name ("Team Lead" → "TL", "Planner" → "P"). Emoji avatars from
+ * older setups fall back to initials too, so every avatar reads the same everywhere.
+ */
+export function botInitials(bot: { name: string; avatar?: string }): string {
+  const a = bot.avatar?.trim() ?? '';
+  if (/^[A-Za-z0-9]{1,3}$/.test(a)) return a.toUpperCase();
+  const words = bot.name.trim().split(/[\s_-]+/).filter(Boolean);
+  if (!words.length) return '?';
+  if (words.length === 1) return /^[A-Z0-9]{2,3}$/.test(words[0]!) ? words[0]! : words[0]!.charAt(0).toUpperCase();
+  return words
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('');
+}

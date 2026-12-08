@@ -2,7 +2,7 @@
 name: Backend Developer
 role: developer
 color: "#8b5cf6"
-avatar: "🧩"
+avatar: "BD"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, Edit, Write, Bash]
 skills: [nextjs-data-and-api, saas-auth-billing, db-migrations, git-workflow, testing]

@@ -1,11 +1,9 @@
-import { BotStatus, type Bot } from "@shared"
+import { BotStatus, botInitials, type Bot } from "@shared"
 import { cn } from "@/lib/utils"
 import { STATUS_META } from "@/lib/constants"
 import { useAppStore } from "@/lib/store/app-store"
 import { TONE_CLASS } from "@/components/kit/tone"
 
-/** The bot's initial, one letter, so every avatar reads the same at any size (no emoji). */
-const initialOf = (name: string) => name.trim().charAt(0).toUpperCase() || "?"
 
 /** Letter tile tinted with the bot's color; optionally shows its live status dot. */
 export function BotAvatar({ bot, className, showStatus = false }: { bot: Bot; className?: string; showStatus?: boolean }) {
@@ -21,7 +19,7 @@ export function BotAvatar({ bot, className, showStatus = false }: { bot: Bot; cl
         color: `color-mix(in oklch, ${bot.color} 65%, var(--foreground))`,
       }}
     >
-      {initialOf(bot.name)}
+      <span className={botInitials(bot).length > 1 ? "text-[0.8em] tracking-tight" : undefined}>{botInitials(bot)}</span>
       {showStatus && (
         <span
           aria-label={STATUS_META[status].label}
