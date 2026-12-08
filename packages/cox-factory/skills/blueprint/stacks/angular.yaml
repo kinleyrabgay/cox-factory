@@ -1,0 +1,22 @@
+# Preset: Angular (standalone components, signals). Replace commands with the repo's real scripts.
+stack: angular
+commands:
+  install: npm ci
+  dev: npx ng serve
+  lint: npx ng lint
+  test: npx ng test --watch=false
+  e2e: npx playwright test
+  build: npx ng build
+  # Nx monorepo: nx affected -t lint / nx affected -t test / nx run <app>:build
+surfaces:
+  ui: { kind: browser, url: "http://localhost:4200", widths: [375, 768, 1440] }
+rules:
+  - { id: NG-1, level: block, rule: "Standalone components; no new NgModules." }
+  - { id: NG-2, level: block, rule: "New state uses signals (signal, computed, or a signal store); no new BehaviorSubject state services." }
+  - { id: NG-3, level: block, rule: "Components do not call HTTP or GraphQL clients directly; data goes through a service or facade layer." }
+  - { id: NG-4, level: warn,  rule: "Use the built-in control flow (@if, @for with track) instead of *ngIf / *ngFor." }
+  - { id: NG-5, level: warn,  rule: "ChangeDetectionStrategy.OnPush (or zoneless) for new components." }
+  - { id: NG-6, level: block, rule: "Inputs and outputs use input(), output() and model()." }
+protected: [package.json, "*-lock.*", angular.json, nx.json, tsconfig*.json, .github/**]
+generated: []
+mirror: {}

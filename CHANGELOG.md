@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added — cox-factory
+
+- **`packages/cox-factory`**: the Cox software factory as a standalone Claude Code plugin, also published at [kinleyrabgay/cox-factory](https://github.com/kinleyrabgay/cox-factory). `/cox-mode` routes a task to one of 11 playbooks and runs it through scout, plan, tested slices, independent review, proof, security and PR. `/blueprint` drafts and maintains `.cox/blueprint/` (architecture, rules with ids, commands, proof surfaces, protected and generated paths) for any stack, with 8 stack presets. Ships 7 agents, a dependency-free guard hook and a `.claude/` installer.
+
 ### Added — Software factory from the terminal and Claude Code
 
 - **`cox goal "…"`** hands work to the team from the terminal and follows it live: bot activity, status changes, and the decisions only you make (approve the plan, answer a question, allow a tool call) asked right there. Ctrl+C detaches; the goal keeps running. `--auto` approves the plan; `--pr`, `--draft` or `--merge` ship it when done; `--json` and exit codes (0 done, 1 failed, 2 needs you) make it scriptable. Also `cox goal list|show|watch|approve|changes|pr|merge|diff|pause|resume|cancel|cleanup|delete|templates`.

@@ -1,0 +1,20 @@
+# Preset: Node HTTP API (NestJS, Express, Fastify, Hono).
+stack: node-api
+commands:
+  install: npm ci
+  dev: npm run dev
+  lint: npm run lint
+  types: npx tsc --noEmit
+  test: npm test
+  build: npm run build
+surfaces:
+  api: { kind: http, base_url: "http://localhost:3000" }
+rules:
+  - { id: API-1, level: block, rule: "Validate all input at the boundary (DTO/schema); trust internal types after that." }
+  - { id: API-2, level: block, rule: "Route handlers stay thin; business logic lives in services that are tested without HTTP." }
+  - { id: API-3, level: block, rule: "Every endpoint checks authorization for the resource, not just authentication." }
+  - { id: API-4, level: block, rule: "Schema changes ship as a migration; never edit an applied migration." }
+  - { id: API-5, level: warn,  rule: "Errors map to consistent status codes and never leak stack traces or SQL." }
+protected: [package.json, "*-lock.*", "migrations/**", .github/**, "docker*", "*.env*"]
+generated: []
+mirror: {}

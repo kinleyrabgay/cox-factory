@@ -1,0 +1,161 @@
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+// @ts-expect-error plain ESM module without types
+import { decide, globToRegExp, readList, readScalar } from '../packages/cox-factory/hooks/guard.mjs';
+
+const PKG = path.resolve(__dirname, '../packages/cox-factory');
+const ROOT = '/work/app';
+const YAML = `stack: react
+protected:
+  - package.json
+  - .github/**
+  - "*.config.*"   # build config
+generated: ["src/gql/**", "**/*.g.dart"]
+git:
+  base: develop
+  branch: "cox/{slug}"
+`;
+
+const bash = (command: string) => decide({ tool_name: 'Bash', tool_input: { command } }, ROOT, YAML);
+const edit = (file_path: string, new_string = 'x') => decide({ tool_name: 'Edit', tool_input: { file_path, old_string: 'a', new_string } }, ROOT, YAML);
+
+describe('blueprint parsing', () => {
+  it('reads block and inline lists, ignoring comments', () => {
+    expect(readList(YAML, 'protected')).toEqual(['package.json', '.github/**', '*.config.*']);
+    expect(readList(YAML, 'generated')).toEqual(['src/gql/**', '**/*.g.dart']);
+    expect(readList(YAML, 'missing')).toEqual([]);
+  });
+  it('reads a nested scalar', () => {
+    expect(readScalar(YAML, 'git', 'base')).toBe('develop');
+  });
+  it('matches globs like gitignore', () => {
+    expect(globToRegExp('*.config.*').test('vite.config.ts')).toBe(true);
+    expect(globToRegExp('*.config.*').test('apps/web/next.config.mjs')).toBe(true);
+    expect(globToRegExp('src/gql/**').test('src/gql/types.ts')).toBe(true);
+    expect(globToRegExp('src/gql/**').test('lib/src/gql/types.ts')).toBe(false);
+    expect(globToRegExp('**/*.g.dart').test('lib/a/b.g.dart')).toBe(true);
+    expect(globToRegExp('**/*.g.dart').test('b.g.dart')).toBe(true);
+  });
+});
+
+describe('guard decisions', () => {
+  it('allows ordinary work', () => {
+    expect(bash('npm test')).toBeNull();
+    expect(bash('git push -u origin cox/840-bulk-import')).toBeNull();
+    expect(edit(`${ROOT}/src/features/a.ts`)).toBeNull();
+    expect(decide({ tool_name: 'Read', tool_input: { file_path: `${ROOT}/.env.example` } }, ROOT, YAML)).toBeNull();
+  });
+  it('blocks skipping hooks and force-push', () => {
+    expect(bash('git commit -m "x" --no-verify')).toHaveProperty('block');
+    expect(bash('git commit -n -m x')).toHaveProperty('block');
+    expect(bash('git push --force origin cox/x')).toHaveProperty('block');
+    expect(bash('git push --force-with-lease origin cox/x')).toHaveProperty('ask');
+  });
+  it('blocks pushing to the base branch from the blueprint', () => {
+    expect(bash('git push origin develop')).toHaveProperty('block');
+    expect(bash('git push origin HEAD:main')).toHaveProperty('block');
+  });
+  it('asks before discarding local changes', () => {
+    expect(bash('git reset --hard origin/develop')).toHaveProperty('ask');
+    expect(bash('git clean -fdx')).toHaveProperty('ask');
+  });
+  it('blocks recursive deletes outside the project', () => {
+    expect(bash('rm -rf ../other')).toHaveProperty('block');
+    expect(bash('rm -rf ~/Library')).toHaveProperty('block');
+    expect(bash('rm -rf /')).toHaveProperty('block');
+    expect(bash('rm -rf dist coverage')).toBeNull();
+  });
+  it('blocks reading secret files', () => {
+    expect(bash('cat .env.local')).toHaveProperty('block');
+    expect(decide({ tool_name: 'Read', tool_input: { file_path: `${ROOT}/.env` } }, ROOT, YAML)).toHaveProperty('block');
+    expect(decide({ tool_name: 'Read', tool_input: { file_path: `${ROOT}/certs/server.pem` } }, ROOT, YAML)).toHaveProperty('block');
+  });
+  it('enforces generated and protected paths', () => {
+    expect(edit(`${ROOT}/src/gql/types.ts`)).toHaveProperty('block');
+    expect(edit(`${ROOT}/lib/models/user.g.dart`)).toHaveProperty('block');
+    expect(edit(`${ROOT}/package.json`)).toHaveProperty('ask');
+    expect(edit(`${ROOT}/.github/workflows/ci.yml`)).toHaveProperty('ask');
+    expect(edit(`${ROOT}/vite.config.ts`)).toHaveProperty('ask');
+  });
+  it('blocks key literals in written content', () => {
+    expect(edit(`${ROOT}/src/a.ts`, 'const k = "AKIAABCDEFGHIJKLMNOP";')).toHaveProperty('block');
+    expect(edit(`${ROOT}/src/a.ts`, '-----BEGIN RSA PRIVATE KEY-----')).toHaveProperty('block');
+    expect(edit(`${ROOT}/src/a.ts`, 'const k = process.env.API_KEY;')).toBeNull();
+  });
+  it('works with no blueprint', () => {
+    expect(decide({ tool_name: 'Edit', tool_input: { file_path: `${ROOT}/package.json`, new_string: 'x' } }, ROOT, '')).toBeNull();
+    expect(decide({ tool_name: 'Bash', tool_input: { command: 'git push origin main' } }, ROOT, '')).toHaveProperty('block');
+  });
+});
+
+describe('guard as a hook process', () => {
+  const run = (payload: object, root: string) =>
+    spawnSync(process.execPath, [path.join(PKG, 'hooks/guard.mjs')], { input: JSON.stringify(payload), env: { ...process.env, CLAUDE_PROJECT_DIR: root }, encoding: 'utf8' });
+
+  it('exits 2 with a reason to block, prints an ask decision, and stays silent to allow', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-guard-'));
+    fs.mkdirSync(path.join(root, '.cox/blueprint'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.cox/blueprint/blueprint.yaml'), YAML);
+
+    const blocked = run({ tool_name: 'Bash', tool_input: { command: 'git push origin develop' } }, root);
+    expect(blocked.status).toBe(2);
+    expect(blocked.stderr).toContain('cox-factory guard');
+
+    const asked = run({ tool_name: 'Edit', tool_input: { file_path: path.join(root, 'package.json'), new_string: 'x' } }, root);
+    expect(asked.status).toBe(0);
+    expect(JSON.parse(asked.stdout).hookSpecificOutput.permissionDecision).toBe('ask');
+
+    const allowed = run({ tool_name: 'Bash', tool_input: { command: 'npm test' } }, root);
+    expect(allowed.status).toBe(0);
+    expect(allowed.stdout).toBe('');
+  });
+
+  it('still runs when invoked through a symlinked path (macOS /var → /private/var)', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-guard-link-'));
+    fs.copyFileSync(path.join(PKG, 'hooks/guard.mjs'), path.join(dir, 'guard.mjs'));
+    fs.symlinkSync(dir, `${dir}-link`);
+    const r = spawnSync(process.execPath, [path.join(`${dir}-link`, 'guard.mjs')], {
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git push origin main' } }),
+      env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
+      encoding: 'utf8',
+    });
+    expect(r.status).toBe(2);
+  });
+});
+
+describe('plugin layout', () => {
+  const read = (p: string) => fs.readFileSync(path.join(PKG, p), 'utf8');
+  const frontmatter = (text: string) => Object.fromEntries([...(text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '').matchAll(/^(\w[\w-]*):\s*(.*)$/gm)].map((m) => [m[1], m[2]]));
+
+  it('has a valid manifest and hooks file', () => {
+    expect(JSON.parse(read('.claude-plugin/plugin.json')).name).toBe('cox-factory');
+    expect(JSON.parse(read('hooks/hooks.json')).hooks.PreToolUse).toHaveLength(1);
+  });
+  it('every skill and agent has a name and description', () => {
+    const files = [
+      ...fs.readdirSync(path.join(PKG, 'skills')).map((d) => `skills/${d}/SKILL.md`),
+      ...fs.readdirSync(path.join(PKG, 'agents')).map((f) => `agents/${f}`),
+    ];
+    for (const f of files) {
+      const fm = frontmatter(read(f));
+      expect(fm.name, f).toBeTruthy();
+      expect(fm.description?.length, f).toBeGreaterThan(40);
+    }
+  });
+  it('every playbook and reference cox-mode names exists', () => {
+    const skill = read('skills/cox-mode/SKILL.md');
+    for (const ref of skill.match(/`(playbooks|references)\/[\w-]+\.md`/g) ?? []) {
+      expect(fs.existsSync(path.join(PKG, 'skills/cox-mode', ref.slice(1, -1))), ref).toBe(true);
+    }
+    expect(fs.existsSync(path.join(PKG, 'skills/cox-mode/worker.md'))).toBe(true);
+  });
+  it('every agent the pipeline names is shipped', () => {
+    const skill = read('skills/cox-mode/SKILL.md');
+    for (const a of new Set(skill.match(/cox-(scout|planner|builder|reviewer|qa|security|adversary)/g))) {
+      expect(fs.existsSync(path.join(PKG, `agents/${a}.md`)), a).toBe(true);
+    }
+  });
+});

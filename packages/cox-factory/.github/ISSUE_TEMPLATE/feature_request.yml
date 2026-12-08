@@ -1,0 +1,20 @@
+name: Feature or playbook idea
+description: Suggest a new playbook, stack preset, agent behavior or guard rule
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What kind of work goes badly today, and how?
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you suggest
+      description: The playbook, preset or change, and what "done" would mean for it.
+    validations: { required: true }
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered

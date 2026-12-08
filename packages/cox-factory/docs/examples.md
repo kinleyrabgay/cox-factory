@@ -1,0 +1,176 @@
+# Examples
+
+What to type for each kind of work, what the factory does, and when it needs you. `/cox-mode` picks the playbook from your words; you never have to name it. With the plugin, type `/cox-factory:cox-mode` instead.
+
+⛔ marks the points where it waits for you.
+
+- [Bug fixes](#bug-fixes)
+- [Features](#features)
+- [Refactor](#refactor) · [Performance](#performance) · [Quick change](#quick-change)
+- [Triage](#triage) · [PRs to merge-ready](#prs-to-merge-ready) · [Long unattended run](#long-unattended-run) · [Questions](#questions-about-the-code)
+- [Tips for good prompts](#tips-for-good-prompts)
+
+---
+
+## Bug fixes
+
+Playbook: `bug-fix`. Nothing ships without a repro that fails before the fix and passes after it.
+
+### Crash from an error report
+
+```
+/cox-mode fix sentry SHOP-4411
+/cox-mode fix this: TypeError: Cannot read properties of undefined (reading 'otc') at OrderBl.build (order-bl.ts:88)
+```
+
+Turns the error into a failing test → rules out causes one by one → marks the root cause `Confirmed` → checks sibling code paths for the same mistake → fixes → proves the same repro passes.
+
+```
+repro   ✖ order-bl.spec › keeps otc=0 when catalog row is missing   (same TypeError)
+cause   Confirmed · order-bl.ts:88  `if (!row.otc)` treats 0 as missing
+sibling order-create.bl.ts:41 has the same check → included
+proof   ✔ repro passes · ✔ lint · ✔ 412/412 tests · ✔ build
+```
+
+Usually no questions at all until the PR.
+
+### Bug that is hard to reproduce
+
+```
+/cox-mode bug: invoice list jumps to the top every ~750ms when idle. repro first.
+```
+
+Drives the real app, adds logging, tightens conditions (more data, polling on) until it fires, then narrows the cause. If it never reproduces, it stops and tells you what it tried. It does not ship a guess.
+
+### Regression since a release
+
+```
+/cox-mode #812 discount resets after save since v3.4
+```
+
+Reads the history (`git log -S`, the PRs involved), runs `git bisect` between the good and bad release, explains the bad commit.
+
+⛔ Only if a product choice comes up that no test can settle, for example "keep the discount on duplicate too? [yes]".
+
+---
+
+## Features
+
+### From an issue (1–5 tasks)
+
+```
+/cox-mode #840
+/cox-mode add bulk price import from CSV to the pricing page, max 5000 rows
+```
+
+⛔ Clarify: up to 5 questions, each with a recommended answer. Reply `defaults` or answer some.
+⛔ Approve: read the plan file, reply `go`.
+
+Then builds in slices (test first), reviews every task, proves it on the blueprint's surfaces, runs a security pass and opens the PR.
+
+### A big or unclear idea
+
+```
+/cox-mode enterprise SSO: SAML and Google login for org accounts
+```
+
+Too big for one run, so it switches to `wayfinder`:
+
+⛔ An interview, one question at a time, until the idea is sharp (decisions saved to a file, so it can span sessions).
+→ A spec (user stories, decisions, testing, out of scope).
+→ Tickets, each small enough for one run, with dependencies, grouped into waves.
+⛔ You move the good tickets to Ready.
+→ Each ticket then runs as its own feature, with its own PR.
+
+### A screen from a design
+
+```
+/cox-mode build the customer detail page from figma node 12:345
+```
+
+Finds the components and tokens to reuse, plans every state (loading, empty, error, long text), builds, then loops screenshot → compare → refine (up to 3 rounds) at every width or device in the blueprint, in every theme. The PR includes the screenshots.
+
+⛔ Approve the plan.
+
+---
+
+## Refactor
+
+```
+/cox-mode move invoice state from the BehaviorSubject service to a signal store
+/cox-mode split the 900-line checkout.service.ts by responsibility, no behavior change
+```
+
+⛔ Agree which public interfaces must not change.
+→ Locks their behavior with tests first → deletes dead code → migrates callers in waves (tests green after each) → deletes the old API in the same PR.
+
+If the refactor would change behavior, it stops and treats it as a feature.
+
+## Performance
+
+```
+/cox-mode invoice list takes ~4s to load, get it under 1s
+/cox-mode reduce the main bundle below 300 kB
+```
+
+Measures a baseline (median of 3 runs), profiles, tries one change at a time with before/after numbers, keeps only real wins.
+
+```
+baseline 4.12s
+H1 batch customer lookups   4.12 → 1.40s  keep
+H2 memoize date pipe        1.40 → 1.38s  revert (noise)
+H3 page size 2000 → 100     1.40 → 0.61s  keep
+```
+
+## Quick change
+
+```
+/cox-mode rename "Client" to "Customer" in the header
+```
+
+No plan, no questions: change → checks → one review → PR. If it turns out to touch more than one area, it says so and switches to the feature playbook.
+
+## Triage
+
+```
+/cox-mode triage new Sentry issues from the last 24h
+/cox-mode triage open issues labelled "bug-report"
+```
+
+For each report: checks it is not a duplicate, verifies the claim against the code, and sorts it into easy call (ticket with evidence, optionally a fix run), needs a human (ticket with the open question and a recommended answer) or not a bug. Ends with a short brief.
+
+## PRs to merge-ready
+
+```
+/cox-mode get PRs #918 #921 merge-ready
+```
+
+Resolves conflicts, answers review comments on their merits, finds the cause of CI failures (a flaky test is treated as a bug), re-verifies after every push. Stops at merge-ready; you merge.
+
+## Long unattended run
+
+```
+/cox-mode I'm going offline. Make all tests in packages/api pass on Node 22. Don't stop until they do.
+```
+
+Writes the exit condition first ("`npm test` in packages/api passes on Node 22"), then iterates: smallest change → check → keep or discard. Logs every iteration in the plan file. Stops when the condition holds or at a real dead end, never by weakening the condition.
+
+## Questions about the code
+
+```
+/cox-mode how does token refresh work, and is there a race on parallel 401s?
+/cox-mode why do we store prices as strings?
+```
+
+Read-only. Traces the code with `file:line`, reads the commits and PRs behind it for "why" questions, and runs a probe when the question can be settled by running something. Offers a fix run if it finds a real problem.
+
+---
+
+## Tips for good prompts
+
+- **Point at the source of truth:** an issue number, an error id, a PR URL, a design link. The factory reads them itself.
+- **Say what done looks like** when it is not obvious: "under 1s", "same behavior", "works offline".
+- **Name constraints:** "no new dependencies", "don't touch the public API", "backend PR #77 is not deployed yet".
+- **Add "repro first"** for bugs you suspect are subtle.
+- **Answer `defaults`** to the clarify questions when the recommendations look right.
+- **Keep the blueprint current.** Most bad output traces back to a rule nobody wrote down. Run `/blueprint learn` after a few runs to turn repeated review findings into rules.

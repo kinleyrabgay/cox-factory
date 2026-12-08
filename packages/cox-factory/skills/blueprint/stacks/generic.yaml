@@ -1,0 +1,14 @@
+# Preset: anything else. Fill commands from the repo's Makefile, scripts or CI.
+stack: generic
+commands:
+  lint: make lint
+  test: make test
+  build: make build
+surfaces:
+  cli: { kind: cli }
+rules:
+  - { id: GEN-1, level: block, rule: "Follow the existing structure of the nearest similar module." }
+  - { id: GEN-2, level: block, rule: "Every behavior change comes with a test that fails without it." }
+protected: [.github/**]
+generated: []
+mirror: {}
