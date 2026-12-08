@@ -19,6 +19,7 @@ import { GoalTabs } from "./goal-tabs"
 import { ChangesPanel } from "./changes-panel"
 import { GoalTimeline } from "@/features/replay/components/goal-timeline"
 import { ProofPanel } from "@/features/proof/components/proof-panel"
+import { PlanPanel } from "@/features/factory/components/plan-panel"
 import { GoalDiscussion } from "@/features/room/components/goal-discussion"
 import { canDecide, isMember, useRoomStore } from "@/features/room/lib/room-store"
 import { NewGoalDialog } from "./new-goal-dialog"
@@ -113,7 +114,13 @@ export function TaskBoard() {
           {(!current || goalTab === GoalTab.Tasks) && !member && <QuickAddTask goalId={current?.id} nextOrder={nextOrder} />}
         </div>
 
-        {current && goalTab === GoalTab.Security ? (
+        {current && goalTab === GoalTab.Plan ? (
+          <div className="px-5 py-4">
+            <ErrorBoundary label="Plan" key={current.id}>
+              <PlanPanel goal={current} />
+            </ErrorBoundary>
+          </div>
+        ) : current && goalTab === GoalTab.Security ? (
           <div className="px-6 py-4">
             <ErrorBoundary label="Security" key={current.id}>
               <GoalSecurityPanel goalId={current.id} />

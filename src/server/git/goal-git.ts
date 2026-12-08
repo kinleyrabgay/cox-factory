@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PROJECT_DIR } from '../../shared/constants.js';
+import { PLAN_ROOT } from '../../core/blueprint/plan-folder.js';
 import type { ChangedFile, ChangedFileStatus } from '../../shared/types/index.js';
 import { newFileDiff } from '../security/diff.js';
 
@@ -121,12 +122,20 @@ async function excludeLinks(root: string, dir: string) {
 }
 
 /** Commit everything in the folder (if anything changed). Returns the new commit, or null. */
-export async function commitAll(cwd: string, message: string): Promise<string | null> {
-  await git(cwd, ['add', '-A', '--', '.', `:(exclude)${PROJECT_DIR}`]);
+export async function commitAll(cwd: string, message: string, opts: { exclude?: string[] } = {}): Promise<string | null> {
+  await git(cwd, ['add', '-A', '--', '.', `:(exclude)${PROJECT_DIR}`, ...(opts.exclude ?? []).map((p) => `:(exclude)${p}`)]);
   const staged = await run('git', ['diff', '--cached', '--quiet'], cwd);
   if (staged.code === 0) return null;
   await git(cwd, ['commit', '--no-verify', '-q', '-m', message]);
   return head(cwd);
+}
+
+/**
+ * A task's checkpoint: everything except the goal's plan folder, which is committed on its own
+ * (so reverting one task never touches the plan, review or decisions).
+ */
+export function commitTask(cwd: string, message: string): Promise<string | null> {
+  return commitAll(cwd, message, { exclude: [PLAN_ROOT] });
 }
 
 /** Commit only these paths (added, changed or deleted), if any of them changed. Returns the new commit, or null. */

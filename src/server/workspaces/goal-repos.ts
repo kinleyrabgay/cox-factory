@@ -9,7 +9,7 @@ import { linkedPrSection, withLinkedSection, type PrPart } from './goal-repos-li
 /** The git operations a goal needs in each repo (swapped for fakes in tests). */
 export type RepoGit = Pick<
   typeof gg,
-  'isRepo' | 'head' | 'goalBranch' | 'createWorktree' | 'commitAll' | 'commitsSince' | 'changedFiles' | 'filesOf' | 'logSince' | 'push' | 'createPr' | 'mergeInto' | 'removeWorktree' | 'currentBranch' | 'revertCommits' | 'run'
+  'isRepo' | 'head' | 'goalBranch' | 'createWorktree' | 'commitAll' | 'commitTask' | 'commitsSince' | 'changedFiles' | 'filesOf' | 'logSince' | 'push' | 'createPr' | 'mergeInto' | 'removeWorktree' | 'currentBranch' | 'revertCommits' | 'run'
 >;
 
 export interface GoalReposDeps {
@@ -125,7 +125,7 @@ export class GoalRepos {
   async checkpoint(goal: Goal, repo: string, task: Task, before: string | null): Promise<string[]> {
     const wt = this.state(goal, repo).worktree;
     if (!before || !wt) return [];
-    await this.git.commitAll(wt.path, `${task.id}: ${task.title}`);
+    await this.git.commitTask(wt.path, `${task.id}: ${task.title}`);
     return this.git.commitsSince(wt.path, before);
   }
 

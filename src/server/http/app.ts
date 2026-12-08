@@ -16,6 +16,7 @@ import { botRoutes } from './routes/bots.routes.js';
 import { infoRoutes } from './routes/info.routes.js';
 import { skillRoutes } from './routes/skills.routes.js';
 import { goalRoutes } from './routes/goals.routes.js';
+import { blueprintRoutes } from './routes/blueprint.routes.js';
 import { alertRoutes } from './routes/alerts.routes.js';
 import { githubRoutes } from './routes/github.routes.js';
 import type { GithubProjectService } from '../integrations/github/github-project.service.js';
@@ -154,6 +155,7 @@ export function createApp(deps: AppDeps) {
   skillRoutes(api, deps.project);
   taskRoutes(api, deps.project, deps.boardChanged, deps.workspace?.isWorkspace ? (repo) => deps.workspace!.registry.normalize(repo) ?? null : undefined);
   goalRoutes(api, deps.goals, deps.humanAudit, deps.project.goalTemplates);
+  blueprintRoutes(api, deps.project.root, deps.goals, deps.humanAudit);
   memoryRoutes(api, deps.project, deps.humanAudit);
   goalTemplateRoutes(api, deps.project, deps.humanAudit);
   settingsRoutes(api, deps.project, deps.secrets, deps.hub, deps.humanAudit);

@@ -7,6 +7,7 @@ import type { Hub } from '../realtime/hub.js';
 import { decide, type McpToolInfo } from '../safety/permission-policy.js';
 import type { PermissionAnswer } from '../providers/provider.js';
 import { describeTool } from './tool-descriptions.js';
+import type { GuardDecision } from '../../../packages/cox-factory/hooks/guard.mjs';
 
 type Pending = {
   botId: string;
@@ -72,14 +73,27 @@ export class PermissionGate {
     else this.strict.delete(botId);
   }
 
+  private factory?: (botId: string, tool: string, input: Record<string, unknown>) => GuardDecision;
+
+  /** Plug in the cox-factory guard: it blocks some calls outright and makes others ask. */
+  useFactoryGuard(check: (botId: string, tool: string, input: Record<string, unknown>) => GuardDecision) {
+    this.factory = check;
+  }
+
   /** Plug in the security gate (scans commits/pushes/PRs before they run). */
   useSecurity(hook: SecurityGateHook) {
     this.security = hook;
   }
 
   async ask(botId: string, tool: string, input: Record<string, unknown>, signal: AbortSignal): Promise<PermissionAnswer> {
+    const guard = this.factory?.(botId, tool, input) ?? null;
+    if (guard && 'block' in guard) {
+      this.log(botId, tool, input, false, { type: ActorType.System, name: 'cox-factory guard' }, { guard: guard.block });
+      return { allow: false, message: `cox-factory guard: ${guard.block}` };
+    }
     const strictReason = tool === ToolName.Bash ? this.strict.get(botId) : undefined;
-    const decision = strictReason ? ({ action: 'ask', reason: strictReason, sticky: true, group: tool } as const) : decide(tool, input, this.config(), this.sessionAllowed, this.mcp);
+    const forced = strictReason ?? (guard && 'ask' in guard ? `cox-factory guard: ${guard.ask}` : undefined);
+    const decision = forced ? ({ action: 'ask', reason: forced, sticky: true, group: tool } as const) : decide(tool, input, this.config(), this.sessionAllowed, this.mcp);
     // Only publishing shell commands are scanned; everything else stays synchronous up to the approval event.
     const hold = tool === ToolName.Bash && this.security ? await this.securityHold(botId, tool, input) : null;
     if (decision.action === 'allow' && !hold) {

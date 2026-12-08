@@ -1,6 +1,6 @@
 "use client"
 
-import { ClapperboardIcon, FileDiffIcon, HistoryIcon, ListChecksIcon, MessagesSquareIcon, ShieldIcon, type LucideIcon } from "lucide-react"
+import { ClapperboardIcon, FileDiffIcon, FolderOpenIcon, HistoryIcon, ListChecksIcon, MessagesSquareIcon, ShieldIcon, type LucideIcon } from "lucide-react"
 import { useRoomStore } from "@/features/room/lib/room-store"
 import { useUnreadDiscussion } from "@/features/room/components/goal-discussion"
 import { GoalTab } from "@/lib/constants"
@@ -20,6 +20,7 @@ interface TabDef {
 /** Tabs under a goal's header. Add a tab here (and a panel in TaskBoard) to extend the goal page. */
 export const GOAL_TABS: TabDef[] = [
   { id: GoalTab.Tasks, label: "Tasks", icon: ListChecksIcon },
+  { id: GoalTab.Plan, label: "Plan", icon: FolderOpenIcon },
   { id: GoalTab.Changes, label: "Changes", icon: FileDiffIcon },
   { id: GoalTab.Security, label: "Security", icon: ShieldIcon },
   { id: GoalTab.Proof, label: "Proof", icon: ClapperboardIcon },

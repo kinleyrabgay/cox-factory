@@ -1,3 +1,5 @@
+import { factoryGuard } from './safety/factory-guard.js';
+import { factoryEnabled } from './workflow/factory.js';
 import fs from 'node:fs';
 import { readJson } from '../core/fs/json.js';
 import path from 'node:path';
@@ -113,6 +115,12 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   const permissions = new PermissionGate(hub, () => (envMode ? { ...project.config.get(), permissionMode: envMode } : project.config.get()), project.root, {
     record: (e) => audit.record(e),
     humanName,
+  });
+  // cox-factory guard: the same rules as the Claude Code hook, checked in the folder the bot works in.
+  permissions.useFactoryGuard((botId, tool, input) => {
+    if (!factoryEnabled()) return null;
+    const wt = project.goals.get(hub.contextOf(botId)?.goalId ?? '')?.worktree;
+    return factoryGuard(tool, input, wt && fs.existsSync(wt.path) ? wt.path : project.root, project.root);
   });
   const sessions = new SessionStore(project.paths.sessionsFile);
   const notifications = new NotificationService(hub, project.paths.inboxFile);

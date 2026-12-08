@@ -147,4 +147,6 @@ function main() {
 }
 
 const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };
-if (process.argv[1] && real(process.argv[1]) === real(fileURLToPath(import.meta.url))) main();
+// Run only as the hook script itself, never when bundled into another program (e.g. the Cox server).
+const self = fileURLToPath(import.meta.url);
+if (/guard\.mjs$/.test(self) && process.argv[1] && real(process.argv[1]) === real(self)) main();

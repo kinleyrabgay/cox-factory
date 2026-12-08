@@ -8,6 +8,7 @@ import { registerSkill } from './commands/skill.js';
 import { registerStart } from './commands/start.js';
 import { registerDaemon } from './commands/daemon.js';
 import { registerContext } from './commands/context.js';
+import { registerBlueprint } from './commands/blueprint.js';
 import { registerPack } from './commands/pack.js';
 import { registerProject, registerWorkspace } from './commands/workspace.js';
 import { registerGoal, registerInbox, registerStop } from './commands/goal.js';
@@ -21,7 +22,7 @@ import { registerGithub, registerReview, registerSentry, registerTrackers } from
 
 const program = new Command().name('cox').description('Visual control room for your coding agents').version(APP_VERSION).enablePositionalOptions();
 
-for (const register of [registerInit, registerStart, registerDaemon, registerBot, registerSkill, registerPack, registerContext, registerWorkspace, registerProject, registerGoal, registerInbox, registerStop, registerUi, registerChat, registerTask, registerSchedule, registerTrigger, registerBrief, registerGithub, registerSentry, registerTrackers, registerReview, registerSecurity, registerAudit, registerLedger, registerInsights, registerUsage, registerProof, registerSettings, registerIntegrations, registerModels, registerAlerts, registerEngine, registerServers, registerMcp, registerDoctor]) register(program);
+for (const register of [registerInit, registerStart, registerDaemon, registerBot, registerSkill, registerPack, registerContext, registerBlueprint, registerWorkspace, registerProject, registerGoal, registerInbox, registerStop, registerUi, registerChat, registerTask, registerSchedule, registerTrigger, registerBrief, registerGithub, registerSentry, registerTrackers, registerReview, registerSecurity, registerAudit, registerLedger, registerInsights, registerUsage, registerProof, registerSettings, registerIntegrations, registerModels, registerAlerts, registerEngine, registerServers, registerMcp, registerDoctor]) register(program);
 
 program.parseAsync().catch((err: Error) => {
   console.error(`✖ ${err.message}`);

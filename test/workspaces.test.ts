@@ -634,8 +634,12 @@ describe('a goal across repos', () => {
     expect(apiChanges.files.map((f) => f.path)).toEqual([`${apiTask.id}.ts`]);
     expect(apiChanges.groups.map((g) => g.taskId)).toEqual([apiTask.id]);
     const webChanges = await runner.changes(goal.id);
-    expect(webChanges.files.map((f) => f.path)).toEqual([`${webTask.id}.ts`]);
-    expect(webChanges.groups.map((g) => g.taskId)).toEqual([webTask.id]);
+    // The primary repo also carries the goal's plan folder (committed with the PR; the team's copy stays ignored).
+    const webPaths = webChanges.files.map((f) => f.path);
+    expect(webPaths.filter((p) => !p.startsWith('.plan/'))).toEqual([`${webTask.id}.ts`]);
+    expect(webPaths.filter((p) => p.startsWith('.plan/')).map((p) => p.split('/').pop())).toEqual(['.gitignore', 'brief.md', 'decisions.md', 'plan.md', 'review.md']);
+    // The last commit is the plan record (no task), kept apart so reverting a task never touches the plan.
+    expect(webChanges.groups.map((g) => g.taskId)).toEqual([webTask.id, null]);
     await waitFor(() => done.length === 1);
     expect(done).toEqual([`api:${apiTask.id}.ts`]);
 

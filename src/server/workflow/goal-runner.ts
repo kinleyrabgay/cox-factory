@@ -30,6 +30,9 @@ import type { GoalRepos } from '../workspaces/goal-repos.js';
 import { linkedPrSection, withLinkedSection } from '../workspaces/goal-repos-links.js';
 import { workspacePlanSection, workspaceTaskSection } from '../workspaces/prompts.js';
 import { pickBatch } from './scopes.js';
+import { factoryEnabled } from './factory.js';
+import { commandsLine, loadBlueprint } from '../../core/blueprint/blueprint.js';
+import { PLAN_ROOT, acceptEdits, appendBuildLog, appendDecision, appendReview, personEdits, planDir, readPlanFolder, savePlan, writePlanFolder, type PlanFolder } from '../../core/blueprint/plan-folder.js';
 
 export interface GoalRunnerDeps {
   project: Project;
@@ -160,6 +163,7 @@ export class GoalRunner {
     if (goal.status !== GoalStatus.AwaitingApproval) throw new Error(`${id} isn't waiting for approval (it is ${goal.status}).`);
     if (!this.tasksOf(id).some((t) => WORK_KINDS.includes(t.kind))) throw new Error(`${id} has no dev tasks to build. Add one or request changes.`);
     const next = this.set(id, { status: GoalStatus.Building, approvedAt: new Date().toISOString(), reason: null });
+    this.planRecord(next, (cwd) => appendDecision(cwd, next, 'Plan and readback approved.', this.human()));
     this.kick(id);
     return next;
   }
@@ -343,7 +347,8 @@ export class GoalRunner {
       return;
     }
     const qa = tasks.filter((t) => t.kind === TaskKind.QA).length;
-    this.set(goal.id, { status: GoalStatus.AwaitingApproval, feedback: null });
+    const planned = this.set(goal.id, { status: GoalStatus.AwaitingApproval, feedback: null });
+    this.planRecord(planned, (cwd) => writePlanFolder(cwd, planned, tasks));
     this.deps.notifications.create({
       kind: NotificationKind.PlanReady,
       title: `Plan ready: ${goal.title}`,
@@ -457,7 +462,7 @@ export class GoalRunner {
         }
       }
       try {
-        await gg.commitAll(cwd, `${pairs.map((p) => p.task.id).join(', ')}: other changes made while building together`);
+        await gg.commitTask(cwd, `${pairs.map((p) => p.task.id).join(', ')}: other changes made while building together`);
       } catch {
         // Nothing left, or a git problem already logged above.
       }
@@ -546,6 +551,9 @@ export class GoalRunner {
     const out = await this.run(goal, roles, roles.lead, reportPrompt(goal, this.tasksOf(goal.id)), `Report on ${goal.id}`, { phase: WorkPhase.Reporting });
     if (this.interrupted(goal.id, out.aborted)) return;
     this.set(goal.id, { status: GoalStatus.Done, summary: out.text, reason: null });
+    if (factoryEnabled() && goal.worktree && this.cwdOf(goal) === goal.worktree.path) {
+      await gg.commitPaths(goal.worktree.path, [PLAN_ROOT], `${goal.id}: plan record (${PLAN_ROOT}/)`).catch((err) => console.warn(`[cox] ${goal.id} plan record:`, (err as Error).message));
+    }
     this.deps.notifications.create({
       kind: NotificationKind.GoalDone,
       title: `Done: ${goal.title}`,
@@ -643,7 +651,7 @@ export class GoalRunner {
     const task = this.deps.project.tasks.get(taskId);
     if (!task) return;
     try {
-      await gg.commitAll(cwd, `${task.id}: ${task.title}`);
+      await gg.commitTask(cwd, `${task.id}: ${task.title}`);
       const commits = await gg.commitsSince(cwd, before);
       if (!commits.length) return;
       this.deps.project.tasks.update(task.id, { commits: [...task.commits, ...commits.filter((c) => !task.commits.includes(c))] });
@@ -1244,9 +1252,10 @@ export class GoalRunner {
     try {
       // Files attached to the brief: the Planner gets them as content (images, PDFs…); every bot gets their paths.
       const files = this.attachmentsOf(goal);
-      const fullPrompt = files.length ? `${prompt}\n\n## Files the human attached to this goal\n${attachmentLines(files)}` : prompt;
-      const { repo, share, ...runCtx } = ctx;
       const current = this.require(goal.id);
+      const withPlan = [prompt, this.planNote(current, ctx.phase)].filter(Boolean).join('\n\n');
+      const fullPrompt = files.length ? `${withPlan}\n\n## Files the human attached to this goal\n${attachmentLines(files)}` : withPlan;
+      const { repo, share, ...runCtx } = ctx;
       const extra = this.deps.repos?.extraDirs(current, repo, ctx.phase === WorkPhase.Planning ? 'plan' : 'work') ?? [];
       const out = await this.deps.team.dispatch(bot.id, fullPrompt, fromLead ? roles.lead.id : ENGINE, {
         goalId: goal.id,
@@ -1266,11 +1275,81 @@ export class GoalRunner {
         }
         throw new Error(`${bot.name} failed: ${clip(out.text, 300)}`);
       }
+      if (out.ok) this.recordRun(this.require(goal.id), bot, label, ctx, out.text);
       return out;
     } finally {
       ctl.activeBots.delete(bot.id);
       ctl.currentBot = [...ctl.activeBots].at(-1);
       this.changed();
+    }
+  }
+
+  // ---------- plan folder (cox-factory) ----------
+
+  /** The goal's `.plan/<slug>/` folder: what is in it, and whether the person has edited plan.md. */
+  planFolder(id: string): PlanFolder {
+    const goal = this.require(id);
+    return readPlanFolder(this.cwdOf(goal), goal);
+  }
+
+  /** The person saves plan.md. Their version wins; the team reads it before its next step. */
+  editPlan(id: string, text: string): PlanFolder {
+    const goal = this.require(id);
+    savePlan(this.cwdOf(goal), goal, text);
+    return readPlanFolder(this.cwdOf(goal), goal);
+  }
+
+  /** Write to the plan folder; a failure is logged, never fatal to the goal. */
+  private planRecord(goal: Goal, fn: (cwd: string) => void) {
+    if (!factoryEnabled()) return;
+    try {
+      fn(this.cwdOf(goal));
+    } catch (err) {
+      console.warn(`[cox] ${goal.id} plan folder:`, (err as Error).message);
+    }
+  }
+
+  /** What every bot is told about the plan folder, the person's edits since last time, and the blueprint commands. */
+  private planNote(goal: Goal, phase: WorkPhase): string {
+    if (!factoryEnabled()) return '';
+    const cwd = this.cwdOf(goal);
+    const dir = planDir(cwd, goal);
+    const parts: string[] = [];
+    if (fs.existsSync(path.join(dir, 'plan.md'))) {
+      const rel = path.relative(cwd, dir).split(path.sep).join('/');
+      parts.push(
+        `## Plan folder: \`${rel}/\``,
+        `Read \`${rel}/plan.md\` and \`${rel}/brief.md\` first. The person may edit plan.md at any time; **their edits win over this prompt**. Log rulings in \`${rel}/decisions.md\`; save proof (screenshots, command output) under \`${rel}/evidence/\`.`,
+      );
+      try {
+        const edit = personEdits(cwd, goal);
+        if (edit) {
+          acceptEdits(cwd, goal, edit);
+          parts.push(
+            `## The person edited plan.md since the team last wrote it — follow their version`,
+            [...edit.added.map((l) => `+ ${l}`), ...edit.removed.map((l) => `- ${l}`)].slice(0, 60).join('\n'),
+            phase === WorkPhase.Planning ? `Revise the tasks so they match the edited plan.` : `If this changes your task, do what the edited plan says and mention it in your summary.`,
+          );
+        }
+      } catch (err) {
+        console.warn(`[cox] ${goal.id} plan edits:`, (err as Error).message);
+      }
+    }
+    if (phase === WorkPhase.Build || phase === WorkPhase.Testing) {
+      const bp = loadBlueprint(this.deps.project.root);
+      const cmds = bp ? commandsLine(bp) : '';
+      if (cmds) parts.push(`## Blueprint commands to run before you finish\n${cmds}`);
+    }
+    return parts.join('\n\n');
+  }
+
+  /** After a bot's run: the build log in plan.md, results in review.md. */
+  private recordRun(goal: Goal, bot: Bot, label: string, ctx: { phase: WorkPhase; taskId?: string }, text: string) {
+    const gist = firstParagraph(text) || '(no summary)';
+    if (ctx.phase === WorkPhase.Build) this.planRecord(goal, (cwd) => appendBuildLog(cwd, goal, `${label} (${bot.name}): ${clip(gist, 300)}`));
+    else if (ctx.phase === WorkPhase.Testing || ctx.phase === WorkPhase.Security || ctx.phase === WorkPhase.Reporting) {
+      const heading = ctx.phase === WorkPhase.Reporting ? 'Final review (spec · quality · intent)' : label;
+      this.planRecord(goal, (cwd) => appendReview(cwd, goal, `${heading} — ${bot.name}`, clip(text, 6000)));
     }
   }
 

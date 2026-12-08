@@ -4,6 +4,7 @@ import { HostTool, ToolName } from '../../shared/enums.js';
 import type { Bot } from '../../shared/types/index.js';
 import { CLAUDE_MD_LIMIT } from '../config/constants.js';
 import { UNTRUSTED_RULE } from '../security/injection.js';
+import { factoryEnabled, factoryRules } from '../workflow/factory.js';
 
 const BROWSER_GUIDE =
   'You have an in-app browser (browser_* tools) shown live to the human, who may also click and type in it. ' +
@@ -16,8 +17,11 @@ const REPO_MAP_RULES = [
   'If a card says ⚠ stale, verify it against the code.',
 ].join(' ');
 
-/** The system-prompt addendum every bot gets: who it is on the team, what Cox tools mean, project instructions. */
-export function buildContext(bot: Bot, team: Bot[], claudeMdPath: string, mcpServers: string[] = [], memory = '', repoMap = ''): string {
+/**
+ * The system-prompt addendum every bot gets: who it is on the team, what Cox tools mean, the
+ * factory rules for its role, the project's blueprint and project instructions.
+ */
+export function buildContext(bot: Bot, team: Bot[], claudeMdPath: string, mcpServers: string[] = [], memory = '', repoMap = '', blueprint = ''): string {
   const roster = team.map((b) => `- ${b.id}: ${b.name} (${b.role})${b.id === bot.id ? ' ← you' : ''}`).join('\n');
   const reports = team.filter((b) => b.reportsTo === bot.id);
   const parts = [
@@ -36,6 +40,9 @@ export function buildContext(bot: Bot, team: Bot[], claudeMdPath: string, mcpSer
     `When you learn something durable about this repo that would help you next time (a convention, the right test command, where a thing lives, a gotcha), suggest it with \`${HostTool.MemoryNote}\`. The human decides whether to keep it. Never suggest secrets or one-off task details.`,
     memory ? `## What you've learned about this repo\n${memory}` : '',
     `## Team\n${roster}`,
+    factoryEnabled() ? factoryRules(bot) : '',
+    // The blueprint (.cox/blueprint/) is how this project is built; stable, so it stays cached.
+    blueprint,
   ];
   if (fs.existsSync(claudeMdPath)) parts.push(`## Project instructions (CLAUDE.md)\n${fs.readFileSync(claudeMdPath, 'utf8').slice(0, CLAUDE_MD_LIMIT)}`);
   return parts.filter(Boolean).join('\n\n');

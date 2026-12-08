@@ -1,4 +1,7 @@
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
 import type { Command } from 'commander';
+import type { PlanFolder as PlanFolderView } from '../../core/blueprint/plan-folder.js';
 import { ProjectPaths } from '../../core/paths.js';
 import { readSession } from '../../server/runner/background.js';
 import type { BudgetSummary, Goal, GoalChanges, GoalTemplateList, InboxView, Task } from '../../shared/types/index.js';
@@ -121,6 +124,29 @@ export function registerGoal(program: Command) {
       print(o, { goal: g, tasks: mine, budget: budgets?.goals[id] ?? null }, () => `${goalDetail(g, mine, budgets?.goals[id])}\n\n  Open in Cox: ${client.webUrl(`/work/${id}`)}`);
     }),
   );
+
+  common(goal.command('plan <id>').description("the goal's plan folder (.plan/<goal>/): brief, plan, decisions, review"))
+    .option('--file <name>', 'show one file: brief, plan, decisions or review', 'plan')
+    .option('--edit', 'open plan.md in $EDITOR; your edits win and the team picks them up before its next step')
+    .action(
+      run(async (raw: string, o: Common & { file?: string; edit?: boolean }) => {
+        const client = await connect(o);
+        const id = goalId(raw);
+        const folder = await client.get<PlanFolderView>(`/goals/${id}/plan`);
+        if (!folder.exists) throw new Error(`${id} has no plan folder yet. It is written when the plan is ready.`);
+        if (o.edit) {
+          const file = path.join(folder.abs, 'plan.md');
+          const editor = process.env.VISUAL || process.env.EDITOR || 'vi';
+          const r = spawnSync(editor, [file], { stdio: 'inherit', shell: process.platform === 'win32' });
+          if (r.status !== 0) throw new Error(`${editor} exited with ${r.status}.`);
+          const after = await client.get<PlanFolderView>(`/goals/${id}/plan`);
+          console.log(after.edited ? `✔ Saved. ${id} will follow your edits from its next step.` : '  No changes.');
+          return;
+        }
+        const name = `${String(o.file ?? 'plan').replace(/\.md$/, '')}.md` as keyof PlanFolderView['files'];
+        print(o, folder, () => [`  ${folder.path}/  (${folder.abs})`, folder.edited ? `  ✎ You edited plan.md; the team applies it at its next step.` : '', '', folder.files[name] ?? `  (no ${name} yet)`].filter((l, i) => l || i === 2).join('\n'));
+      }),
+    );
 
   common(watchOptions(goal.command('watch <id>').description('follow a goal live and answer what it needs'))).action(run(async (raw: string, o: WatchFlags) => follow(await connect(o), goalId(raw), o)));
 

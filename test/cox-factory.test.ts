@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error plain ESM module without types
 import { decide, globToRegExp, readList, readScalar } from '../packages/cox-factory/hooks/guard.mjs';
 
 const PKG = path.resolve(__dirname, '../packages/cox-factory');

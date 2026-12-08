@@ -76,7 +76,7 @@ Actions never update the store directly. The server is the source of truth: a co
 | `components/layout/` | `AppShell`, sidebar, top bar, command palette (⌘K), inspector, `RouteSync`, `TokenGate` |
 | `components/kit/` | Cox-specific building blocks: `LogoMark`, brand icons, tone badges |
 | `components/ui/` | shadcn/ui primitives |
-| `features/<area>/` | One folder per area (goals, team, inbox, security, sentry, github, context, automation…): its components, hooks and small stores |
+| `features/<area>/` | One folder per area (goals, team, inbox, security, sentry, github, context, automation, factory…): its components, hooks and small stores |
 | `lib/views.ts`, `lib/constants.ts` | Every view's name, description and icon; read by the sidebar, top bar, ⌘K and error screens |
 | `lib/api/` | `client.ts` (fetch with the session token, `ApiError`), `endpoints.ts` (typed calls per area) |
 | `lib/realtime/` | `socket.ts` (one WebSocket, `send`), `handlers.ts` (server message → store), `normalize.ts`, `notification-bus.ts`, `presence.ts`, `bridge-dispatch.ts` (preview iframe events) |

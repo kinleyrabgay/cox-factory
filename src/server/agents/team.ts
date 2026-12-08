@@ -10,6 +10,7 @@ import type { Hub, RunContext } from '../realtime/hub.js';
 import { RunTally, type LedgerService } from '../services/ledger.service.js';
 import type { NotificationService } from '../services/notification.service.js';
 import { buildContext } from './context-builder.js';
+import { blueprintContext, loadBlueprint } from '../../core/blueprint/blueprint.js';
 import type { PermissionGate } from './permission-gate.js';
 import type { SessionStore } from './session-store.js';
 import { buildHostTools } from './tools/index.js';
@@ -340,7 +341,7 @@ export class Team {
         model: attempt.model,
         effort: attempt.effort,
         skills: { libraryPluginDir: project.paths.dir, botPluginDir: project.paths.botDir(bot.dir) },
-        context: buildContext(runBot, team, project.paths.claudeMd, this.deps.mcp?.describeFor(bot), project.memory.contextBlock(bot), [repoMap, workspaceBlock].filter(Boolean).join('\n\n')),
+        context: buildContext(runBot, team, project.paths.claudeMd, this.deps.mcp?.describeFor(bot), project.memory.contextBlock(bot), [repoMap, workspaceBlock].filter(Boolean).join('\n\n'), blueprintBlock(project.root)),
         mcpServers: this.deps.mcp?.forBot(bot),
         // Sessions belong to one provider; another provider starts fresh.
         resumeSessionId: attempt.provider === route[0]!.provider ? sessions.get(bot.id) : undefined,
@@ -466,4 +467,10 @@ export class Team {
       effort: phase?.effort ?? bot.effort ?? config.effort,
     };
   }
+}
+
+/** The project's blueprint as a prompt block ('' when it has none). */
+function blueprintBlock(root: string): string {
+  const bp = loadBlueprint(root);
+  return bp ? blueprintContext(bp) : '';
 }

@@ -253,6 +253,18 @@ stateDiagram-v2
 
 After **2 fix rounds** with QA still failing, the runner stops and asks you to review the bug tasks.
 
+### Blueprint, plan folder and intent (the built-in factory)
+
+Goals run on **[cox-factory](packages/cox-factory)**, the same software factory that ships as `/cox-mode` for Claude Code. Every bot carries its rules, so the team works the same way in the web UI, the CLI and Claude Code:
+
+- **Blueprint, per project.** `.cox/blueprint/` says how this project is built: `blueprint.yaml` (stack, commands, house rules with ids, protected and generated paths, mirror files), `ARCHITECTURE.md` and `PRODUCT.md` (who it is for, what good looks like, what you said no to). Every bot reads it, so the same team follows Angular rules in one repo and Flutter rules in the next. Start one with `cox blueprint init` (8 stack presets, detected from the repo) or `/blueprint init` in Claude Code for a drafted one.
+- **Readback before building.** The Planner opens its plan with *What I heard / Why / Done looks like / Not included / I'm assuming*, in its own words. Approving the plan confirms it.
+- **A plan folder you can edit.** Each goal writes `.plan/<goal>-<slug>/` in its folder: `brief.md` (the readback and your original words), `plan.md`, `decisions.md`, `review.md` and `evidence/`. Edit `plan.md` in the goal's **Plan** tab or with `cox goal plan G-4 --edit`: **your edits win**. The team picks them up before its next step and logs them in `decisions.md`. The folder is committed with the PR in its own commit, so reverting a task never touches it.
+- **Intent checked at the end.** QA checks each "Done looks like" outcome the way you would meet it (`Intent: ✅/❌`), and the Team Lead's report opens with an intent verdict: does it solve what you asked, not just the tasks?
+- **Guard on every tool call.** cox-factory's guard runs in the approval gate: no `--no-verify`, no force-push or push to the base branch, no `rm -r` outside the goal's folder, no secret files or key literals, no edits to generated files; edits to protected paths ask you first.
+
+`COX_FACTORY=off` turns the factory layer off for a run.
+
 ### Software factory from the terminal and Claude Code
 
 Everything a goal does in the web UI also works without it. The CLI finds the project from the folder you're in and starts its server in the background when needed.
@@ -695,6 +707,8 @@ If Cox is already running for the repo (for example in background mode), `start`
 | `cox goal diff <id> [--full]` | Changed files (and diffs) |
 | `cox goal pause\|resume\|cancel\|cleanup\|delete <id>` | Control a goal |
 | `cox goal templates` | Goal templates and their fields |
+| `cox goal plan <id> [--file brief\|plan\|decisions\|review] [--edit]` | The goal's plan folder; `--edit` opens `plan.md` in `$EDITOR` (your edits win) |
+| `cox blueprint` / `blueprint init [--stack <s>]` / `lint` / `stacks` | The project's blueprint: show it, start one from a stack preset, check it |
 | `cox inbox` | Everything waiting on you; `cox inbox answer <id> "…"`, `allow <id> [--always]`, `deny <id>` |
 | `cox stop` | Stop the server for this repo or `--project` |
 | `cox mcp` / `cox claude setup` | The factory as MCP tools for Claude Code |
@@ -997,6 +1011,7 @@ The `description` tells the model when to use the skill. Keep it specific. Extra
 | `ANTHROPIC_API_KEY` | Used when set; otherwise your Claude Code login is used |
 | `COX_DEV_ORIGIN` | Dev only: allow the Next.js dev server origin (e.g. `http://localhost:3000`) |
 | `NEXT_PUBLIC_COX_API` | Dev only: API base URL for the UI dev server |
+| `COX_FACTORY` | `off` turns off the built-in factory layer (role rules, guard, plan folder) for this run |
 
 ---
 
@@ -1211,6 +1226,7 @@ All routes are under `/api` and require the token.
 | Skills | `GET /skills` · `PUT /skills/:name` · `DELETE /skills/:name` |
 | Tasks | `GET /tasks` · `POST /tasks` · `PATCH /tasks/:id` · `DELETE /tasks/:id` |
 | Goals | `GET /goals` · `POST /goals` · `PATCH /goals/:id` · `DELETE /goals/:id` · `POST /goals/:id/{approve,pause,resume,cancel,replan}` |
+| Factory | `GET /blueprint` · `POST /blueprint/init` · `GET\|PUT /goals/:id/plan` (the plan folder; PUT saves your `plan.md`) |
 | GitHub | `GET/PUT/PATCH/DELETE /github` · `POST /github/sync-columns` · `GET /github/items` · `GET /github/items/:id` · `POST /github/items/:id/assign` · `POST /github/handoff` |
 | Sentry | `GET/PUT/DELETE /sentry` · `PUT /sentry/token` · `GET /sentry/{orgs,projects,environments}` · `GET /sentry/issues` · `GET /sentry/issues/:id` · `POST /sentry/handoff` |
 | Automation | `GET /automation` · `GET /automation/next` · `GET /automation/history` · `POST /schedule/parse` · `GET/POST /schedules` · `PATCH/DELETE /schedules/:id` · `POST /schedules/:id/run-now` · `GET/POST /triggers` · `PATCH/DELETE /triggers/:id` · `POST /triggers/:id/test` · `GET /brief` · `POST /brief/dismiss` · `GET /runner` · `POST /runner/{install,uninstall}` |
