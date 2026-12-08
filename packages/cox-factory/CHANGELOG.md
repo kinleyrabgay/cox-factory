@@ -9,6 +9,11 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 - `/readback`: dump a rough idea in your own words; the skill reads it back as a clear goal, the need behind it, what done looks like, constraints, what is out, its assumptions and up to 3 questions, and waits for confirmation before any work. The confirmed version is saved to `.plan/<slug>/brief.md` with your original words.
 - `/cox-mode` runs a readback by itself when the request is a raw dump, at the Clarify step after the scout, so it adds no extra stop. Unattended runs log their reading as a ruling instead of waiting.
 
+- Intent verdict: the final review now returns spec, quality **and intent** (does the result solve what `brief.md` says, for the person it names?). An intent ❌ is Critical and goes back to the person as one question: change the brief or the build. QA proves each "Done looks like" outcome the way a user meets it, and the PR's Why opens with the brief.
+- Show it early: when a readback has a question a picture settles faster than words, it makes a throwaway prototype or sample output under `.plan/<slug>/evidence/prototype/` and asks "like this?".
+- `.cox/blueprint/PRODUCT.md`: who the users are, what good looks like, the words you use, decisions made and things ruled out. `/blueprint init` drafts it; scout, readback and the final review read it.
+- `docs/architecture.md`: diagrams of the components, the pipeline and the intent loop.
+
 ### Changed
 
 - Plans now live in a committed folder per goal: `.plan/<issue>-<slug>/` with `plan.md`, `decisions.md` (clarify answers, rulings, plan edits), `review.md` (review rounds) and `evidence/`. The PR carries the folder.

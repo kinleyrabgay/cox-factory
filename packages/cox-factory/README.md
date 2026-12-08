@@ -46,6 +46,7 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 
 | | |
 |---|---|
+| 🎯 **Intent kept to the end** | `.cox/blueprint/PRODUCT.md` says who your users are; readback shows a quick prototype when a picture settles a question; QA proves every "done looks like" outcome; the final review has an **intent** verdict that blocks work which passes every test but misses the point. |
 | 🗣️ **Readback** | Dump a rough idea in your own words. `/readback` repeats it back as a clear goal, the need behind it, what done looks like and the assumptions it made, and waits for your yes. `/cox-mode` does this by itself when your request is a raw dump. |
 | 🧭 **11 playbooks** | bug-fix, feature, wayfinder, ui, refactor, perf, quick, triage, babysit, autonomous, investigate. Picked from your words. |
 | 📐 **Blueprint** | `.cox/blueprint/` holds your architecture, rules, commands and proof surfaces. `/blueprint init` drafts it from your repo. |
@@ -110,6 +111,8 @@ Commit `.cox/blueprint/` so your team and every agent share the same rules. A fu
        ▼
    Proof on real surfaces ──► Security ──► [Interrogate if high risk] ──► PR ──► 👤 you merge
 ```
+
+Diagrams of the components, the full pipeline and the intent loop: **[docs/architecture.md](docs/architecture.md)**.
 
 ⛔ marks the only planned stops before code. After plan approval the run stops for just four things:
 
@@ -240,6 +243,7 @@ How to write one, with Angular, Next.js, Flutter and Node examples: **[docs/blue
 | Guide | |
 |---|---|
 | [Installation](docs/installation.md) | Plugin, project install, team setup, update, remove |
+| [Architecture](docs/architecture.md) | Components, the pipeline, and how intent is kept, as diagrams |
 | [Getting started](docs/getting-started.md) | Your first run, start to finish |
 | [Examples](docs/examples.md) | What to type for bugs, features, refactors, perf, PRs, triage, questions |
 | [Writing a blueprint](docs/blueprint.md) | Make the factory follow your architecture, for any stack |

@@ -38,4 +38,4 @@ The same finding `not fixed` twice in a row means the premise is wrong. Stop fix
 
 ## Final review
 
-After the last task: one whole-branch review against the plan, the ACs and the blueprint. One fix wave. Anything left is parked with a ruling and listed in the PR under Tradeoffs.
+After the last task: one whole-branch review against the plan, the ACs and the blueprint, plus the **intent** verdict: does the result solve what `brief.md` says? An intent ❌ goes back to the person as one question before any fix (the brief may need to change, not the code), unless the gap is plainly a build mistake. One fix wave. Anything left is parked with a ruling and listed in the PR under Tradeoffs.

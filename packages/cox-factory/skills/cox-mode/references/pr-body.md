@@ -13,7 +13,7 @@ If the repo has a PR template (`.github/PULL_REQUEST_TEMPLATE.md` or the bluepri
 
 ```markdown
 ## Why
-<the goal, and the issue it closes>
+<the goal in the brief's words (`brief.md` → What I heard), the need behind it, and the issue it closes>
 
 ## What changed
 <grouped by area, not by file>

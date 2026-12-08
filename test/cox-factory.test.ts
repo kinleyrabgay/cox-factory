@@ -167,6 +167,13 @@ describe('plugin layout', () => {
     expect(read('skills/cox-mode/SKILL.md')).toMatch(/Clarify[^\n]*readback/);
     expect(read('skills/cox-mode/references/plan-folder.md')).toContain('brief.md');
   });
+  it('intent is checked at the end and product context is a blueprint file', () => {
+    expect(read('agents/cox-reviewer.md')).toMatch(/Intent:\s+✅ \| ❌/);
+    expect(read('agents/cox-qa.md')).toContain('Intent check');
+    expect(read('skills/readback/SKILL.md')).toContain('evidence/prototype/');
+    expect(fs.existsSync(path.join(PKG, 'skills/blueprint/templates/PRODUCT.md'))).toBe(true);
+    for (const f of ['skills/cox-mode/SKILL.md', 'skills/readback/SKILL.md', 'agents/cox-scout.md', 'agents/cox-reviewer.md']) expect(read(f), f).toContain('PRODUCT.md');
+  });
   it('every agent the pipeline names is shipped', () => {
     const skill = read('skills/cox-mode/SKILL.md');
     for (const a of new Set(skill.match(/cox-(scout|planner|builder|reviewer|qa|security|adversary)/g))) {
