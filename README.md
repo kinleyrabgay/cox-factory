@@ -239,6 +239,17 @@ Each role's method is a skill, so there is one copy of it. The agents below load
 | `prove` | Checks and test cases on the real surfaces, intent check, evidence | `cox-qa` · Cox QA |
 | `security-pass` | Only exploitable issues the diff adds, each with an exploit path | `cox-security` · Cox Security Auditor |
 
+### Skills for everyday work
+
+| Skill | What it does |
+|---|---|
+| `/pr-review <links…>` | Reviews pull requests against **your** blueprint rules (by id), `PRODUCT.md`, the PR's description and linked issues, and the code that depends on the change. Spec, quality and intent verdicts, inline comments, checks it ran. Posts nothing until you say so. |
+| `/investigate` | Answers "how / why / where" about the codebase with `file:line`, history and something it ran. No edits. |
+| `/triage` | Turns bug reports and issues into deduped, verified tickets with repro, evidence and ACs. |
+| `/sentry-triage` | Pulls unresolved Sentry issues, groups duplicates, maps stack traces to your code, ranks by user impact, reproduces the top ones. Never resolves issues in Sentry. |
+| `/babysit-pr` | Drives your PRs to merge-ready: CI green, threads answered, up to date. Never merges unless told. |
+| `/teach-me` | Teaches any concept at your level, with examples from your own code, one step and one check at a time, until you can explain it back. |
+
 In Claude Code they are `/cox-factory:plan`, `/cox-factory:review` and so on (or the short names after a project install).
 
 ## 🤖 Agents
@@ -273,7 +284,8 @@ cox-factory/
 │   ├── cox-mode/          SKILL.md, worker.md, playbooks/, references/
 │   ├── readback/          SKILL.md
 │   ├── blueprint/         SKILL.md, templates/, stacks/
-│   └── plan/ build-slice/ debug/ review/ prove/ security-pass/   role skills
+│   ├── plan/ build-slice/ debug/ review/ prove/ security-pass/   role skills
+│   └── pr-review/ investigate/ triage/ sentry-triage/ babysit-pr/ teach-me/
 ├── agents/                the 7 agents
 ├── hooks/                 guard.mjs + hooks.json
 ├── scripts/install.mjs    project or global install without the plugin system
