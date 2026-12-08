@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in cox-factory did not work as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, what you got.
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      placeholder: "1. /cox-mode ...\n2. ..."
+    validations: { required: true }
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you installed it
+      options: [Plugin (/plugin install), Project install (scripts/install.mjs), Global install (--global), Inside Cox]
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: "cox-factory 0.1.0 · Claude Code 2.x · Node 22 · macOS 15"
+    validations: { required: true }
+  - type: input
+    id: stack
+    attributes:
+      label: Project stack
+      placeholder: "angular / react / flutter / ..."
+  - type: textarea
+    id: plan
+    attributes:
+      label: Relevant part of the plan file or guard message
+      description: From .cox/runs/plans/ or the "cox-factory guard:" line. Remove anything private.
+      render: markdown
