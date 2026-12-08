@@ -7,11 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Fixed
-
-- **Posting a PR review failed with a bare "Unprocessable Entity (HTTP 422)"** when you already had an unsubmitted review on that PR on GitHub (GitHub allows one at a time). Cox now adds its findings to your pending review and submits them together, so your own draft comments go out with it; the result says how many were yours. Any other GitHub error now shows GitHub's own reason instead of just the status.
-
-## [0.0.3] - 2026-12-08
+## [0.0.3] - 2026-12-09
 
 ### Added
 
@@ -32,6 +28,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - **`cox pr-review` returned before the review was done** and printed it while still `preparing`, so findings only showed in the web UI.
+- **Posting a PR review failed with a bare "Unprocessable Entity (HTTP 422)"** when you already had an unsubmitted review on that PR on GitHub (GitHub allows one at a time). Cox now adds its findings to your pending review and submits them together, so your own draft comments go out with it; the result says how many were yours. Any other GitHub error now shows GitHub's own reason instead of just the status.
 
 ## [0.0.2] - 2026-12-08
 
