@@ -9,6 +9,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Safer factory guard** for bots' tool calls: shell commands are parsed like bash, so flag order, `sudo`/`env`/`bash -c`/`eval` wrappers, `$(…)`, chained `cd` and heredocs no longer hide a command. Newly blocked: a bare `git push` on the base branch, `+refspec`/`-uf`/`--all`/`--mirror` pushes, `find -delete` outside the project, and secret files read, written or committed by any command.
+
 - **Letter avatars**: bots show 1–3 letters (`TL`, `P`, `D`, `QA`, `R`, `SA`) in the web UI and the CLI. Templates use letters; emoji avatars from older setups show the bot's initials.
 
 ## [0.0.2] - 2026-12-08

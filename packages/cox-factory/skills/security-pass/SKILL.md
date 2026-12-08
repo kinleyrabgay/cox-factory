@@ -15,6 +15,8 @@ Only what this diff adds or changes, plus the code it calls when needed to judge
 
 Injection (SQL, NoSQL, command, template, CSV/formula), XSS and unsafe HTML, auth and authorization gaps (missing checks, IDOR, trusting client input for roles or prices), secrets in code or logs, SSRF, path traversal, unsafe deserialization, weak crypto or randomness for security uses, insecure defaults and permissive CORS, sensitive data in errors or analytics, new dependencies with known issues. Apply the blueprint's security rules.
 
+Then walk the checklist for this stack in `stacks.md` (next to this file): read the section for the blueprint's `stack`, or the detected one, and check each item the diff touches.
+
 ## Bar
 
 Report a finding only with a concrete exploit path: the attacker, the input, the steps, the impact. No theoretical "could be risky" items, no style, no hardening wishes. Confirm or refute automated findings by reading the code.
