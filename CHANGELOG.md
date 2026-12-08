@@ -13,6 +13,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **PR reviews without the web UI.** After `cox pr-review` prints a review it asks **post / edit / no**. Edit opens the whole draft (verdict, summary, findings, notes) as one file in `$EDITOR`; delete a finding's block to drop it, add one with a `### [severity] path:line` heading. `cox review edit <id>` with no flags does the same.
+- **`cox review post` posts the verdict the review suggests** (it used to default to a plain comment). `--event` also accepts `request-changes.`, quotes and `REQUEST_CHANGES`.
 - **`cox pr-review <pr> --post`** posts each review to GitHub as soon as it is ready, with no question asked. It posts what the review suggests (comment or request changes); an AI approval is posted as a comment unless you pass `--event approve`, because an approval can satisfy branch protection.
 
 ### Changed

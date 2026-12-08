@@ -106,6 +106,18 @@ function hiddenPrompt(prompt: string): Promise<string> {
   });
 }
 
+/** Ask a free-text question on a TTY; '' when not interactive. */
+export async function ask(question: string): Promise<string> {
+  if (process.stdin.isTTY !== true) return '';
+  const { createInterface } = await import('node:readline/promises');
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    return (await rl.question(question)).trim();
+  } finally {
+    rl.close();
+  }
+}
+
 /** Ask a yes/no question on a TTY. Resolves false when not interactive. */
 export async function confirm(question: string): Promise<boolean> {
   if (process.stdin.isTTY !== true) return false;

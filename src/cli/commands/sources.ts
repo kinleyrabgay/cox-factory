@@ -24,7 +24,8 @@ import type {
   TrackerStatus,
 } from '../../shared/types/index.js';
 import { common, connect, many, parseBool, print, readStdin, run, table, type Common } from '../factory/kit.js';
-import { confirm, originRepo, pickByName, prUrl, readSecret, splitList } from '../sources/helpers.js';
+import { ask, confirm, originRepo, pickByName, prUrl, readSecret, splitList } from '../sources/helpers.js';
+import { describeChanges, draftToText, textToDraft } from '../sources/review-draft.js';
 import {
   autopilotRunsText,
   columnOf,
@@ -527,9 +528,56 @@ async function reviewOf(client: Client, input: string): Promise<PrReview> {
 const EVENTS: Record<string, PrReviewEvent> = { comment: 'COMMENT', 'request-changes': 'REQUEST_CHANGES', approve: 'APPROVE' };
 /** "comment" | "request-changes" | "approve" → the GitHub review event. */
 export function parseEvent(v: string): PrReviewEvent {
-  const e = EVENTS[v.trim().toLowerCase().replace(/_/g, '-')];
+  // Forgive what a shell line picks up: `request-changes.`, quotes, REQUEST_CHANGES.
+  const e = EVENTS[v.trim().toLowerCase().replace(/^['"]|['".,;:!]+$/g, '').replace(/[_ ]/g, '-')];
   if (!e) throw new Error('Review type must be comment, request-changes or approve.');
   return e;
+}
+
+/** Open the whole draft in $EDITOR and save what changed. Returns the review as it now stands. */
+async function editInEditor(client: Client, rev: PrReview): Promise<PrReview> {
+  const fs = await import('node:fs');
+  const os = await import('node:os');
+  const path = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cox-review-')), `${rev.id}.md`);
+  fs.writeFileSync(file, draftToText(rev));
+  const editor = process.env.VISUAL || process.env.EDITOR || 'vi';
+  for (;;) {
+    const r = spawnSync(editor, [file], { stdio: 'inherit', shell: process.platform === 'win32' });
+    if (r.status !== 0) throw new Error(`${editor} exited with ${r.status}.`);
+    try {
+      const patch = textToDraft(fs.readFileSync(file, 'utf8'), rev);
+      const what = describeChanges(rev, patch);
+      if (!what) {
+        console.error('  No changes.');
+        return rev;
+      }
+      const res = await client.patch<PrReview>(`/reviews/${enc(rev.id)}`, patch);
+      console.error(`✔ Draft saved: ${what}.`);
+      return res;
+    } catch (err) {
+      // Bad edit: say why and reopen, so nothing typed is lost.
+      if (!(await confirm(`  ${(err as Error).message} Open it again?`))) throw err;
+    }
+  }
+}
+
+/** Post one review after asking; `e` edits it in $EDITOR first. Returns a line for the summary. */
+async function postInteractively(client: Client, rev: PrReview): Promise<string> {
+  let cur = rev;
+  for (;;) {
+    const event = autoPostEvent(cur.suggestedEvent);
+    const note = event !== cur.suggestedEvent ? ' (approve only with: cox review post <id> --event approve)' : '';
+    const a = (await ask(`Post ${event} with ${cur.comments.length} findings to ${cur.repo}#${cur.number}${note}? [y]es / [e]dit / [N]o `)).toLowerCase();
+    if (a === 'e' || a === 'edit') {
+      cur = await editInEditor(client, cur);
+      continue;
+    }
+    if (a !== 'y' && a !== 'yes') return `  ${cur.id} not posted. Later: cox review post ${cur.id}`;
+    const res = await client.post<PrReview>(`/reviews/${enc(cur.id)}/post`, { event });
+    return `✔ Posted ${event} to ${res.repo}#${res.number}: ${res.url}`;
+  }
 }
 
 /** When a review is still working: the server is preparing the PR checkout or the bot is reviewing. */
@@ -594,18 +642,29 @@ export function registerPrReview(program: Command) {
           posted.push(`✔ Posted ${event} to ${res.repo}#${res.number}${note}: ${res.url}`);
         }
       }
+      const interactive = !o.post && !o.json && process.stdin.isTTY === true;
       print(o, o.post ? { reviews: done, posted } : done, () =>
         [
           ...done.map((d) => reviewDetailText(d)),
           '',
           o.post
             ? posted.join('\n')
-            : [
-                '  Nothing was posted. Post as drafted: cox review post <id> [--event approve|comment|request-changes]',
-                '  Change it first: cox review edit <id> (or the web UI). Next time, post straight away: cox pr-review <pr> --post',
-              ].join('\n'),
+            : interactive
+              ? ''
+              : [
+                  '  Nothing was posted. Post it: cox review post <id> (uses the suggested verdict) · change it: cox review edit <id>',
+                  '  Next time, post straight away: cox pr-review <pr> --post',
+                ].join('\n'),
         ].join('\n\n'),
       );
+      if (interactive) {
+        const lines: string[] = [];
+        for (const d of done) {
+          if (d.review.state !== 'ready') continue;
+          lines.push(await postInteractively(client, d.review));
+        }
+        if (lines.length) console.log(lines.join('\n'));
+      }
     }),
   );
 }
@@ -640,7 +699,7 @@ export function registerReview(program: Command) {
   common(
     r
       .command('edit <id>')
-      .description('change the draft before posting')
+      .description('change the draft before posting; with no flags, opens the whole draft in $EDITOR')
       .option('--summary <text>', 'replace the review body')
       .option('--summary-stdin', 'read the review body from stdin')
       .option('--event <type>', 'comment | request-changes | approve')
@@ -654,6 +713,12 @@ export function registerReview(program: Command) {
     run(async (id: string, o: Common & { summary?: string; summaryStdin?: boolean; event?: string; add?: string[]; severity: string; set?: string[]; drop?: string[]; note?: string[]; clearNotes?: boolean }) => {
       const client = await connect(o);
       const rev = await reviewOf(client, id);
+      const flags = o.summary !== undefined || o.summaryStdin || o.event || o.add?.length || o.set?.length || o.drop?.length || o.note?.length || o.clearNotes;
+      if (!flags) {
+        if (process.stdin.isTTY !== true) throw new Error('Nothing to change. Pass flags (see --help), or run in a terminal to edit the whole draft in $EDITOR.');
+        const res = await editInEditor(client, rev);
+        return print(o, res, () => `  ${res.comments.length} findings, suggested ${res.suggestedEvent}. Post it: cox review post ${res.id}`);
+      }
       const patch = applyEdits(rev, { ...o, ...(o.summaryStdin ? { summary: (await readStdin()).trim() } : {}) });
       const res = await client.patch<PrReview>(`/reviews/${enc(rev.id)}`, patch);
       print(o, res, () => `✔ Draft updated: ${res.comments.length} findings, suggested ${res.suggestedEvent}.`);
@@ -673,13 +738,13 @@ export function registerReview(program: Command) {
     r
       .command('post <id>')
       .description('post the review to GitHub as you (visible to everyone on the PR)')
-      .option('--event <type>', 'comment | request-changes | approve (default: comment)')
+      .option('--event <type>', 'comment | request-changes | approve (default: what the review suggests; an approval needs --event approve)')
       .option('--yes', 'skip the confirmation'),
   ).action(
     run(async (id: string, o: Common & { event?: string; yes?: boolean }) => {
       const client = await connect(o);
       const rev = await reviewOf(client, id);
-      const event = o.event ? parseEvent(o.event) : 'COMMENT';
+      const event = autoPostEvent(rev.suggestedEvent, o.event ? parseEvent(o.event) : undefined);
       if (!o.yes) {
         const ok = await confirm(`Post ${event} with ${rev.comments.length} findings to ${rev.repo}#${rev.number} on GitHub?`);
         if (!ok) throw new Error(process.stdin.isTTY === true ? 'Not posted.' : 'This posts to GitHub. Re-run with --yes to confirm.');
