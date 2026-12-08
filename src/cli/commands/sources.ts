@@ -532,20 +532,37 @@ export function parseEvent(v: string): PrReviewEvent {
   return e;
 }
 
+/** When a review is still working: the server is preparing the PR checkout or the bot is reviewing. */
+export const isReviewRunning = (state: string) => state === 'preparing' || state === 'reviewing';
+
+/**
+ * The event `--post` sends. The bot's suggestion, except that an AI approval is posted as a comment
+ * unless `--event approve` asked for it: an approval can satisfy branch protection, so a person
+ * decides that one.
+ */
+export function autoPostEvent(suggested: PrReviewEvent, explicit?: PrReviewEvent): PrReviewEvent {
+  if (explicit) return explicit;
+  return suggested === 'APPROVE' ? 'COMMENT' : suggested;
+}
+
 /**
  * `cox pr-review <links…>`: the cox-factory PR review. One review per link, checked against the
  * project's blueprint, PRODUCT.md, the PR's description and linked issues; waits and prints each draft.
- * Nothing is posted until `cox review post <id>`.
+ * Nothing is posted unless you pass `--post` (or later run `cox review post <id>`).
  */
 export function registerPrReview(program: Command) {
   common(
     program
       .command('pr-review <prs...>')
-      .description("review pull requests against this project's blueprint, product notes and the PR's own brief (PR links, owner/repo#n or #n); posts nothing")
+      .description("review pull requests against this project's blueprint, product notes and the PR's own brief (PR links, owner/repo#n or #n); posts only with --post")
       .option('--bot <id>', 'which bot reviews (default: the Reviewer)')
+      .option('--post', 'post each review to GitHub when it is ready, no questions (an AI approval is posted as a comment unless --event approve)')
+      .option('--event <type>', 'with --post: comment | request-changes | approve (default: what the review suggests)')
       .option('--no-wait', 'start the reviews and return'),
   ).action(
-    run(async (prs: string[], o: Common & { bot?: string; wait?: boolean }) => {
+    run(async (prs: string[], o: Common & { bot?: string; wait?: boolean; post?: boolean; event?: string }) => {
+      const explicit = o.event ? parseEvent(o.event) : undefined;
+      if (o.post && o.wait === false) throw new Error('--post needs to wait for the review; drop --no-wait.');
       const client = await connect(o);
       const started: PrReview[] = [];
       for (const pr of prs) {
@@ -556,18 +573,37 @@ export function registerPrReview(program: Command) {
       if (o.wait === false) return print(o, started, () => started.map((r) => `✔ ${r.id} started for ${r.repo}#${r.number}. Read it: cox review show ${r.id}`).join('\n'));
       const done: PrReviewDetail[] = [];
       for (const r of started) {
-        let cur = r;
-        while (cur.state === 'preparing' || cur.state === 'reviewing') {
+        // GET /reviews/:id returns { review, files }: poll the review inside it.
+        let detail = await client.get<PrReviewDetail>(`/reviews/${enc(r.id)}`);
+        while (isReviewRunning(detail.review.state)) {
           await new Promise((res) => setTimeout(res, 3000));
-          cur = await client.get<PrReview>(`/reviews/${enc(r.id)}`);
+          detail = await client.get<PrReviewDetail>(`/reviews/${enc(r.id)}`);
         }
-        done.push(await client.get<PrReviewDetail>(`/reviews/${enc(r.id)}`));
+        done.push(detail);
       }
-      print(o, done, () =>
+      const posted: string[] = [];
+      if (o.post) {
+        for (const d of done) {
+          if (d.review.state !== 'ready') {
+            posted.push(`✗ ${d.review.id} not posted: the review ${d.review.state}${d.review.error ? ` (${d.review.error})` : ''}.`);
+            continue;
+          }
+          const event = autoPostEvent(d.review.suggestedEvent, explicit);
+          const res = await client.post<PrReview>(`/reviews/${enc(d.review.id)}/post`, { event });
+          const note = event !== d.review.suggestedEvent && !explicit ? ` (suggested ${d.review.suggestedEvent}; approve only with --event approve)` : '';
+          posted.push(`✔ Posted ${event} to ${res.repo}#${res.number}${note}: ${res.url}`);
+        }
+      }
+      print(o, o.post ? { reviews: done, posted } : done, () =>
         [
           ...done.map((d) => reviewDetailText(d)),
           '',
-          `  Nothing was posted. Edit in the web UI, or post as drafted: cox review post <id> [--event approve|comment|request-changes]`,
+          o.post
+            ? posted.join('\n')
+            : [
+                '  Nothing was posted. Post as drafted: cox review post <id> [--event approve|comment|request-changes]',
+                '  Change it first: cox review edit <id> (or the web UI). Next time, post straight away: cox pr-review <pr> --post',
+              ].join('\n'),
         ].join('\n\n'),
       );
     }),

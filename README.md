@@ -726,7 +726,7 @@ If Cox is already running for the repo (for example in background mode), `start`
 | `cox goal templates` | Goal templates and their fields |
 | `cox todo [text]` · `add` · `done` · `undo` · `edit` · `rm` · `clear` · `goal <n>` | Your notes for next time in this project (also in the web Inbox and `cox ui`); `goal` hands one to the team |
 | `cox goal plan <id> [--file brief\|plan\|decisions\|review] [--edit]` | The goal's plan folder; `--edit` opens `plan.md` in `$EDITOR` (your edits win) |
-| `cox pr-review <links…> [--bot <id>] [--no-wait]` | Review PRs the cox-factory way (blueprint rules, product notes, the PR's brief and linked issues), wait and print each draft; posts nothing |
+| `cox pr-review <links…> [--bot <id>] [--post [--event <type>]] [--no-wait]` | Review PRs the cox-factory way (blueprint rules, product notes, the PR's brief and linked issues), wait and print each draft. Posts nothing, unless `--post`: then each review goes to GitHub when ready (an AI approval is posted as a comment unless `--event approve`) |
 | `cox skill sync [--force] [--no-assign]` | Pull cox-factory's skills into the library and give bots their role's skills (your edits kept) |
 | `cox blueprint` / `blueprint init [--stack <s>]` / `lint` / `stacks` | The project's blueprint: show it, start one from a stack preset, check it |
 | `cox inbox` | Everything waiting on you; `cox inbox answer <id> "…"`, `allow <id> [--always]`, `deny <id>` |

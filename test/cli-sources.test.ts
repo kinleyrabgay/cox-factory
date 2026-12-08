@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyEdits, parseEvent } from '../src/cli/commands/sources.js';
+import { applyEdits, autoPostEvent, isReviewRunning, parseEvent } from '../src/cli/commands/sources.js';
 import { ago, originRepo, pickByName, prUrl, repoFromRemote, splitList } from '../src/cli/sources/helpers.js';
 import { githubBoardText, githubStatusText, reviewDetailText, reviewListText, sentryIssuesText, trackerIssuesText, trackerStatusText } from '../src/cli/sources/render.js';
 import type { GithubBoard, PrReview, SentryIssue, TrackerIssuesPage, TrackerStatus } from '../src/shared/types/index.js';
@@ -133,5 +133,20 @@ describe('review edits', () => {
   it('sets summary, event and notes without touching findings', () => {
     const p = applyEdits(review({ general: ['old'] }), { severity: 'minor', summary: 'New', event: 'approve', note: ['n'] });
     expect(p).toEqual({ summary: 'New', suggestedEvent: 'APPROVE', general: ['old', 'n'] });
+  });
+});
+
+describe('cox pr-review --post', () => {
+  it('waits while the review is preparing or reviewing', () => {
+    expect(isReviewRunning('preparing')).toBe(true);
+    expect(isReviewRunning('reviewing')).toBe(true);
+    for (const s of ['ready', 'posted', 'failed']) expect(isReviewRunning(s)).toBe(false);
+  });
+  it('posts what the review suggests, but never an AI approval unless asked', () => {
+    expect(autoPostEvent('REQUEST_CHANGES')).toBe('REQUEST_CHANGES');
+    expect(autoPostEvent('COMMENT')).toBe('COMMENT');
+    expect(autoPostEvent('APPROVE')).toBe('COMMENT');
+    expect(autoPostEvent('APPROVE', 'APPROVE')).toBe('APPROVE');
+    expect(autoPostEvent('REQUEST_CHANGES', 'COMMENT')).toBe('COMMENT');
   });
 });
