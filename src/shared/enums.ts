@@ -378,6 +378,8 @@ export const StateType = {
   Automation: 'automation',
   /** Repo context status (sync progress, card counts). */
   Context: 'context',
+  /** Your personal todos for this project. */
+  Todos: 'todos',
 } as const;
 export type StateType = ValueOf<typeof StateType>;
 

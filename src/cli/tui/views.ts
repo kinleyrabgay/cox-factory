@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { AgentEventType, BotStatus, ClientMessageType, FindingStatus, GoalStatus, TaskStatus } from '../../shared/enums.js';
-import type { Bot, ClientMessage, Goal, InboxApproval, InboxGoal, InboxQuestion, MemorySuggestion, PlanFolder, ScheduleView, SecurityFinding, StampedEvent, Task } from '../../shared/types/index.js';
+import type { Bot, ClientMessage, Goal, InboxApproval, InboxGoal, InboxQuestion, MemorySuggestion, PlanFolder, Todo, ScheduleView, SecurityFinding, StampedEvent, Task } from '../../shared/types/index.js';
 import type { GoalChanges } from '../../shared/types/index.js';
 import { READBACK, sections } from '../../core/blueprint/plan-folder.js';
 import type { CoxClient } from '../factory/client.js';
@@ -88,7 +88,9 @@ const botName = (s: TuiState) => (id: string) => s.bots.find((b) => b.id === id)
 const amber = fg('amber');
 const teal = fg('teal');
 const tealBright = fg('tealBright');
-const keyChip = (k: string, primary = false) => c.bold(primary ? amber(k) : c.text(k));
+/** How a key is written: the space bar reads as "space". */
+export const keyName = (k: string) => (k === ' ' ? 'space' : k);
+const keyChip = (k: string, primary = false) => c.bold(primary ? amber(keyName(k)) : c.text(keyName(k)));
 /** `y allow once   Y always   n deny`: each single-key pair is clickable. */
 const hints = (pairs: [string, string][], primary = 0) =>
   pairs
@@ -484,6 +486,65 @@ const memoryKeys = (pick: (s: TuiState, key: string | undefined) => MemorySugges
   },
 ];
 
+const todoOf = (s: TuiState, key: string | undefined): Todo | undefined => (key?.startsWith('todo:') ? s.todos.find((t) => `todo:${t.id}` === key) : undefined);
+
+/** Your todos: t add · space tick · E edit · G hand to the team · X delete. */
+const todoKeys: KeyAction[] = [
+  {
+    key: 't',
+    label: 'add todo',
+    run: async (ctx) => {
+      const text = await ctx.prompt('Todo: ');
+      if (!text?.trim()) return;
+      const t = await ctx.client.post<Todo>('/todos', { text: text.trim() });
+      ctx.flash(`Added #${t.id}.`, 'ok');
+    },
+  },
+  {
+    key: ' ',
+    label: 'done/undo',
+    when: (s, k) => !!todoOf(s, k),
+    run: async (ctx, k) => {
+      const t = todoOf(ctx.state(), k)!;
+      await ctx.client.patch(`/todos/${t.id}`, { done: !t.done });
+      ctx.flash(t.done ? `#${t.id} is open again.` : `Done: ${t.text}`, 'ok');
+    },
+  },
+  {
+    key: 'E',
+    label: 'edit todo',
+    when: (s, k) => !!todoOf(s, k),
+    run: async (ctx, k) => {
+      const t = todoOf(ctx.state(), k)!;
+      const text = await ctx.prompt('Todo: ', t.text.replace(/\s+/g, ' '));
+      if (!text?.trim() || text.trim() === t.text) return;
+      await ctx.client.patch(`/todos/${t.id}`, { text: text.trim() });
+      ctx.flash('Saved.', 'ok');
+    },
+  },
+  {
+    key: 'G',
+    label: 'make it a goal',
+    when: (s, k) => !!todoOf(s, k) && !todoOf(s, k)!.goalId,
+    run: async (ctx, k) => {
+      const t = todoOf(ctx.state(), k)!;
+      if (!(await ctx.confirm(`Hand #${t.id} to the team as a goal?`))) return;
+      const out = await ctx.client.post<{ goal: Goal }>(`/todos/${t.id}/goal`);
+      ctx.flash(`Started ${out.goal.id}; the Planner is on it.`, 'ok');
+    },
+  },
+  {
+    key: 'X',
+    label: 'delete todo',
+    when: (s, k) => !!todoOf(s, k),
+    run: async (ctx, k) => {
+      const t = todoOf(ctx.state(), k)!;
+      await ctx.client.del(`/todos/${t.id}`);
+      ctx.flash(`Deleted #${t.id}.`, 'ok');
+    },
+  },
+];
+
 // ── Inbox ────────────────────────────────────────────────────────────────────
 
 const inboxView: ViewDef = {
@@ -497,6 +558,17 @@ const inboxView: ViewDef = {
   items: (s) => {
     const out: Item[] = [];
     const { goals, questions, approvals } = s.inbox;
+    const open = s.todos.filter((t) => !t.done);
+    const done = s.todos.filter((t) => t.done).slice(0, 3);
+    if (open.length || done.length)
+      out.push(
+        section('Your todos', open.length),
+        ...[...open, ...done].map((t) => ({
+          key: `todo:${t.id}`,
+          line: t.done ? c.gray(`✓ ${t.text.split('\n')[0]}`) : `${teal('○')} ${t.text.split('\n')[0]}`,
+          right: c.gray(t.goalId ? `→ ${t.goalId}` : `#${t.id}`),
+        })),
+      );
     const plans = goals.filter((g) => g.need === 'approve_plan');
     const rest = goals.filter((g) => g.need !== 'approve_plan');
     const goalItem = (g: InboxGoal): Item => ({
@@ -524,6 +596,8 @@ const inboxView: ViewDef = {
     return out;
   },
   detailTitle: (s, key) => {
+    const t = todoOf(s, key);
+    if (t) return { title: `Todo #${t.id}`, right: t.done ? c.green('done') : c.gray('open') };
     const m = memoryItem(s, key);
     if (m) return { title: `${botName(s)(m.botId)} suggests remembering` };
     const it = inboxItem(s, key);
@@ -534,10 +608,21 @@ const inboxView: ViewDef = {
     return { title: `${it.v.goalId} ${it.v.title}`, right: g ? STATUS_LABEL[g.status] : NEED[it.v.need].label };
   },
   detail: (s, key, w) => {
+    const t = todoOf(s, key);
+    if (t)
+      return [
+        ...t.text.split('\n').flatMap((l) => (l.trim() ? wrapText(l, w) : [''])),
+        '',
+        c.gray(`added ${ago(t.createdAt)}${t.doneAt ? ` · done ${ago(t.doneAt)}` : ''}${t.goalId ? ` · became ${t.goalId}` : ''}`),
+        '',
+        hints([[' ', t.done ? 'open again' : 'done'], ['E', 'edit'], ...(t.goalId ? [] : [['G', 'make it a goal'] as [string, string]]), ['X', 'delete'], ['t', 'add another']], 0),
+        '',
+        c.gray('Todos are your own notes for next time: only you see them (cox todo, the web Inbox).'),
+      ];
     const m = memoryItem(s, key);
     if (m) return [memoryCard(s, m, w), '', c.gray('Kept notes go into the bot\'s memory for this repo (web UI → Team → Memory).')];
     const it = inboxItem(s, key);
-    if (!it) return [c.green('Nothing needs you. ✓'), '', c.gray('Plans to approve, questions, tool approvals and goals to ship show up here.')];
+    if (!it) return [c.green('Nothing needs you. ✓'), '', c.gray('Plans to approve, questions, tool approvals and goals to ship show up here.'), '', `${keyChip('t')} ${c.soft('add a todo for next time')}`];
     if (it.kind === 'approval') return [approvalCard(it.v, w)];
     if (it.kind === 'question') {
       const q = it.v;
@@ -548,6 +633,7 @@ const inboxView: ViewDef = {
     return g ? [...goalBody(s, g, w), '', hints(keys)] : [it.v.title];
   },
   keys: [
+    ...todoKeys,
     ...memoryKeys(memoryItem),
     ...approvalKeys((s, k) => {
       const it = inboxItem(s, k);

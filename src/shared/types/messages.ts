@@ -1,3 +1,4 @@
+import type { Todo } from './todo.js';
 import type { BotStatus, ClientMessageType, ServerMessageKind, StateType } from '../enums.js';
 import type { Bot } from './bot.js';
 import type { Config } from './config.js';
@@ -25,6 +26,7 @@ export type StateEvent =
   | { type: typeof StateType.Goals; goals: Goal[] }
   | { type: typeof StateType.Settings; settings: Settings & { overrides?: string[] } }
   | { type: typeof StateType.Findings; findings: SecurityFinding[] }
+  | { type: typeof StateType.Todos; todos: Todo[] }
   | { type: typeof StateType.Config; config: Config }
   | { type: typeof StateType.Mcp; mcp: McpSnapshot }
   | { type: typeof StateType.Automation; automation: AutomationSnapshot }

@@ -2,12 +2,12 @@ import readline from 'node:readline';
 import { PassThrough } from 'node:stream';
 import open from 'open';
 import { AgentEventType, BotStatus, ClientMessageType, HostTool, ServerMessageKind } from '../../shared/enums.js';
-import type { AutomationSnapshot, Bot, BotMemory, ClientMessage, Goal, InboxView, MemorySuggestion, SecurityFinding, ServerMessage, Task } from '../../shared/types/index.js';
+import type { Todo, AutomationSnapshot, Bot, BotMemory, ClientMessage, Goal, InboxView, MemorySuggestion, SecurityFinding, ServerMessage, Task } from '../../shared/types/index.js';
 import type { CoxClient, CoxSocket } from '../factory/client.js';
 import { ansi, bigLogo, c, Canvas, clickable, fg, logoCells, scrollTo, setTheme, THEME, themeName, width } from './screen.js';
 import { initialTheme, loadPrefs, savePrefs } from './prefs.js';
 import { emptyState, inboxCount, reduce, type TuiState } from './state.js';
-import { pendingQuestion, VIEWS, type Block, type Ctx, type Item, type KeyAction, type ViewDef } from './views.js';
+import { keyName, pendingQuestion, VIEWS, type Block, type Ctx, type Item, type KeyAction, type ViewDef } from './views.js';
 
 interface Key {
   name?: string;
@@ -294,7 +294,7 @@ export function paint(f: Frame, W: number, H: number): { cv: Canvas; cursor: { x
   let hx = 2;
   const keyOf: Record<string, string> = { tab: '\t' };
   for (const [k, l] of pairs) {
-    const plain = `${c.bold(c.text(k))} ${c.gray(l)}`;
+    const plain = `${c.bold(c.text(keyName(k)))} ${c.gray(l)}`;
     const ck = k.length === 1 ? k : keyOf[k];
     const seg = ck ? clickable(ck, plain) : plain;
     const w = width(seg);
@@ -312,7 +312,7 @@ function helpOverlay(cv: Canvas, def: ViewDef, s: TuiState, key: string | undefi
   const rows = [
     c.bold(`${def.label} keys`),
     ...(def.chat ? [`${c.text('i')}          talk to the selected bot`] : []),
-    ...def.keys.filter((a) => a.label && (!a.when || a.when(s, key))).map((a) => `${c.text(a.key.padEnd(10))} ${c.soft(a.label)}`),
+    ...def.keys.filter((a) => a.label && (!a.when || a.when(s, key))).map((a) => `${c.text(keyName(a.key).padEnd(10))} ${c.soft(a.label)}`),
     '',
     c.bold('Everywhere'),
     `${c.text('tab ⇧tab')}   ${c.soft('next / previous view (or 1-8)')}`,
@@ -381,13 +381,14 @@ export async function runTui(client: CoxClient): Promise<void> {
 
   // ── data ───────────────────────────────────────────────────────────────────
   async function refresh() {
-    const [bots, goals, tasks, inbox, automation, findings] = await Promise.allSettled([
+    const [bots, goals, tasks, inbox, automation, findings, todos] = await Promise.allSettled([
       client.get<Bot[]>('/bots'),
       client.get<Goal[]>('/goals'),
       client.get<Task[]>('/tasks'),
       client.get<InboxView>('/inbox'),
       client.get<AutomationSnapshot>('/automation'),
       client.get<SecurityFinding[] | { findings: SecurityFinding[] }>('/security/findings'),
+      client.get<Todo[]>('/todos'),
     ]);
     const ok = <T>(r: PromiseSettledResult<T>) => (r.status === 'fulfilled' ? r.value : undefined);
     const f = ok(findings);
@@ -401,6 +402,7 @@ export async function runTui(client: CoxClient): Promise<void> {
       ...(ok(automation)?.schedules ? { schedules: ok(automation)!.schedules } : {}),
       ...(f ? { findings: Array.isArray(f) ? f : (f.findings ?? []) } : {}),
       ...(memory ? { memory } : {}),
+      ...(ok(todos) ? { todos: ok(todos)! } : {}),
     };
     schedule();
   }
@@ -751,6 +753,8 @@ export async function runTui(client: CoxClient): Promise<void> {
   out.write(ansi.altOn + ansi.clear + ansi.hide + (mouse ? ansi.mouseOn : ''));
   draw();
   await refresh().catch((err: Error) => showFlash(err.message, 'err'));
+  const left = state.todos.filter((t) => !t.done).length;
+  if (left) showFlash(`You left ${left} ${left === 1 ? 'todo' : 'todos'} last time: see the Inbox (1).`);
   void openSocket();
   await done;
 }

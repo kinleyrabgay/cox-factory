@@ -11,6 +11,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Todos**: notes to yourself for next time in a project. `cox todo add "…"`, `cox todo` to list, `done`, `undo`, `edit`, `rm`, `clear`, and `cox todo goal <n>` to hand one to the team as a goal. The same list, kept live, in the web UI's Inbox and in `cox ui` (Inbox → Your todos: `t` add, `space` tick, `E` edit, `G` goal, `X` delete). `cox start` and `cox ui` remind you of open ones. Personal: kept in `.cox/runs/todos.json` (not committed) and never shown to team-room members.
 - **`cox pr-review <links…>`**: reviews one or more PRs the cox-factory way: against the project's blueprint rules (cited by id), `PRODUCT.md`, the PR's description and linked issues, and the code that depends on the change, with spec, quality and intent verdicts. Waits and prints each draft; nothing is posted until `cox review post`. Cox's PR reviews in the web UI use the same method.
 - **More cox-factory skills**, installed and given to bots by role: `pr-review` (Reviewer), `investigate` (Planner), `triage`, `sentry-triage` and `teach-me` (Team Lead), `babysit-pr` (Developer).
 

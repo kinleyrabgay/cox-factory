@@ -33,6 +33,7 @@ import { needsAnswer } from "../lib/route"
 import { NotificationItem } from "./notification-item"
 import { QuestionAnswer } from "./question-answer"
 import { RoomMentions } from "@/features/room/components/room-mentions"
+import { TodoPanel } from "@/features/todos/components/todo-panel"
 
 const RECENT_LIMIT = 30
 
@@ -76,6 +77,9 @@ export function InboxPage() {
         </ErrorBoundary>
         <ErrorBoundary label="For you" compact>
           <RoomMentions />
+        </ErrorBoundary>
+        <ErrorBoundary label="Todos" compact>
+          <TodoPanel />
         </ErrorBoundary>
         {waiting === 0 ? (
           <EmptyState

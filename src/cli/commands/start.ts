@@ -6,6 +6,8 @@ import { currentProject, ensureInitialized } from '../context.js';
 import { liveSession } from '../../server/runner/background.js';
 import { shareProject, teamProject } from '../team-project.js';
 import { Project } from '../../core/project.js';
+import { TodoStore } from '../../core/todos.js';
+import { todoReminder } from './todo.js';
 import { sharingMode } from '../../core/sharing.js';
 import { formatAddress, loadProject, prepareMember, primaryOf } from '../../core/workspaces/index.js';
 
@@ -38,6 +40,8 @@ export function registerStart(program: Command) {
       if (live && (!opts.port || live.port === port)) {
         console.log(`\n  Cox is already running for ${project.info().name}${saved ? ' (stop it to open the project)' : ''}`);
         console.log(`  ${live.url}\n`);
+        const left = todoReminder(new TodoStore(project.paths.todosFile).open());
+        if (left) console.log(`${left}\n`);
         if (opts.open) await open(live.url).catch(() => {});
         process.exit(0);
       }
@@ -51,6 +55,8 @@ export function registerStart(program: Command) {
         } else {
           console.log(`  ${url}\n`);
           console.log('  The URL contains a session token — do not share it. Ctrl+C to stop.\n');
+          const left = todoReminder(new TodoStore(project.paths.todosFile).open());
+          if (left) console.log(`${left}\n`);
         }
         if (opts.open) open(url).catch(() => {});
         const shutdown = async () => {

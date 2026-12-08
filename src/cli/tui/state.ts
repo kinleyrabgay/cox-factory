@@ -1,5 +1,5 @@
 import { AgentEventType, BotStatus, ServerMessageKind, StateType, StreamDeltaType } from '../../shared/enums.js';
-import type { Bot, Goal, InboxView, MemorySuggestion, ScheduleView, SecurityFinding, ServerMessage, StampedEvent, Task } from '../../shared/types/index.js';
+import type { Bot, Goal, InboxView, MemorySuggestion, Todo, ScheduleView, SecurityFinding, ServerMessage, StampedEvent, Task } from '../../shared/types/index.js';
 
 /** What the terminal UI knows about the project. Filled from REST, kept live by the WebSocket. */
 export interface TuiState {
@@ -9,6 +9,8 @@ export interface TuiState {
   inbox: InboxView;
   /** Notes bots suggested remembering, waiting for you to keep or dismiss. */
   memory: MemorySuggestion[];
+  /** Your todos for this project (open first). */
+  todos: Todo[];
   schedules: ScheduleView[];
   findings: SecurityFinding[];
   /** Newest last; capped at EVENT_LIMIT. */
@@ -28,6 +30,7 @@ export const emptyState = (): TuiState => ({
   tasks: [],
   inbox: { approvals: [], questions: [], goals: [] },
   memory: [],
+  todos: [],
   schedules: [],
   findings: [],
   events: [],
@@ -72,6 +75,7 @@ export function reduce(s: TuiState, m: ServerMessage): TuiState {
       if (e.type === StateType.Goals) return { ...s, goals: e.goals };
       if (e.type === StateType.Tasks) return { ...s, tasks: e.tasks };
       if (e.type === StateType.Findings) return { ...s, findings: e.findings };
+      if (e.type === StateType.Todos) return { ...s, todos: e.todos };
       if (e.type === StateType.Automation) return { ...s, schedules: e.automation.schedules };
       return s;
     }

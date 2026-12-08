@@ -29,6 +29,8 @@ export class ProjectPaths {
   get runs() { return path.join(this.dir, 'runs'); }
   get sessionsFile() { return path.join(this.runs, 'sessions.json'); }
   get inboxFile() { return path.join(this.runs, 'inbox.json'); }
+  /** Your todos for this project (personal, not committed). */
+  get todosFile() { return path.join(this.runs, 'todos.json'); }
   /** Files the human attached to messages (local, never committed). */
   get uploads() { return path.join(this.runs, 'uploads'); }
   /** Personal alert preferences (OS notifications, sound, voice). */

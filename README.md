@@ -647,6 +647,10 @@ Every tool call passes through a server-side **permission gate**.
 - `alwaysAsk` matches every segment of a command (split on `;`, `&&`, `||`, `|` and newlines) after stripping env assignments and `sudo` / `env` / `exec` / `command` wrappers. So `cd x && FOO=1 sudo git push` still asks.
 - Cox's own host tools (task, delegate, human) never ask.
 
+### Todos
+
+Notes to yourself for next time: `cox todo add "finish the export edge cases"`, then `cox todo` when you're back. The same list sits at the top of the web UI's Inbox and of `cox ui` (Inbox → Your todos), kept live in both; `cox start` and `cox ui` remind you what's open. When one turns into real work, `cox todo goal 3` (or the rocket button, or `G`) hands it to the team as a goal. Todos are yours alone: they live in `.cox/runs/todos.json`, aren't committed, and team-room members never see them.
+
 ### Inbox and desktop alerts
 
 Bots notify you when a plan is ready, they have a question, they're blocked, or a goal finishes or fails. Notifications land in the inbox (bell in the top bar) and can also trigger:
@@ -720,6 +724,7 @@ If Cox is already running for the repo (for example in background mode), `start`
 | `cox goal diff <id> [--full]` | Changed files (and diffs) |
 | `cox goal pause\|resume\|cancel\|cleanup\|delete <id>` | Control a goal |
 | `cox goal templates` | Goal templates and their fields |
+| `cox todo [text]` · `add` · `done` · `undo` · `edit` · `rm` · `clear` · `goal <n>` | Your notes for next time in this project (also in the web Inbox and `cox ui`); `goal` hands one to the team |
 | `cox goal plan <id> [--file brief\|plan\|decisions\|review] [--edit]` | The goal's plan folder; `--edit` opens `plan.md` in `$EDITOR` (your edits win) |
 | `cox pr-review <links…> [--bot <id>] [--no-wait]` | Review PRs the cox-factory way (blueprint rules, product notes, the PR's brief and linked issues), wait and print each draft; posts nothing |
 | `cox skill sync [--force] [--no-assign]` | Pull cox-factory's skills into the library and give bots their role's skills (your edits kept) |

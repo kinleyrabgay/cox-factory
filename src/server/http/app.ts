@@ -17,6 +17,8 @@ import { infoRoutes } from './routes/info.routes.js';
 import { skillRoutes } from './routes/skills.routes.js';
 import { goalRoutes } from './routes/goals.routes.js';
 import { blueprintRoutes } from './routes/blueprint.routes.js';
+import { todoRoutes } from './routes/todos.routes.js';
+import { TodoStore } from '../../core/todos.js';
 import { alertRoutes } from './routes/alerts.routes.js';
 import { githubRoutes } from './routes/github.routes.js';
 import type { GithubProjectService } from '../integrations/github/github-project.service.js';
@@ -156,6 +158,7 @@ export function createApp(deps: AppDeps) {
   taskRoutes(api, deps.project, deps.boardChanged, deps.workspace?.isWorkspace ? (repo) => deps.workspace!.registry.normalize(repo) ?? null : undefined);
   goalRoutes(api, deps.goals, deps.humanAudit, deps.project.goalTemplates);
   blueprintRoutes(api, deps.project, deps.goals, deps.humanAudit);
+  todoRoutes(api, new TodoStore(deps.project.paths.todosFile), deps.hub, deps.goals);
   memoryRoutes(api, deps.project, deps.humanAudit);
   goalTemplateRoutes(api, deps.project, deps.humanAudit);
   settingsRoutes(api, deps.project, deps.secrets, deps.hub, deps.humanAudit);

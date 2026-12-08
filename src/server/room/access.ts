@@ -93,7 +93,8 @@ const APPROVER_SEND = new Set<ClientMessageType>([
   ClientMessageType.ResumeAtReset,
 ]);
 
-const HIDDEN_STATE = new Set<string>([StateType.Mcp, StateType.Automation]);
+// Todos are the owner's own notes; members never see them.
+const HIDDEN_STATE = new Set<string>([StateType.Mcp, StateType.Automation, StateType.Todos]);
 
 /** Server pushes members never receive: the owner's account usage, MCP and automation setup, browser bridge commands. */
 export function hiddenFromMembers(msg: ServerMessage): boolean {
