@@ -3,11 +3,23 @@ import { AuditKind } from '../../../shared/enums.js';
 import { summarizeBlueprint } from '../../../core/blueprint/blueprint.js';
 import { blueprintStacks, detectStack, initBlueprint } from '../../../core/blueprint/init.js';
 import type { HumanAudit } from '../../services/audit.service.js';
+import type { Project } from '../../../core/project.js';
+import { syncFactorySkills } from '../../../core/blueprint/factory-skills.js';
 import type { GoalRunner } from '../../workflow/goal-runner.js';
 import { body, respond } from '../respond.js';
 
 /** cox-factory: the project's blueprint, and each goal's plan folder. */
-export function blueprintRoutes(app: Hono, root: string, goals: GoalRunner, audit: HumanAudit) {
+export function blueprintRoutes(app: Hono, project: Project, goals: GoalRunner, audit: HumanAudit) {
+  const root = project.root;
+  /** Pull cox-factory's skills into the library and give bots their role's skills (edits kept unless force). */
+  app.post('/skills/sync', async (c) => {
+    const { force } = await body<{ force?: boolean }>(c);
+    return respond(c, () => {
+      const out = syncFactorySkills(project, { force: !!force });
+      audit(AuditKind.Settings, `Synced cox-factory skills (${out.added.length} added, ${out.updated.length} updated)`, { detail: { ...out } });
+      return out;
+    });
+  });
   app.get('/blueprint', (c) => respond(c, () => ({ ...summarizeBlueprint(root), stacks: blueprintStacks(), detected: detectStack(root) })));
   app.post('/blueprint/init', async (c) => {
     const { stack } = await body<{ stack?: string }>(c);

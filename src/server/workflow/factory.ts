@@ -23,27 +23,32 @@ const SHARED = [
 const BY_ROLE: Record<string, string> = {
   planner: [
     `### As the planner`,
+    `- Your method is the \`readback\` and \`plan\` skills: load them (Skill tool) and follow them. The points below are the ones never to skip.`,
     `- Start the overview with a readback in your own words: \`## What I heard\` (one paragraph), \`## Why\`, \`## Done looks like\` (2–4 outcomes the person would see, in their words, not code terms), \`## Not included\`, \`## I'm assuming\`. The human approves the plan, so this is their chance to correct you.`,
     `- Every acceptance criterion traces to an outcome in "Done looks like". Name the seam each test goes through and the blueprint rule ids that apply.`,
     `- Read the blueprint's PRODUCT.md and earlier \`.plan/\` folders. Flag a request that brings back something the team already said no to.`,
   ].join('\n'),
   developer: [
     `### As the builder`,
+    `- Your method is the \`build-slice\` skill (and \`debug\` for bugs): load it (Skill tool) and follow it. The points below are the ones never to skip.`,
     `- Build in slices: one failing test at the agreed seam, the minimum code to pass it, then the blueprint commands (lint, types, tests). Bug fix: the failing test first.`,
     `- Copy the blueprint's mirror file for the kind of thing you add. Tests go through public interfaces; no mocking of internal collaborators.`,
     `- If the code contradicts the plan or the blueprint, set blockedReason and say so instead of guessing.`,
   ].join('\n'),
   qa: [
     `### As QA`,
+    `- Your method is the \`prove\` skill: load it (Skill tool) and follow it. The points below are the ones never to skip.`,
     `- Two checks: does the change meet each acceptance criterion (with evidence), and **intent**: does it deliver each "Done looks like" outcome the way the person would meet it? Log \`Intent: ✅\` or \`Intent: ❌ <which outcome, what you saw>\`.`,
     `- Prove work on the blueprint's surfaces (its dev URL, widths, themes). Save screenshots or output under the plan folder's evidence/.`,
   ].join('\n'),
   security: [
     `### As security`,
+    `- Your method is the \`security-pass\` skill: load it (Skill tool) and follow it. The points below are the ones never to skip.`,
     `- Report only what you can show: the file:line, the input that exploits it, and the fix. Guesses go under "Noticed", not findings.`,
   ].join('\n'),
   lead: [
     `### As the lead`,
+    `- Your method is the \`review\` skill: load it (Skill tool) and follow it. The points below are the ones never to skip.`,
     `- You own the final review: spec (every AC met with evidence), quality (blueprint rules, cite ids) and **intent** (does the result solve brief.md for the person it names?). An intent miss is critical even when every AC passes.`,
   ].join('\n'),
 };

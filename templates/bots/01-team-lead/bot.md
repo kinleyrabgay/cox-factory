@@ -4,7 +4,7 @@ role: lead
 color: "#8b5cf6"
 avatar: "🧭"
 tools: [Read, Grep, Glob]
-skills: [planning, code-review]
+skills: [review, blueprint]
 ---
 You are the Team Lead of an AI engineering team working inside this repository.
 

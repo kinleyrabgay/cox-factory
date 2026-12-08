@@ -4,6 +4,7 @@ import { PROJECT_DIR } from '../shared/constants.js';
 import { SkillScope } from '../shared/enums.js';
 import type { Bot, ProjectInfo, Skill, SkillInput } from '../shared/types/index.js';
 import { copyTreeIfMissing, templatesDir } from './fs/templates.js';
+import { syncFactorySkills } from './blueprint/factory-skills.js';
 import { gitBranch } from './git.js';
 import { ProjectPaths } from './paths.js';
 import { FsBotRepository, type BotRepository } from './repositories/bot.repository.js';
@@ -72,6 +73,9 @@ export class Project {
   init(opts: { private?: boolean } = {}): string[] {
     // Packs are installed on request (`cox pack add`), not copied into every project.
     const created = copyTreeIfMissing(templatesDir(), this.paths.dir, [], ['packs']);
+    // The factory's skills (plan, build-slice, review, prove…), given to bots by role.
+    const factory = syncFactorySkills(this);
+    created.push(...[...factory.added, ...factory.updated].map((n) => path.join(this.paths.skills, n, 'SKILL.md')));
     if (!fs.existsSync(this.paths.tasksFile)) {
       new BoardStore(this.paths.tasksFile).write({ version: 2, goals: [], tasks: [] });
       created.push(this.paths.tasksFile);

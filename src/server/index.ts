@@ -1,5 +1,6 @@
 import { factoryGuard } from './safety/factory-guard.js';
 import { factoryEnabled } from './workflow/factory.js';
+import { syncFactorySkills } from '../core/blueprint/factory-skills.js';
 import fs from 'node:fs';
 import { readJson } from '../core/fs/json.js';
 import path from 'node:path';
@@ -86,6 +87,15 @@ export interface RunningServer {
 /** Composition root: wires the project, realtime hub, agents, previews and HTTP app together. */
 export async function startServer(opts: StartOptions): Promise<RunningServer> {
   const project = new Project(opts.root);
+  // cox-factory skills: add new ones, update ones you haven't edited, give bots their role's skills once.
+  if (factoryEnabled() && project.exists()) {
+    try {
+      const fx = syncFactorySkills(project);
+      if (fx.added.length || fx.updated.length || fx.assigned.length) console.log(`[cox] factory skills: ${[fx.added.length && `${fx.added.length} added`, fx.updated.length && `${fx.updated.length} updated`, fx.assigned.length && `${fx.assigned.length} assigned`].filter(Boolean).join(', ')}`);
+    } catch (err) {
+      console.warn('[cox] factory skills:', (err as Error).message);
+    }
+  }
   // Secrets are read lazily (the store is created below); providers only need them at run time.
   let secretsRef: { providerKey: (id: string) => string | undefined } | null = null;
   const hostBridge = new HostToolBridge(() => `http://${BIND_HOST}:${opts.port}`);

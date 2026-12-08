@@ -167,11 +167,20 @@ describe('plugin layout', () => {
     expect(read('skills/cox-mode/references/plan-folder.md')).toContain('brief.md');
   });
   it('intent is checked at the end and product context is a blueprint file', () => {
-    expect(read('agents/cox-reviewer.md')).toMatch(/Intent:\s+✅ \| ❌/);
-    expect(read('agents/cox-qa.md')).toContain('Intent check');
+    expect(read('skills/review/SKILL.md')).toMatch(/Intent:\s+✅ \| ❌/);
+    expect(read('skills/prove/SKILL.md')).toContain('Intent check');
     expect(read('skills/readback/SKILL.md')).toContain('evidence/prototype/');
     expect(fs.existsSync(path.join(PKG, 'skills/blueprint/templates/PRODUCT.md'))).toBe(true);
-    for (const f of ['skills/cox-mode/SKILL.md', 'skills/readback/SKILL.md', 'agents/cox-scout.md', 'agents/cox-reviewer.md']) expect(read(f), f).toContain('PRODUCT.md');
+    for (const f of ['skills/cox-mode/SKILL.md', 'skills/readback/SKILL.md', 'agents/cox-scout.md', 'skills/review/SKILL.md']) expect(read(f), f).toContain('PRODUCT.md');
+  });
+  it('agents take their method from a shipped skill, one copy shared with Cox', () => {
+    for (const f of fs.readdirSync(path.join(PKG, 'agents'))) {
+      const m = read(`agents/${f}`).match(/\*\*Method:\*\* the `([\w-]+)` skill/);
+      if (!m) continue;
+      expect(fs.existsSync(path.join(PKG, `skills/${m[1]}/SKILL.md`)), `${f} → ${m[1]}`).toBe(true);
+      expect(read(`agents/${f}`)).toMatch(/^tools: .*Skill/m);
+    }
+    for (const s of ['plan', 'build-slice', 'review', 'prove', 'security-pass', 'debug']) expect(read(`skills/${s}/SKILL.md`)).toMatch(new RegExp(`^name: ${s}$`, 'm'));
   });
   it('every agent the pipeline names is shipped', () => {
     const skill = read('skills/cox-mode/SKILL.md');

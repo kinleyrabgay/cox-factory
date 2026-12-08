@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { BLUEPRINT_DIR, BLUEPRINT_FILE, blueprintDir } from './blueprint.js';
+import { factorySkillsDir } from './factory-skills.js';
 
 /**
  * Starter blueprints from cox-factory (skills/blueprint): a stack preset plus the
@@ -9,12 +9,10 @@ import { BLUEPRINT_DIR, BLUEPRINT_FILE, blueprintDir } from './blueprint.js';
  * job (reads the repo, drafts the prose); this gives a project a correct skeleton offline.
  */
 
-const here = path.dirname(fileURLToPath(import.meta.url));
-
-/** Where the blueprint skill's files are: next to the built CLI (dist/factory) or in the repo. */
+/** Where the blueprint skill's files are (stack presets and templates). */
 export function factoryBlueprintDir(): string | null {
-  const candidates = [path.join(here, 'factory'), path.resolve(here, '../../../packages/cox-factory/skills/blueprint')];
-  return candidates.find((d) => fs.existsSync(path.join(d, 'stacks'))) ?? null;
+  const skills = factorySkillsDir();
+  return skills && fs.existsSync(path.join(skills, 'blueprint', 'stacks')) ? path.join(skills, 'blueprint') : null;
 }
 
 export function blueprintStacks(): string[] {

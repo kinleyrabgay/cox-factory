@@ -277,3 +277,58 @@ describe('goal runner with the factory', () => {
     expect(after.files['review.md']).toContain('Final review (spec · quality · intent)');
   });
 });
+
+describe('factory skills in Cox', () => {
+  it('a new project gets the factory skills, assigned by role, never cox-mode', async () => {
+    const { syncFactorySkills, factorySkillNames } = await import('../src/core/blueprint/factory-skills.js');
+    const p = new Project(tmp());
+    p.init();
+    const lib = p.library.list().map((s) => s.name);
+    expect(lib).toEqual(expect.arrayContaining(['plan', 'build-slice', 'review', 'prove', 'security-pass', 'debug', 'readback', 'blueprint', 'git-workflow']));
+    expect(lib).not.toContain('cox-mode');
+    expect(lib).not.toContain('planning');
+    expect(factorySkillNames()).not.toContain('cox-mode');
+    expect(p.bots.get('planner')!.skills).toEqual(expect.arrayContaining(['readback', 'plan']));
+    expect(p.bots.get('developer')!.skills).toEqual(expect.arrayContaining(['build-slice', 'debug']));
+    expect(p.bots.get('qa')!.skills).toContain('prove');
+    // Supporting files come along (the blueprint skill's presets).
+    expect(fs.existsSync(path.join(p.paths.skills, 'blueprint', 'stacks', 'react.yaml'))).toBe(true);
+    expect(fs.readFileSync(path.join(p.paths.skills, 'plan', 'SKILL.md'), 'utf8')).toMatch(/^source: cox-factory$/m);
+    expect(syncFactorySkills(p)).toEqual({ added: [], updated: [], kept: [], assigned: [] });
+  });
+
+  it('keeps your edits and removals, updates untouched skills', async () => {
+    const { syncFactorySkills } = await import('../src/core/blueprint/factory-skills.js');
+    const p = new Project(tmp());
+    p.init();
+    const planFile = path.join(p.paths.skills, 'plan', 'SKILL.md');
+    fs.writeFileSync(planFile, fs.readFileSync(planFile, 'utf8').replace('# Plan', '# Plan (our way)'));
+    // An untouched skill from an older factory version: stamped hash matches its body, body differs from the package.
+    const proveFile = path.join(p.paths.skills, 'prove', 'SKILL.md');
+    const old = fs.readFileSync(proveFile, 'utf8').replace(/^sha256: .*$/m, '').replace(/\n# Prove[\s\S]*$/, '\n# Prove\nold text\n');
+    const { createHash } = await import('node:crypto');
+    fs.writeFileSync(proveFile, old.replace('---\n# Prove', `sha256: ${createHash('sha256').update('# Prove\nold text').digest('hex').slice(0, 16)}\n---\n# Prove`));
+    p.bots.update('qa', { skills: p.bots.get('qa')!.skills.filter((s) => s !== 'prove') });
+    fs.rmSync(path.join(p.paths.skills, 'debug'), { recursive: true });
+
+    const out = syncFactorySkills(p);
+    expect(out.kept).toEqual(['plan']);
+    expect(out.updated).toEqual(['prove']);
+    expect(out.added).toEqual(['debug']);
+    expect(out.assigned).toEqual([]);
+    expect(p.bots.get('qa')!.skills).not.toContain('prove');
+    expect(fs.readFileSync(planFile, 'utf8')).toContain('(our way)');
+    expect(fs.readFileSync(proveFile, 'utf8')).toContain('Intent check');
+    expect(syncFactorySkills(p, { force: true }).updated).toEqual(['plan']);
+  });
+
+  it('a skill of your own with a factory name is never replaced', async () => {
+    const { syncFactorySkills } = await import('../src/core/blueprint/factory-skills.js');
+    const p = new Project(tmp());
+    p.init();
+    p.library.delete('review');
+    p.library.save({ name: 'review', description: 'Ours', body: '# Our review' });
+    expect(syncFactorySkills(p, { force: true }).kept).toContain('review');
+    expect(p.library.get('review')!.body).toBe('# Our review');
+  });
+});

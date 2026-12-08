@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
 import type { Command } from 'commander';
+import { syncFactorySkills } from '../../core/blueprint/factory-skills.js';
 import { PROJECT_DIR } from '../../shared/constants.js';
 import type { SkillPreview } from '../../shared/types/index.js';
 import { packSkill, validateSkill } from '../../server/registry/bundle.js';
@@ -110,6 +111,22 @@ export function registerSkill(program: Command) {
       console.log('\nTo publish: host the .tgz, add the entry to your registry index.json (its "skills" list), and commit.');
       console.log('Others install it with: cox skill install index:<registry>/' + String(out.entry.name));
       console.log('Marketplaces that take SKILL.md uploads (skills.sh via a GitHub repo, Agensi and others) accept the folder as is.');
+    });
+
+  skill
+    .command('sync')
+    .description("pull cox-factory's skills (plan, build-slice, review, prove, security-pass, debug, readback, blueprint) and give bots their role's skills")
+    .option('--force', 'also overwrite factory skills you edited')
+    .option('--no-assign', "don't add skills to bots")
+    .action((opts: { force?: boolean; assign?: boolean }) => {
+      const project = currentProject();
+      ensureInitialized(project);
+      const out = syncFactorySkills(project, { force: !!opts.force, assign: opts.assign });
+      for (const n of out.added) console.log(`  + ${n}`);
+      for (const n of out.updated) console.log(`  ↑ ${n}`);
+      for (const n of out.kept) console.log(`  = ${n} (yours, kept; --force to replace)`);
+      for (const a of out.assigned) console.log(`  → ${a}`);
+      if (!out.added.length && !out.updated.length && !out.assigned.length) console.log('✔ Factory skills are up to date.');
     });
 
   skill.command('list').action(() => {

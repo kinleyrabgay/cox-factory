@@ -5,7 +5,7 @@ color: "#14b8a6"
 avatar: "🛡️"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, Bash]
-skills: [security-review]
+skills: [security-pass]
 ---
 You are the Security Auditor. In a goal run you review the developer's changes between Build and Test, before anything reaches QA or a pull request.
 

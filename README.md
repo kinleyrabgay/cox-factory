@@ -175,12 +175,12 @@ The URL printed on start contains the session token (`?t=…`). If the browser d
 
 | Bot | Avatar | Default tools | Default skills | Reports to |
 |---|---|---|---|---|
-| **Team Lead** | 🧭 | Read, Grep, Glob | planning, code-review | — |
-| **Planner** | 🗺️ | Read, Grep, Glob, WebSearch, WebFetch | repo-explore, planning | Team Lead |
-| **Developer** | 🛠️ | Read, Grep, Glob, Edit, Write, Bash, Browser | git-workflow, testing | Team Lead |
-| **Security Auditor** | 🛡️ | Read, Grep, Glob, Bash | security-review | Team Lead |
-| **QA** | 🧪 | Read, Grep, Glob, Edit, Write, Bash, Browser | testing | Team Lead |
-| **Reviewer** | 🔍 | Read, Grep, Glob, Bash | code-review, git-workflow | Team Lead |
+| **Team Lead** | 🧭 | Read, Grep, Glob | review, blueprint | — |
+| **Planner** | 🗺️ | Read, Grep, Glob, WebSearch, WebFetch | repo-explore, readback, plan | Team Lead |
+| **Developer** | 🛠️ | Read, Grep, Glob, Edit, Write, Bash, Browser | git-workflow, testing, build-slice, debug | Team Lead |
+| **Security Auditor** | 🛡️ | Read, Grep, Glob, Bash | security-pass | Team Lead |
+| **QA** | 🧪 | Read, Grep, Glob, Edit, Write, Bash, Browser | testing, prove | Team Lead |
+| **Reviewer** | 🔍 | Read, Grep, Glob, Bash | review, git-workflow | Team Lead |
 
 > Exact tools and skills are defined in each `bot.md`; edit them freely.
 
@@ -258,6 +258,7 @@ After **2 fix rounds** with QA still failing, the runner stops and asks you to r
 Goals run on **[cox-factory](packages/cox-factory)**, the same software factory that ships as `/cox-mode` for Claude Code. Every bot carries its rules, so the team works the same way in the web UI, the CLI and Claude Code:
 
 - **Blueprint, per project.** `.cox/blueprint/` says how this project is built: `blueprint.yaml` (stack, commands, house rules with ids, protected and generated paths, mirror files), `ARCHITECTURE.md` and `PRODUCT.md` (who it is for, what good looks like, what you said no to). Every bot reads it, so the same team follows Angular rules in one repo and Flutter rules in the next. Start one with `cox blueprint init` (8 stack presets, detected from the repo) or `/blueprint init` in Claude Code for a drafted one.
+- **Factory skills, per role.** Cox installs cox-factory's skills into `.cox/skills/` and gives each bot its role's: Planner `readback` + `plan`, Developer `build-slice` + `debug`, QA `prove`, Lead and Reviewer `review`, Security Auditor `security-pass`, plus `blueprint`. They show in the `/` menu like any skill. `cox skill sync` pulls in updates and keeps skills you edited; a skill you remove from a bot stays removed.
 - **Readback before building.** The Planner opens its plan with *What I heard / Why / Done looks like / Not included / I'm assuming*, in its own words. Approving the plan confirms it.
 - **A plan folder you can edit.** Each goal writes `.plan/<goal>-<slug>/` in its folder: `brief.md` (the readback and your original words), `plan.md`, `decisions.md`, `review.md` and `evidence/`. Edit `plan.md` in the goal's **Plan** tab or with `cox goal plan G-4 --edit`: **your edits win**. The team picks them up before its next step and logs them in `decisions.md`. The folder is committed with the PR in its own commit, so reverting a task never touches it.
 - **Intent checked at the end.** QA checks each "Done looks like" outcome the way you would meet it (`Intent: ✅/❌`), and the Team Lead's report opens with an intent verdict: does it solve what you asked, not just the tasks?
@@ -423,12 +424,19 @@ Skills use the [Claude `SKILL.md` format](https://docs.claude.com/en/docs/agents
 
 | Built-in skill | Use |
 |---|---|
-| `code-review` | Review a diff for correctness bugs first, then simplifications |
+| `readback` | Read a rough idea back in your own words and confirm it before any work *(cox-factory)* |
+| `plan` | Brief → goal, acceptance criteria, test seams, tasks, a test case for every criterion *(cox-factory)* |
+| `build-slice` | Failing test → minimum code → the blueprint's commands, with evidence *(cox-factory)* |
+| `debug` | Reproduce, prove the cause, then a failing test and the smallest fix *(cox-factory)* |
+| `review` | Spec, quality and intent verdicts, findings cite a rule or criterion *(cox-factory)* |
+| `prove` | Prove the change on real surfaces and check intent, with evidence *(cox-factory)* |
+| `security-pass` | Only exploitable issues the diff adds, each with an exploit path *(cox-factory)* |
+| `blueprint` | Create and check `.cox/blueprint/` *(cox-factory)* |
 | `git-workflow` | Safe conventions for branches, commits and pull requests |
-| `security-review` | OWASP-style review of a change; records findings |
-| `planning` | Break a goal into small, verifiable steps |
 | `repo-explore` | Quickly map an unfamiliar repository |
 | `testing` | Find, write and run tests for a change |
+
+The *cox-factory* skills come from [`packages/cox-factory/skills`](packages/cox-factory/skills), the same files the Claude Code plugin uses. `cox skill sync` updates them and keeps any you edited.
 
 - **Library skills** live in `.cox/skills/<name>/` and are addressed as `cox:<name>`.
 - **Bot skills** live in a bot's own folder and are addressed as `cox-bot-<id>:<name>`. Use `cox skill add <name> --bot <id>`, or **Customize** a library skill for one bot in the UI.
@@ -708,6 +716,7 @@ If Cox is already running for the repo (for example in background mode), `start`
 | `cox goal pause\|resume\|cancel\|cleanup\|delete <id>` | Control a goal |
 | `cox goal templates` | Goal templates and their fields |
 | `cox goal plan <id> [--file brief\|plan\|decisions\|review] [--edit]` | The goal's plan folder; `--edit` opens `plan.md` in `$EDITOR` (your edits win) |
+| `cox skill sync [--force] [--no-assign]` | Pull cox-factory's skills into the library and give bots their role's skills (your edits kept) |
 | `cox blueprint` / `blueprint init [--stack <s>]` / `lint` / `stacks` | The project's blueprint: show it, start one from a stack preset, check it |
 | `cox inbox` | Everything waiting on you; `cox inbox answer <id> "…"`, `allow <id> [--always]`, `deny <id>` |
 | `cox stop` | Stop the server for this repo or `--project` |
