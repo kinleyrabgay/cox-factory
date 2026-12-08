@@ -161,6 +161,12 @@ describe('plugin layout', () => {
     expect(read('skills/cox-mode/SKILL.md')).toContain('.plan/<issue>-<slug>/');
     expect(read('skills/cox-mode/worker.md')).toContain('the plan wins over the brief');
   });
+  it('readback is a skill and cox-mode wires it into Clarify', () => {
+    const rb = read('skills/readback/SKILL.md');
+    for (const part of ['What I heard', 'Done looks like', "I'm assuming", 'brief.md', 'Do no work']) expect(rb).toContain(part);
+    expect(read('skills/cox-mode/SKILL.md')).toMatch(/Clarify[^\n]*readback/);
+    expect(read('skills/cox-mode/references/plan-folder.md')).toContain('brief.md');
+  });
   it('every agent the pipeline names is shipped', () => {
     const skill = read('skills/cox-mode/SKILL.md');
     for (const a of new Set(skill.match(/cox-(scout|planner|builder|reviewer|qa|security|adversary)/g))) {

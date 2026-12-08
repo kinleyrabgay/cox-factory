@@ -44,6 +44,7 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 
 | | |
 |---|---|
+| 🗣️ **Readback** | Dump a rough idea in your own words. `/readback` repeats it back as a clear goal, the need behind it, what done looks like and the assumptions it made, and waits for your yes. `/cox-mode` does this by itself when your request is a raw dump. |
 | 🧭 **11 playbooks** | bug-fix, feature, wayfinder, ui, refactor, perf, quick, triage, babysit, autonomous, investigate. Picked from your words. |
 | 📐 **Blueprint** | `.cox/blueprint/` holds your architecture, rules, commands and proof surfaces. `/blueprint init` drafts it from your repo. |
 | 🧩 **8 stack presets** | Angular, React, Next.js, React Native, Flutter, Node API, Python, generic. Sensible defaults before you write a blueprint. |
@@ -65,9 +66,9 @@ Requires [Claude Code](https://code.claude.com), Git and Node.js 18+.
 /plugin install cox-factory@cox-factory
 ```
 
-Commands are then `/cox-factory:cox-mode` and `/cox-factory:blueprint`.
+Commands are then `/cox-factory:cox-mode`, `/cox-factory:readback` and `/cox-factory:blueprint`.
 
-**Into a project, for the short names** `/cox-mode` and `/blueprint`. In your terminal:
+**Into a project, for the short names** `/cox-mode`, `/readback` and `/blueprint`. In your terminal:
 
 ```bash
 git clone https://github.com/kinleyrabgay/cox-factory ~/.cox-factory
@@ -81,6 +82,7 @@ Restart Claude Code after either one. Team-wide setup, updating and removing: **
 
 ```
 /blueprint init                                   # once per repo: drafts .cox/blueprint/ and asks you to confirm
+/readback so basically users keep asking for …    # a rough idea: it reads it back and confirms before any work
 /cox-mode #812                                    # a GitHub issue
 /cox-mode fix sentry SHOP-4411                    # an error report
 /cox-mode invoice list takes 4s, get it under 1s  # a measured problem
@@ -202,6 +204,7 @@ cox-factory/
 ├── .claude-plugin/        plugin.json, marketplace.json, icon
 ├── skills/
 │   ├── cox-mode/          SKILL.md, worker.md, playbooks/, references/
+│   ├── readback/          SKILL.md
 │   └── blueprint/         SKILL.md, templates/, stacks/
 ├── agents/                the 7 agents
 ├── hooks/                 guard.mjs + hooks.json

@@ -5,6 +5,7 @@ Every goal gets one folder at the repo root, committed with the code:
 ```
 .plan/
   840-bulk-price-import/          # <issue>-<kebab-slug>; no issue: <kebab-slug>
+    brief.md                      # the confirmed readback of the request, with the person's original words
     plan.md                       # the plan: the person may edit it at any time
     decisions.md                  # clarify answers, rulings, parked findings, plan edits
     review.md                     # review rounds, newest last (reviewer memory)
