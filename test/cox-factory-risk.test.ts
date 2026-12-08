@@ -5,16 +5,16 @@ const f = (path: string, added: string[] = ['x'], removedLines: string[] = []) =
 
 describe('risk.mjs: passes decided from the diff', () => {
   it('a small pure fix takes the fast lane with no extra passes', () => {
-    const r = assess([f('libs/case/services/case-bl.ts', ['return Math.floor(days / DAYS_PER_MONTH);']), f('libs/case/services/case-bl.spec.ts', ['[30, 1],'])]);
+    const r = assess([f('libs/orders/services/order-bl.ts', ['return Math.floor(days / DAYS_PER_MONTH);']), f('libs/orders/services/order-bl.spec.ts', ['[30, 1],'])]);
     expect(r).toMatchObject({ security: false, adversary: false, fastLane: true, files: 2 });
   });
   it('money logic in added or removed lines needs the adversary pass and leaves the fast lane', () => {
-    expect(assess([f('src/cease.ts', ['const etfFee = months * mrc;'])])).toMatchObject({ adversary: true, security: true, fastLane: false });
-    expect(assess([f('src/case.constant.ts', [], ['export const ETF_PARTIAL_MONTH_THRESHOLD_DAYS = 15;'])])).toMatchObject({ adversary: true });
+    expect(assess([f('src/termination.ts', ['const etfFee = months * mrc;'])])).toMatchObject({ adversary: true, security: true, fastLane: false });
+    expect(assess([f('src/billing.constant.ts', [], ['export const LATE_FEE_GRACE_DAYS = 15;'])])).toMatchObject({ adversary: true });
   });
   it('does not mistake ordinary words for money', () => {
-    for (const s of ['feedback', 'totalCount', 'coffee', 'remainingContractMonths(days)']) expect(MONEY_PATTERNS.test(s), s).toBe(false);
-    for (const s of ['price', 'etfFee', 'MRC', 'ETF_RATE', 'invoiceId']) expect(MONEY_PATTERNS.test(s), s).toBe(true);
+    for (const s of ['feedback', 'totalCount', 'coffee', 'remainingMonths(days)']) expect(MONEY_PATTERNS.test(s), s).toBe(false);
+    for (const s of ['price', 'etfFee', 'MRC', 'TAX_RATE', 'invoiceId']) expect(MONEY_PATTERNS.test(s), s).toBe(true);
   });
   it('security paths and risky code need the security pass, tests do not', () => {
     expect(assess([f('src/routes/files.ts')]).security).toBe(true);

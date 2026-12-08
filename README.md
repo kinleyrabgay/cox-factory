@@ -553,13 +553,13 @@ The draft in `$EDITOR` is one file:
 event: request-changes   <!-- comment | request-changes | approve -->
 
 ## Summary
-Clicking "Add New Variant" does nothing: …
+Clicking "Export" does nothing: …
 
 ## Findings
-### [blocker] libs/opportunity/…/opportunity-all-products.html:403 #b88f9777
-`(addVariantEvent)` isn't handled anywhere. …
+### [blocker] src/app/orders/order-list.html:403 #a1f0c2d3
+`(exportEvent)` is not handled anywhere. …
 
-### [minor] libs/opportunity/…/opportunity-card.ts:88
+### [minor] src/app/orders/order-card.ts:88
 A finding you added yourself.
 
 ## General notes

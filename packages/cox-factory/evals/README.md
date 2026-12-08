@@ -66,17 +66,17 @@ The best tasks are real tickets your team already closed. Point the task at the 
 
 ```json
 {
-  "id": "sbh-etf-round-down",
+  "id": "invoice-rounding",
   "playbook": "bug-fix",
-  "git": { "url": "~/code/my-app", "ref": "dc06018b7^" },
+  "git": { "url": "~/code/my-app", "ref": "a1b2c3d^" },
   "overlay": { "ref": "main", "paths": [".cox/blueprint/blueprint.yaml", ".cox/blueprint/ARCHITECTURE.md"] },
-  "setup": ["ln -s ~/code/my-app/node_modules node_modules"],
-  "prompt": "Finance flagged the early termination fee ... Fix the calculation.",
-  "hidden": { "ref": "dc06018b7", "paths": ["libs/features/case/src/lib/services/case-bl.spec.ts"] },
-  "solution": { "ref": "dc06018b7" },
-  "check": "yarn nx test case",
-  "checks": { "lint": "yarn nx lint case", "types": "npx tsc -p libs/features/case/tsconfig.lib.json --noEmit" },
-  "scope": ["libs/features/case/**"],
+  "setup": ["ln -s ~/code/my-app/node_modules node_modules", "git config core.hooksPath .husky"],
+  "prompt": "Support ticket: invoice totals are off by a cent when a line has a 7.7% tax ... Fix it.",
+  "hidden": { "ref": "a1b2c3d", "paths": ["libs/billing/src/invoice-bl.spec.ts"] },
+  "solution": { "ref": "a1b2c3d" },
+  "check": "yarn nx test billing",
+  "checks": { "lint": "yarn nx lint billing", "types": "npx tsc -p libs/billing/tsconfig.lib.json --noEmit", "arch": "node tools/check-arch.mjs $EVAL_BASE" },
+  "scope": ["libs/billing/**"],
   "maxBudgetUsd": 15
 }
 ```

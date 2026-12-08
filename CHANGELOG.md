@@ -7,21 +7,27 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Fixed
-
-- **`cox pr-review` returned before the review was done** and printed it while still `preparing`, so findings only showed in the web UI. It now waits for each review and prints the full draft.
+## [0.0.3] - 2026-12-08
 
 ### Added
 
-- **PR reviews without the web UI.** After `cox pr-review` prints a review it asks **post / edit / no**. Edit opens the whole draft (verdict, summary, findings, notes) as one file in `$EDITOR`; delete a finding's block to drop it, add one with a `### [severity] path:line` heading. `cox review edit <id>` with no flags does the same.
-- **`cox review post` posts the verdict the review suggests** (it used to default to a plain comment). `--event` also accepts `request-changes.`, quotes and `REQUEST_CHANGES`.
+- **PR reviews without the web UI.** `cox pr-review <pr>` waits for the review, prints it and asks **post / edit / no**. Edit opens the whole draft (verdict, summary, findings, notes) as one file in `$EDITOR`; delete a finding's block to drop it, add one under a `### [severity] path:line` heading. `cox review edit <id>` with no flags does the same. Usage is in the README and in `cox pr-review --help`.
 - **`cox pr-review <pr> --post`** posts each review to GitHub as soon as it is ready, with no question asked. It posts what the review suggests (comment or request changes); an AI approval is posted as a comment unless you pass `--event approve`, because an approval can satisfy branch protection.
+- **cox-factory 0.3.0** ships inside Cox:
+  - **Risk is computed, not judged:** `risk.mjs` reads the diff and the blueprint's `security_paths` / `high_risk_paths` and decides whether a change gets the security pass and the adversary pass. Money, auth and data-loss changes can no longer skip them on an agent's say-so.
+  - **Bug-fix fast lane:** small, confirmed fixes skip the scout, planner, builder and QA agents; the independent review always stays.
+  - **Evals:** `scripts/eval.mjs` runs the same tasks through plain Claude Code and through `/cox-mode` and scores both against hidden tests plus your lint, types and architecture checks. Tasks can come from real commits in your own repo.
+  - **Security checklists per stack** and named playbooks (`/cox-mode bug-fix …`).
 
 ### Changed
 
+- **`cox review post` posts the verdict the review suggests** (it used to default to a plain comment). `--event` also accepts `request-changes.`, quotes and `REQUEST_CHANGES`.
 - **Safer factory guard** for bots' tool calls: shell commands are parsed like bash, so flag order, `sudo`/`env`/`bash -c`/`eval` wrappers, `$(…)`, chained `cd` and heredocs no longer hide a command. Newly blocked: a bare `git push` on the base branch, `+refspec`/`-uf`/`--all`/`--mirror` pushes, `find -delete` outside the project, and secret files read, written or committed by any command.
+- **Letter avatars:** bots show 1–3 letters (`TL`, `P`, `D`, `QA`, `R`, `SA`) in the web UI and the CLI. Templates use letters; emoji avatars from older setups show the bot's initials.
 
-- **Letter avatars**: bots show 1–3 letters (`TL`, `P`, `D`, `QA`, `R`, `SA`) in the web UI and the CLI. Templates use letters; emoji avatars from older setups show the bot's initials.
+### Fixed
+
+- **`cox pr-review` returned before the review was done** and printed it while still `preparing`, so findings only showed in the web UI.
 
 ## [0.0.2] - 2026-12-08
 
@@ -279,6 +285,7 @@ First internal build.
 - Run ledger, append-only audit log, usage tracking and alerts.
 - Server bound to `127.0.0.1` with a per-run access token.
 
-[Unreleased]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.2...HEAD
+[Unreleased]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.3...HEAD
+[0.0.3]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/kinleyrabgay/coxswain/releases/tag/v0.0.1

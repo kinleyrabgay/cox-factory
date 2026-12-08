@@ -4,11 +4,11 @@ import { describeChanges, draftToText, textToDraft } from '../src/cli/sources/re
 import type { PrReview } from '../src/shared/types/index.js';
 
 const rev = {
-  id: 'R-1', repo: 'acme/app', number: 993, title: 'Add variant', suggestedEvent: 'REQUEST_CHANGES',
+  id: 'R-1', repo: 'acme/app', number: 993, title: 'Add export', suggestedEvent: 'REQUEST_CHANGES',
   summary: 'Clicking the menu item does nothing.\n\nPlease wire it.',
   comments: [
-    { id: 'b88f9777', path: 'src/a.html', line: 403, side: 'RIGHT', severity: 'blocker', author: 'bot', body: '`(addVariantEvent)` is not handled.\n\nWire it or hide the item.' },
-    { id: 'b562e5ea', path: 'src/facade.ts', line: 1130, side: 'LEFT', severity: 'major', author: 'bot', body: 'Unused mutation.' },
+    { id: 'a1f0c2d3', path: 'src/a.html', line: 403, side: 'RIGHT', severity: 'blocker', author: 'bot', body: '`(exportEvent)` is not handled.\n\nWire it or hide the item.' },
+    { id: 'b7e9d4c1', path: 'src/facade.ts', line: 1130, side: 'LEFT', severity: 'major', author: 'bot', body: 'Unused mutation.' },
   ],
   general: ['PR description is the empty template.'],
 } as unknown as PrReview;
@@ -28,7 +28,7 @@ describe('review draft in $EDITOR', () => {
     const p = textToDraft(text, rev);
     expect(p.suggestedEvent).toBe('COMMENT');
     expect(p.comments.map((c) => [c.path, c.severity, c.author])).toEqual([['src/a.html', 'blocker', 'human'], ['src/b.ts', 'nit', 'human']]);
-    expect(p.comments[0]!.id).toBe('b88f9777');
+    expect(p.comments[0]!.id).toBe('a1f0c2d3');
     expect(p.comments[0]!.body).toContain('Hide the item');
     expect(describeChanges(rev, p)).toBe('event comment, 1 finding dropped, 1 added, 1 edited');
   });
