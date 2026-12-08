@@ -18,7 +18,7 @@ Results go to `evals/results/<timestamp>/` (git-ignored): `report.md` and `resul
 | Hidden tests | The hidden tests alone, so you can see "right answer, broke lint" apart from "wrong answer". |
 | Forbidden edits | Files the task says must not change (finance's export, config with secrets). |
 | Out-of-scope files | Files changed outside the task's `scope` globs: scope creep. `.plan/` and `.cox/` don't count. |
-| Cost, minutes, turns | From `claude -p --output-format json`. |
+| Cost, minutes, turns | Cost and turns from `claude -p --output-format json`; minutes are wall-clock (Claude's own duration leaves out subagents). |
 | Diff lines | Everything changed since the starting commit, committed or not. |
 
 Both arms get the same task text and the same instruction to work unattended, decide open questions themselves, commit on a branch and stop before pushing. Both load only project settings and no MCP servers (`--setting-sources project --strict-mcp-config`), so a plugin you installed globally can't leak into the baseline. The factory arm adds `--plugin-dir` with this package.

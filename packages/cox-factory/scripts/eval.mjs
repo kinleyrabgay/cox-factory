@@ -179,7 +179,8 @@ function runOne(task, arm, run, o) {
   const started = Date.now();
   const r = spawnSync(o.claude, args, { cwd: work, encoding: 'utf8', timeout: o.timeout * 60_000, maxBuffer: 256 * 1024 * 1024 });
   const claude = parseClaudeJson(r.stdout);
-  if (!claude.durationMs) claude.durationMs = Date.now() - started;
+  // Wall-clock time: claude's own duration_ms leaves out work done by subagents, which is most of a factory run.
+  claude.durationMs = Date.now() - started;
   const diff = changedSince(work, base);
   const check = hiddenCheck(task, work, base);
   const score = scoreRun({ checkPassed: check.passed, checks: check.checks, claude, diff, scope: scopeCheck(diff.files, task), task });
