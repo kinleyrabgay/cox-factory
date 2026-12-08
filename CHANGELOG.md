@@ -14,6 +14,11 @@ First public release on npm as `@kinleyrabgay/coxswain`. Install with `npm i -g 
 ### Added — cox-factory
 
 - **`packages/cox-factory`**: the Cox software factory as a standalone Claude Code plugin, also published at [kinleyrabgay/cox-factory](https://github.com/kinleyrabgay/cox-factory). `/cox-mode` routes a task to one of 11 playbooks and runs it through scout, plan, tested slices, independent review, proof, security and PR. `/blueprint` drafts and maintains `.cox/blueprint/` (architecture, rules with ids, commands, proof surfaces, protected and generated paths) for any stack, with 8 stack presets. Ships 7 agents, a dependency-free guard hook and a `.claude/` installer.
+- **Goals run on cox-factory.** Every bot reads the project's `.cox/blueprint/` (stack, commands, rules, protected and generated paths, mirror files, `ARCHITECTURE.md`, `PRODUCT.md`) and carries the factory rules for its role. `cox blueprint`, `cox blueprint init|lint|stacks` and `GET /api/blueprint`, `POST /api/blueprint/init`.
+- **Plan folder per goal.** `.plan/<goal>-<slug>/` holds `brief.md`, `plan.md`, `decisions.md`, `review.md` and `evidence/`. Edit `plan.md` in the goal's new **Plan** tab or with `cox goal plan <id> --edit`: your edits win and are applied before the next step. The folder is committed in its own commit, apart from task checkpoints.
+- **Intent kept to the end.** The Planner opens with a readback (What I heard, Done looks like…), QA logs `Intent: ✅/❌` per outcome, and the Team Lead's report opens with an intent verdict.
+- **Factory skills by role.** `readback`, `plan`, `build-slice`, `debug`, `review`, `prove`, `security-pass` and `blueprint` are installed into `.cox/skills/` and given to bots by role; `cox skill sync` updates them and keeps your edits. They replace the `planning`, `code-review` and `security-review` starter skills.
+- **Guard in the approval gate.** cox-factory's guard blocks `--no-verify`, force-push, pushes to the base branch, `rm -r` outside the goal's folder, secret files, key literals and edits to generated files, and asks before edits to protected paths. `COX_FACTORY=off` turns the factory layer off for a run.
 
 ### Added — Software factory from the terminal and Claude Code
 
