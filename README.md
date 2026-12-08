@@ -290,7 +290,7 @@ cox schedule add "every weekday at 9am" "triage new Sentry issues"
 cox trigger list|add|test               # run something when Sentry, GitHub, Linear, Jira or a goal fires
 cox brief                               # what happened while you were away
 cox github|sentry|linear|jira issues    # browse sources; `handoff <id>` gives one to the team
-cox review new owner/repo#42            # PR review; `review post <id>` posts it (asks first)
+cox pr-review <pr-link>                 # review a PR in the terminal, then post / edit / skip
 cox security|audit|ledger|insights|usage
 cox settings|integrations|config|models|alerts|engine|servers|proof
 ```
@@ -527,7 +527,59 @@ Work arrives where your team already is ([spec](docs/specs/intake.md)):
 
 - **Microsoft Teams** without an Azure bot: an outgoing webhook brings messages in (HMAC-verified, allow-listed people, replay-protected, rate-limited, checked for prompt injection); a Workflows webhook posts Adaptive Cards for plan ready, progress, PR and done/failed. Approvals are typed commands, audited with the approver's name. Setup wizard in Settings.
 - **Linear** and **Jira Cloud** pages list issues with filters; hand them to a bot like GitHub cards. Status sync is opt-in, "issue moved to state" can trigger automation, and PRs say `Fixes KEY`.
-- **PR review from a link:** paste a PR URL. It's checked out in its own worktree, the Reviewer drafts comments that you edit in a diff viewer, and they're posted with `gh` only when you click. Fork PRs make every shell command ask.
+- **PR review from a link:** paste a PR URL in the web UI or run `cox pr-review`. It's checked out in its own worktree, and the Reviewer drafts a verdict, a summary and line comments against your blueprint rules, `PRODUCT.md` and the PR's own brief. Nothing reaches GitHub until you post it. Fork PRs make every shell command ask.
+
+#### PR review in the terminal
+
+```bash
+cox pr-review https://github.com/acme/app/pull/993   # or acme/app#993, or #993 inside the clone
+```
+
+It waits for the review, prints it, then asks:
+
+```
+Post REQUEST_CHANGES with 6 findings to acme/app#993? [y]es / [e]dit / [N]o
+```
+
+| Answer | What happens |
+|---|---|
+| `y` | Posts the review to GitHub as you, with the verdict it suggests |
+| `e` | Opens the whole draft in `$EDITOR` (below), saves your changes, then asks again |
+| `n` / Enter | Keeps the draft; post it later with `cox review post <id>` |
+
+The draft in `$EDITOR` is one file:
+
+```markdown
+event: request-changes   <!-- comment | request-changes | approve -->
+
+## Summary
+Clicking "Add New Variant" does nothing: …
+
+## Findings
+### [blocker] libs/opportunity/…/opportunity-all-products.html:403 #b88f9777
+`(addVariantEvent)` isn't handled anywhere. …
+
+### [minor] libs/opportunity/…/opportunity-card.ts:88
+A finding you added yourself.
+
+## General notes
+- The PR description is still the empty template.
+```
+
+Change the `event:` line, rewrite any text, delete a finding's block to drop it, or add one under a `### [blocker|major|minor|nit] path:line` heading. A mistake reopens the file with the line number, so nothing you typed is lost.
+
+| Command | Use it for |
+|---|---|
+| `cox pr-review <prs…>` | Review one or more PRs, then post / edit / skip each |
+| `cox pr-review <prs…> --post` | No questions: post each review when it's ready (CI, schedules) |
+| `cox pr-review <prs…> --post --event comment` | Same, but always as a plain comment |
+| `cox review list` | Every review and its state |
+| `cox review show <id>` | Read a review again (`--diff` adds the diff) |
+| `cox review edit <id>` | Edit the whole draft in `$EDITOR`; flags (`--drop 2`, `--add path:line:text`, `--event …`) for scripts |
+| `cox review post <id>` | Post with the suggested verdict (asks first; `--yes` skips) |
+| `cox review rerun <id>` | Review again after the author pushed |
+
+`<id>` is the review id (`R-1`), the PR number or `owner/repo#n`. **Approvals are never automatic:** when the review suggests approve, Cox posts a comment unless you pass `--event approve`, because an approval can satisfy branch protection.
 
 ### Team packs and skill registry
 

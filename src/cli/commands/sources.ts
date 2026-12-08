@@ -580,6 +580,25 @@ async function postInteractively(client: Client, rev: PrReview): Promise<string>
   }
 }
 
+/** Shown under `cox pr-review --help` and `cox review --help`. */
+const PR_REVIEW_HELP = `
+Examples:
+  cox pr-review https://github.com/acme/app/pull/993   review, then answer: [y]es post / [e]dit / [N]o
+  cox pr-review #993 #994                              PR numbers work inside the clone
+  cox pr-review <pr> --post                            no questions: post each review when ready
+  cox pr-review <pr> --post --event comment            ... always as a plain comment
+  cox review list                                      every review and its state
+  cox review show R-1                                  read it again (--diff adds the diff)
+  cox review edit R-1                                  edit the whole draft in $EDITOR
+  cox review edit R-1 --drop 2 --event comment         or change it with flags (scripts)
+  cox review post R-1                                  post with the suggested verdict (asks; --yes skips)
+
+Editing in $EDITOR: change the "event:" line, rewrite any text, delete a finding's block to drop it,
+or add one under "### [blocker|major|minor|nit] path:line". A mistake reopens the file.
+
+Approvals are never automatic: a suggested approve is posted as a comment unless you pass --event approve.
+`;
+
 /** When a review is still working: the server is preparing the PR checkout or the bot is reviewing. */
 export const isReviewRunning = (state: string) => state === 'preparing' || state === 'reviewing';
 
@@ -606,7 +625,8 @@ export function registerPrReview(program: Command) {
       .option('--bot <id>', 'which bot reviews (default: the Reviewer)')
       .option('--post', 'post each review to GitHub when it is ready, no questions (an AI approval is posted as a comment unless --event approve)')
       .option('--event <type>', 'with --post: comment | request-changes | approve (default: what the review suggests)')
-      .option('--no-wait', 'start the reviews and return'),
+      .option('--no-wait', 'start the reviews and return')
+      .addHelpText('after', PR_REVIEW_HELP),
   ).action(
     run(async (prs: string[], o: Common & { bot?: string; wait?: boolean; post?: boolean; event?: string }) => {
       const explicit = o.event ? parseEvent(o.event) : undefined;
@@ -671,7 +691,11 @@ export function registerPrReview(program: Command) {
 
 /** `cox review`: AI review of a pull request. Nothing is posted to GitHub until you say so. */
 export function registerReview(program: Command) {
-  const r = program.command('review').enablePositionalOptions().description('review a pull request with the team: start, read and edit the draft, then post it to GitHub');
+  const r = program
+    .command('review')
+    .enablePositionalOptions()
+    .description('PR reviews: read, edit and post the drafts `cox pr-review` made')
+    .addHelpText('after', PR_REVIEW_HELP);
 
   common(r.command('list').description('PR reviews')).action(
     run(async (o: Common) => {
