@@ -7,6 +7,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-12-08
+
+### Added
+
+- **`cox pr-review <links…>`**: reviews one or more PRs the cox-factory way: against the project's blueprint rules (cited by id), `PRODUCT.md`, the PR's description and linked issues, and the code that depends on the change, with spec, quality and intent verdicts. Waits and prints each draft; nothing is posted until `cox review post`. Cox's PR reviews in the web UI use the same method.
+- **More cox-factory skills**, installed and given to bots by role: `pr-review` (Reviewer), `investigate` (Planner), `triage`, `sentry-triage` and `teach-me` (Team Lead), `babysit-pr` (Developer).
+
+### Changed
+
+- **`cox ui` redesigned.** Tabs and live counts in a status bar, rounded panes with their titles in the border, painted colours that look the same on light and dark terminal themes (24-bit, or the nearest 256 colours). Goals show the stage pipeline (plan → approve → build → security → test → proof → report), the plan's readback and a task table. Team shows each bot's step log with kinds and results, tool approvals as cards you answer with `y`/`Y`/`n`, a message box at the bottom, `s` to steer and `x` to stop, and an activity sparkline for the last hour. The Inbox groups plans, questions, tool approvals and goals. `e` edits a goal's `plan.md` in `$EDITOR`; `v` shows the plan folder.
+- **Flow view** (`4`): every bot live in its own pane, side by side, with a pane for what needs you.
+- **Mouse** in `cox ui`: click tabs, list rows, key chips (`y allow`, `1`–`9` options, the hint bar) and the message box; the wheel scrolls the list or the detail pane. `COX_UI_MOUSE=off` turns it off.
+- **Answer questions where they're asked**: a bot's question shows in Team and Flow with its options; `1`–`9` picks one, `r` or `i` answers in your own words.
+- **Light theme**: `T` switches dark/light and remembers it (`~/.cox/ui.json`); `COX_UI_THEME` overrides.
+
 ## [0.0.1] - 2026-12-08
 
 First public release on npm as `@kinleyrabgay/coxswain`. Install with `npm i -g @kinleyrabgay/coxswain`, then run `cox start` in a repo. The sections after this one record the pre-release builds that led up to it.
@@ -242,5 +257,6 @@ First internal build.
 - Run ledger, append-only audit log, usage tracking and alerts.
 - Server bound to `127.0.0.1` with a per-run access token.
 
-[Unreleased]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.1...HEAD
+[Unreleased]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.2...HEAD
+[0.0.2]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/kinleyrabgay/coxswain/releases/tag/v0.0.1

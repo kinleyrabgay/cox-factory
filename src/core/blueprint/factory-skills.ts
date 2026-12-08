@@ -19,11 +19,11 @@ const NOT_IN_COX = new Set(['cox-mode']);
 
 /** Which factory skills each role uses (matched on the bot's role, lowercased). */
 export const ROLE_SKILLS: Record<string, string[]> = {
-  lead: ['review', 'blueprint'],
-  planner: ['readback', 'plan'],
-  developer: ['build-slice', 'debug'],
+  lead: ['review', 'blueprint', 'triage', 'sentry-triage', 'teach-me'],
+  planner: ['readback', 'plan', 'investigate'],
+  developer: ['build-slice', 'debug', 'babysit-pr'],
   qa: ['prove'],
-  reviewer: ['review'],
+  reviewer: ['review', 'pr-review'],
   security: ['security-pass'],
 };
 

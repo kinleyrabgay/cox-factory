@@ -18,11 +18,11 @@ import { registerBrief, registerSchedule, registerTrigger } from './commands/aut
 import { registerAudit, registerInsights, registerLedger, registerProof, registerSecurity, registerUsage } from './commands/oversight.js';
 import { registerAlerts, registerEngine, registerIntegrations, registerModels, registerServers, registerSettings } from './commands/settings.js';
 import { registerUi } from './commands/ui.js';
-import { registerGithub, registerReview, registerSentry, registerTrackers } from './commands/sources.js';
+import { registerGithub, registerPrReview, registerReview, registerSentry, registerTrackers } from './commands/sources.js';
 
 const program = new Command().name('cox').description('Visual control room for your coding agents').version(APP_VERSION).enablePositionalOptions();
 
-for (const register of [registerInit, registerStart, registerDaemon, registerBot, registerSkill, registerPack, registerContext, registerBlueprint, registerWorkspace, registerProject, registerGoal, registerInbox, registerStop, registerUi, registerChat, registerTask, registerSchedule, registerTrigger, registerBrief, registerGithub, registerSentry, registerTrackers, registerReview, registerSecurity, registerAudit, registerLedger, registerInsights, registerUsage, registerProof, registerSettings, registerIntegrations, registerModels, registerAlerts, registerEngine, registerServers, registerMcp, registerDoctor]) register(program);
+for (const register of [registerInit, registerStart, registerDaemon, registerBot, registerSkill, registerPack, registerContext, registerBlueprint, registerWorkspace, registerProject, registerGoal, registerInbox, registerStop, registerUi, registerChat, registerTask, registerSchedule, registerTrigger, registerBrief, registerGithub, registerSentry, registerTrackers, registerReview, registerPrReview, registerSecurity, registerAudit, registerLedger, registerInsights, registerUsage, registerProof, registerSettings, registerIntegrations, registerModels, registerAlerts, registerEngine, registerServers, registerMcp, registerDoctor]) register(program);
 
 program.parseAsync().catch((err: Error) => {
   console.error(`✖ ${err.message}`);

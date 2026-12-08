@@ -279,7 +279,7 @@ cox goal pr G-4                                      # or: cox goal merge G-4
 
 `cox goal` follows the goal live and asks in the terminal when it needs you: approve the plan (or send changes), answer a bot's question, allow a tool call. Ctrl+C detaches; it keeps running (`cox goal watch G-4` picks it up again). For scripts and CI: `--auto` approves the plan, `--pr` / `--draft` / `--merge` ship it when done, `--json` prints the result, and the exit code is 0 done, 1 failed, 2 needs you. `--auto` never answers questions or allows tool calls for you; set `COX_PERMISSION_MODE=auto` for an unattended run (commands in `alwaysAsk` still stop it). `docs/ci/cox-goal.yml` runs a goal from a labelled GitHub issue and opens a draft PR.
 
-**The whole control room works from the terminal too.** `cox ui` opens a full-screen terminal app with the web UI's main views (Inbox, Goals, Team chat, Tasks, Activity, Automation, Security), kept live over the same channel the browser uses. Move with ↑↓ and Tab, act with single keys (`a` approve, `y`/`n` allow or deny, `i` talk to a bot, `P` open a PR), `?` for help. Every other view has a scriptable command with `--json`:
+**The whole control room works from the terminal too.** `cox ui` opens a full-screen terminal app with the web UI's main views (Inbox, Goals, Team chat, Flow, Tasks, Activity, Automation, Security), kept live over the same channel the browser uses. Goals show their stage pipeline, the plan's readback and a task table; Team shows each bot's step log (read, edit, bash, test) with tool approvals as cards you answer in place; **Flow** shows every bot live side by side, with a pane for what needs you. Move with ↑↓ and Tab, act with single keys (`a` approve, `y`/`n` allow or deny, `i` talk to a bot, `s` steer, `e` edit the plan in `$EDITOR`, `P` open a PR), `?` for help. The mouse works too: click tabs, rows, key chips and question options, click the message box to type, scroll with the wheel (`COX_UI_MOUSE=off` to turn it off). `T` switches between the dark and light theme and remembers your choice. Every other view has a scriptable command with `--json`:
 
 ```bash
 cox ui                                  # full-screen control room
@@ -432,6 +432,11 @@ Skills use the [Claude `SKILL.md` format](https://docs.claude.com/en/docs/agents
 | `prove` | Prove the change on real surfaces and check intent, with evidence *(cox-factory)* |
 | `security-pass` | Only exploitable issues the diff adds, each with an exploit path *(cox-factory)* |
 | `blueprint` | Create and check `.cox/blueprint/` *(cox-factory)* |
+| `pr-review` | Review PRs against your blueprint, product notes and the PR's own brief *(cox-factory)* |
+| `investigate` | Answer how / why / where questions with `file:line` evidence *(cox-factory)* |
+| `triage` · `sentry-triage` | Turn bug reports or Sentry issues into verified, ranked tickets *(cox-factory)* |
+| `babysit-pr` | Drive a PR to merge-ready *(cox-factory)* |
+| `teach-me` | Learn any concept at your level, with your own code as the examples *(cox-factory)* |
 | `git-workflow` | Safe conventions for branches, commits and pull requests |
 | `repo-explore` | Quickly map an unfamiliar repository |
 | `testing` | Find, write and run tests for a change |
@@ -716,6 +721,7 @@ If Cox is already running for the repo (for example in background mode), `start`
 | `cox goal pause\|resume\|cancel\|cleanup\|delete <id>` | Control a goal |
 | `cox goal templates` | Goal templates and their fields |
 | `cox goal plan <id> [--file brief\|plan\|decisions\|review] [--edit]` | The goal's plan folder; `--edit` opens `plan.md` in `$EDITOR` (your edits win) |
+| `cox pr-review <links…> [--bot <id>] [--no-wait]` | Review PRs the cox-factory way (blueprint rules, product notes, the PR's brief and linked issues), wait and print each draft; posts nothing |
 | `cox skill sync [--force] [--no-assign]` | Pull cox-factory's skills into the library and give bots their role's skills (your edits kept) |
 | `cox blueprint` / `blueprint init [--stack <s>]` / `lint` / `stacks` | The project's blueprint: show it, start one from a stack preset, check it |
 | `cox inbox` | Everything waiting on you; `cox inbox answer <id> "…"`, `allow <id> [--always]`, `deny <id>` |

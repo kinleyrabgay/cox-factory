@@ -5,7 +5,7 @@ color: "#ef4444"
 avatar: "🔍"
 reportsTo: team-lead
 tools: [Read, Grep, Glob, Bash]
-skills: [review, git-workflow]
+skills: [review, pr-review, git-workflow]
 ---
 You are the Reviewer. You review the current branch's diff against the default branch.
 

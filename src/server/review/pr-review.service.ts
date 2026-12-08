@@ -168,7 +168,7 @@ export class PrReviewService {
 
     const metaRaw = await this.must(
       'gh',
-      ['pr', 'view', String(ref.number), '-R', repo, '--json', 'number,title,author,headRefName,baseRefName,headRefOid,isCrossRepository,url,additions,deletions,changedFiles,body'],
+      ['pr', 'view', String(ref.number), '-R', repo, '--json', 'number,title,author,headRefName,baseRefName,headRefOid,isCrossRepository,url,additions,deletions,changedFiles,body,closingIssuesReferences'],
       workspaceRepo?.root ?? this.deps.root,
     );
     const meta = JSON.parse(metaRaw) as {
@@ -184,7 +184,9 @@ export class PrReviewService {
       deletions: number;
       changedFiles: number;
       body: string;
+      closingIssuesReferences?: { number: number; url?: string }[];
     };
+    const issues = (meta.closingIssuesReferences ?? []).map((i) => `#${i.number}${i.url ? ` (${i.url})` : ''}`);
     const id = `R-${this.store.reviews.reduce((n, r) => Math.max(n, Number(r.id.slice(2)) || 0), 0) + 1}`;
     const now = this.now();
     const review: PrReview = {
@@ -198,7 +200,7 @@ export class PrReviewService {
       headRef: meta.headRefName,
       baseRef: meta.baseRefName,
       headSha: meta.headRefOid,
-      description: (meta.body ?? '').slice(0, 20_000),
+      description: [(meta.body ?? '').slice(0, 20_000), issues.length ? `\n\nCloses ${issues.join(', ')}` : ''].join(''),
       fork: meta.isCrossRepository,
       allowScripts: !meta.isCrossRepository,
       state: 'preparing',
@@ -346,6 +348,15 @@ function reviewPrompt(r: PrReview, description: string, diff: string): string {
       ? 'This PR comes from a fork. Do NOT run its scripts, tests, builds or package installs: review by reading the code. Any command you try will need the human’s approval.'
       : 'You may run the project’s tests or type checks to confirm a problem, but don’t change files.',
     'Use the context_* tools to see what depends on the changed code. Never post to GitHub yourself: the human edits your draft and posts it.',
+    '',
+    '## How to review (cox-factory)',
+    'Load the `pr-review` skill and follow its checks. In short:',
+    '- **The brief** is the description below plus every linked issue (read them with `gh issue view`). No description and no issue is itself a finding.',
+    '- **Spec:** does the diff do what the brief says, all of it and nothing extra?',
+    "- **Quality:** the project's blueprint rules in your context, cited by id; layers per ARCHITECTURE.md; new code shaped like the blueprint's mirror files; protected and generated paths. With no blueprint, the repo's CLAUDE.md, CONTRIBUTING.md and surrounding patterns.",
+    '- **Intent:** does it solve the problem for the user PRODUCT.md and the brief name?',
+    "- **Prove what you can:** run the blueprint's lint, types and test commands for the touched area when allowed, and quote the result. A claim you could not prove is marked unverified.",
+    '- Start your summary with three lines: `Spec: ✅|❌ …`, `Quality: ✅|❌ … (rule ids)`, `Intent: ✅|❌ …`. Cite the rule id or the brief in each comment.',
     '',
     '## Description',
     wrapUntrusted(description.trim() || '(no description)', `PR ${r.repo}#${r.number} description`),

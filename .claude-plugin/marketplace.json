@@ -7,7 +7,7 @@
       "name": "cox",
       "source": "./plugins/cox",
       "description": "Hand work to the Cox team of bots (plan, build, test, proof, PR) and answer what they need, without leaving Claude Code.",
-      "version": "0.0.1"
+      "version": "0.0.2"
     }
   ]
 }

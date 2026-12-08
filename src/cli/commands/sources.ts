@@ -532,6 +532,48 @@ export function parseEvent(v: string): PrReviewEvent {
   return e;
 }
 
+/**
+ * `cox pr-review <links…>`: the cox-factory PR review. One review per link, checked against the
+ * project's blueprint, PRODUCT.md, the PR's description and linked issues; waits and prints each draft.
+ * Nothing is posted until `cox review post <id>`.
+ */
+export function registerPrReview(program: Command) {
+  common(
+    program
+      .command('pr-review <prs...>')
+      .description("review pull requests against this project's blueprint, product notes and the PR's own brief (PR links, owner/repo#n or #n); posts nothing")
+      .option('--bot <id>', 'which bot reviews (default: the Reviewer)')
+      .option('--no-wait', 'start the reviews and return'),
+  ).action(
+    run(async (prs: string[], o: Common & { bot?: string; wait?: boolean }) => {
+      const client = await connect(o);
+      const started: PrReview[] = [];
+      for (const pr of prs) {
+        const url = prUrl(pr, /^#?\d+$/.test(pr.trim()) ? originRepo() : null);
+        started.push(await client.post<PrReview>('/reviews', { url, ...(o.bot ? { botId: o.bot } : {}) }));
+        if (!o.json) console.error(`  ${started.at(-1)!.id} reviewing ${started.at(-1)!.repo}#${started.at(-1)!.number}…`);
+      }
+      if (o.wait === false) return print(o, started, () => started.map((r) => `✔ ${r.id} started for ${r.repo}#${r.number}. Read it: cox review show ${r.id}`).join('\n'));
+      const done: PrReviewDetail[] = [];
+      for (const r of started) {
+        let cur = r;
+        while (cur.state === 'preparing' || cur.state === 'reviewing') {
+          await new Promise((res) => setTimeout(res, 3000));
+          cur = await client.get<PrReview>(`/reviews/${enc(r.id)}`);
+        }
+        done.push(await client.get<PrReviewDetail>(`/reviews/${enc(r.id)}`));
+      }
+      print(o, done, () =>
+        [
+          ...done.map((d) => reviewDetailText(d)),
+          '',
+          `  Nothing was posted. Edit in the web UI, or post as drafted: cox review post <id> [--event approve|comment|request-changes]`,
+        ].join('\n\n'),
+      );
+    }),
+  );
+}
+
 /** `cox review`: AI review of a pull request. Nothing is posted to GitHub until you say so. */
 export function registerReview(program: Command) {
   const r = program.command('review').enablePositionalOptions().description('review a pull request with the team: start, read and edit the draft, then post it to GitHub');

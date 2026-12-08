@@ -4,6 +4,8 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
 ### Added
 
 - `/readback`: dump a rough idea in your own words; the skill reads it back as a clear goal, the need behind it, what done looks like, constraints, what is out, its assumptions and up to 3 questions, and waits for confirmation before any work. The confirmed version is saved to `.plan/<slug>/brief.md` with your original words.
@@ -13,6 +15,8 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 - Show it early: when a readback has a question a picture settles faster than words, it makes a throwaway prototype or sample output under `.plan/<slug>/evidence/prototype/` and asks "like this?".
 - `.cox/blueprint/PRODUCT.md`: who the users are, what good looks like, the words you use, decisions made and things ruled out. `/blueprint init` drafts it; scout, readback and the final review read it.
 - `docs/architecture.md`: diagrams of the components, the pipeline and the intent loop.
+- `/pr-review <links…>`: reviews PRs against the project's blueprint, PRODUCT.md, the PR's description and linked issues and the code that depends on the change; spec, quality and intent verdicts; posts nothing until you say so.
+- `/investigate`, `/triage`, `/sentry-triage`, `/babysit-pr` and `/teach-me` (any concept, taught at your level with your own code, with checks for understanding).
 - Role skills `plan`, `build-slice`, `debug`, `review`, `prove` and `security-pass`: each role's method in one place. The agents load them (`Skill` tool), and Cox installs them for its bots by role.
 
 ### Changed
@@ -38,5 +42,6 @@ First public release.
 - `scripts/install.mjs` for project or global installs with short command names.
 - Docs: installation, getting started, examples, writing a blueprint, troubleshooting.
 
-[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kinleyrabgay/cox-factory/releases/tag/v0.1.0
