@@ -1,11 +1,13 @@
 import readline from 'node:readline';
+import { PassThrough } from 'node:stream';
 import open from 'open';
-import { AgentEventType, ClientMessageType, ServerMessageKind } from '../../shared/enums.js';
-import type { AutomationSnapshot, Bot, ClientMessage, Goal, InboxView, SecurityFinding, ServerMessage, Task } from '../../shared/types/index.js';
+import { AgentEventType, BotStatus, ClientMessageType, HostTool, ServerMessageKind } from '../../shared/enums.js';
+import type { AutomationSnapshot, Bot, BotMemory, ClientMessage, Goal, InboxView, MemorySuggestion, SecurityFinding, ServerMessage, Task } from '../../shared/types/index.js';
 import type { CoxClient, CoxSocket } from '../factory/client.js';
-import { ansi, c, fit, scrollTo, width } from './screen.js';
-import { emptyState, reduce, type TuiState } from './state.js';
-import { VIEWS, type Ctx, type Item, type KeyAction, type ViewDef } from './views.js';
+import { ansi, bigLogo, c, Canvas, clickable, fg, logoCells, scrollTo, setTheme, THEME, themeName, width } from './screen.js';
+import { initialTheme, loadPrefs, savePrefs } from './prefs.js';
+import { emptyState, inboxCount, reduce, type TuiState } from './state.js';
+import { pendingQuestion, VIEWS, type Block, type Ctx, type Item, type KeyAction, type ViewDef } from './views.js';
 
 interface Key {
   name?: string;
@@ -15,28 +17,333 @@ interface Key {
   meta?: boolean;
 }
 
-interface ViewPos {
+export interface ViewPos {
   sel?: string;
   top: number;
   detail: number;
 }
 
-/** A line being typed at the bottom (prompt or confirm). */
-interface Input {
+/** A line being typed: at the bottom (prompt, confirm) or in the composer (talking to a bot). */
+export interface Input {
   label: string;
   text: string;
   cursor: number;
   confirm?: boolean;
+  /** Typed into the Team composer instead of the message line. */
+  composer?: boolean;
   done(value: string | null): void;
 }
 
-const SIDEBAR = 16;
-const HISTORY_HINT = 'Tab views · ↑↓ move · PgUp/PgDn scroll · o web · ? help · q quit';
+const GLOBAL_HINT: [string, string][] = [
+  ['tab', 'views'],
+  ['↑↓', 'move'],
+  ['pgup/dn', 'scroll'],
+  ['o', 'web'],
+  ['T', 'theme'],
+];
+
+/** Everything one frame depends on. */
+export interface Frame {
+  state: TuiState;
+  view: number;
+  pos: Record<string, ViewPos>;
+  extra: Record<string, string[]>;
+  input: Input | null;
+  flash: { text: string; tone?: 'ok' | 'err' } | null;
+  help: boolean;
+  label: string;
+  now?: Date;
+}
+
+export const selectable = (items: Item[]) => items.filter((i) => !i.header);
+
+/** Keep the selection on an existing item (first one when it vanished; newest when following). */
+export function ensureSel(def: ViewDef, items: Item[], p: ViewPos): string | undefined {
+  const sel = selectable(items);
+  if (!sel.length) return (p.sel = undefined);
+  if (!p.sel || !sel.some((i) => i.key === p.sel)) p.sel = def.follow ? sel[sel.length - 1]!.key : sel[0]!.key;
+  return p.sel;
+}
+
+export const actionsFor = (def: ViewDef, s: TuiState, key: string | undefined): KeyAction[] => def.keys.filter((a) => !a.when || a.when(s, key));
+
+interface ListRow {
+  key: string;
+  text: string;
+  right?: string;
+  header?: boolean;
+}
+
+/** Items as screen rows: headers, a first line with its right-hand note, indented sub-lines, blank spacers. */
+export function listRows(items: Item[], spaced = false): ListRow[] {
+  const rows: ListRow[] = [];
+  let prevItem = false;
+  for (const it of items) {
+    if (it.header) {
+      if (rows.length) rows.push({ key: '', text: '' });
+      rows.push({ key: it.key, text: it.line, header: true });
+      prevItem = false;
+      continue;
+    }
+    if (spaced && prevItem) rows.push({ key: '', text: '' });
+    rows.push({ key: it.key, text: it.line, ...(it.right ? { right: it.right } : {}) });
+    for (const sub of it.sub ?? []) rows.push({ key: it.key, text: `  ${sub}` });
+    prevItem = true;
+  }
+  return rows;
+}
+
+interface DetailRow {
+  text: string;
+  card?: { tone: 'warn' | 'panel'; part: 'top' | 'mid' | 'bot' };
+}
+
+/** Detail blocks as screen rows; cards become a rounded frame around their lines. */
+export function detailRows(blocks: Block[]): DetailRow[] {
+  const out: DetailRow[] = [];
+  for (const b of blocks) {
+    if (typeof b === 'string') {
+      out.push({ text: b });
+      continue;
+    }
+    const tone = b.tone ?? 'panel';
+    out.push({ text: '', card: { tone, part: 'top' } });
+    if (b.head) out.push({ text: b.head, card: { tone, part: 'mid' } });
+    for (const l of b.card) out.push({ text: l, card: { tone, part: 'mid' } });
+    out.push({ text: '', card: { tone, part: 'bot' } });
+  }
+  return out;
+}
+
+const CARD = {
+  warn: () => ({ bg: THEME.warnBg, border: THEME.warnBorder }),
+  panel: () => ({ bg: THEME.panel, border: THEME.borderStrong }),
+};
+
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Where things landed on screen, so a click or the wheel can find what it hit. */
+export interface Layout {
+  tabs: { x: number; w: number; view: number }[];
+  list?: Rect & { rows: (string | undefined)[] };
+  detail?: Rect;
+  composer?: Rect;
+  panes?: (Rect & { key: string })[];
+}
+
+export type ClickTarget = { kind: 'key'; key: string } | { kind: 'tab'; view: number } | { kind: 'row'; key: string } | { kind: 'composer' } | { kind: 'pane'; key: string } | { kind: 'scroll-detail' } | { kind: 'scroll-list' } | null;
+
+/** What a click (or the wheel) at (x, y) is on: a key chip, a tab, a list row, the composer or a pane. */
+export function targetAt(cv: Canvas, layout: Layout, x: number, y: number, wheel = false): ClickTarget {
+  const inside = (r: Rect | undefined) => !!r && x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+  if (wheel) return inside(layout.detail) ? { kind: 'scroll-detail' } : { kind: 'scroll-list' };
+  const hit = cv.hitAt(x, y);
+  if (hit) return { kind: 'key', key: hit };
+  if (y === 0) {
+    const tab = layout.tabs.find((t) => x >= t.x && x < t.x + t.w);
+    if (tab) return { kind: 'tab', view: tab.view };
+  }
+  if (layout.list && inside(layout.list)) {
+    const key = layout.list.rows[y - layout.list.y];
+    return key ? { kind: 'row', key } : null;
+  }
+  if (inside(layout.composer)) return { kind: 'composer' };
+  const pane = layout.panes?.find((r) => inside(r));
+  return pane ? { kind: 'pane', key: pane.key } : null;
+}
+
+/** Draw one frame. Pure: no I/O, so it can be tested at any size. Returns the canvas, the cursor and the layout. */
+export function paint(f: Frame, W: number, H: number): { cv: Canvas; cursor: { x: number; y: number } | null; layout: Layout } {
+  const layout: Layout = { tabs: [] };
+  const cv = new Canvas(W, H, THEME.bg);
+  const def = VIEWS[f.view]!;
+  const s = f.state;
+  const items = def.items(s);
+  const p = f.pos[def.id]!;
+  const key = ensureSel(def, items, p);
+  let cursor: { x: number; y: number } | null = null;
+
+  // ── status bar ──
+  cv.fill(0, 0, W, 1, THEME.panel);
+  let x = 1;
+  x += logoCells(cv, x, 0) + 1;
+  x += cv.text(x, 0, `${c.bold('cox')} ${c.faint('/')} ${c.soft(f.label)}`, Math.max(0, Math.floor(W * 0.3)), THEME.panel) + 2;
+  const need = inboxCount(s.inbox, s.memory);
+  const working = Object.values(s.statuses).filter((v) => v.status === BotStatus.Working || v.status === BotStatus.Thinking).length;
+  const time = (f.now ?? new Date()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  const right = [s.connected ? '' : c.red('○ offline'), need ? fg('amber')(c.bold(`▲ ${need} need you`)) : '', working ? c.green(`● ${working} working`) : '', c.gray(`$${s.costUsd.toFixed(2)}`), c.gray(time)].filter(Boolean).join('   ');
+  const rightW = width(right);
+  const tabsEnd = W - rightW - 3;
+  const tab = (v: ViewDef, i: number, compact: boolean) => {
+    const n = v.badge?.(s) ?? 0;
+    const badge = n ? ` ${v.urgent ? fg('amber')(String(n)) : c.gray(String(n))}` : '';
+    if (i === f.view) return ` ${fg('tealBright')(c.bold(`${i + 1} ${v.label}`))}${badge} `;
+    return ` ${c.gray(compact ? String(i + 1) : `${i + 1} ${v.label}`)}${badge} `;
+  };
+  // Narrow terminals: only the current view keeps its name.
+  const full = VIEWS.map((v, i) => tab(v, i, false));
+  const compact = full.reduce((n, t) => n + width(t) + 1, x) > tabsEnd;
+  VIEWS.forEach((v, i) => {
+    const label = compact ? tab(v, i, true) : full[i]!;
+    const w = width(label);
+    if (x + w > tabsEnd) return;
+    cv.text(x, 0, label, w, i === f.view ? THEME.tabSel : THEME.panel);
+    layout.tabs.push({ x, w, view: i });
+    x += w + 1;
+  });
+  cv.textRight(W - 2, 0, right, THEME.panel);
+
+  // ── body ──
+  const area = { x: 1, y: 2, w: W - 2, h: Math.max(3, H - 4) };
+  if (def.render) layout.panes = def.render(cv, area, s, key);
+  else {
+    const wide = area.w >= 90;
+    const listW = wide ? Math.max(30, Math.min(72, Math.round(area.w * (def.listShare ?? 0.36)))) : area.w;
+    const lt = def.listTitle?.(s) ?? { title: def.label };
+    const li = cv.box(area.x, area.y, listW, area.h, { title: fg('teal')(c.bold(lt.title)), ...(lt.right ? { right: c.gray(lt.right) } : {}), border: THEME.focus });
+    const footer = def.listFooter?.(s, li.w) ?? [];
+    const listH = footer.length ? li.h - footer.length - 1 : li.h;
+    const rows = listRows(items, def.spaced);
+    if (!rows.length) cv.text(li.x, li.y, c.gray('Nothing here yet.'), li.w);
+    const first = rows.findIndex((r) => r.key === key && !r.header);
+    let last = first;
+    while (last + 1 < rows.length && rows[last + 1]!.key === key) last++;
+    p.top = first < 0 ? 0 : scrollTo(scrollTo(p.top, last, listH, rows.length), first, listH, rows.length);
+    layout.list = { x: li.x - 1, y: li.y, w: li.w + 2, h: listH, rows: rows.slice(p.top, p.top + listH).map((r) => (r.header || !r.key ? undefined : r.key)) };
+    rows.slice(p.top, p.top + listH).forEach((r, i) => {
+      const y = li.y + i;
+      const sel = !r.header && r.key === key && !!key;
+      const bg = sel ? THEME.sel : THEME.bg;
+      if (sel) cv.fill(li.x - 1, y, li.w + 2, 1, THEME.sel);
+      const rw = r.right ? width(r.right) : 0;
+      cv.text(li.x, y, r.text, li.w - (rw ? rw + 2 : 0), bg);
+      if (r.right) cv.textRight(li.x + li.w, y, r.right, bg);
+    });
+    if (footer.length) {
+      cv.text(li.x - 1, li.y + listH, c.faint('─'.repeat(li.w + 2)), li.w + 2);
+      footer.forEach((l, i) => cv.text(li.x, li.y + listH + 1 + i, l, li.w));
+    }
+
+    if (wide) {
+      const dx = area.x + listW + 2;
+      const dw = area.w - listW - 2;
+      const dt = def.detailTitle?.(s, key) ?? { title: def.label };
+      const di = cv.box(dx, area.y, dw, area.h, { title: dt.title, ...(dt.right ? { right: dt.right } : {}), border: THEME.border });
+      layout.detail = { x: dx, y: area.y, w: dw, h: area.h };
+      const composer = def.chat && key && !def.render;
+      const bodyH = composer ? di.h - 4 : di.h;
+      const blocks: Block[] = [...def.detail(s, key, di.w), ...(key && f.extra[`${def.id}:${key}`] ? f.extra[`${def.id}:${key}`]! : [])];
+      const drows = detailRows(blocks);
+      // Chat transcripts read bottom-up: stick to the end unless scrolled.
+      const maxTop = Math.max(0, drows.length - bodyH);
+      if (def.chat) p.detail = Math.min(p.detail, maxTop);
+      const start = def.chat ? Math.max(0, maxTop - p.detail) : Math.min(p.detail, maxTop);
+      drows.slice(start, start + bodyH).forEach((r, i) => {
+        const y = di.y + i;
+        if (!r.card) return void cv.text(di.x, y, r.text, di.w);
+        const tone = CARD[r.card.tone]();
+        cv.fill(di.x, y, di.w, 1, tone.bg);
+        const edge = fg(tone.border);
+        if (r.card.part === 'top') cv.text(di.x, y, edge('╭' + '─'.repeat(di.w - 2) + '╮'), di.w, THEME.bg);
+        else if (r.card.part === 'bot') cv.text(di.x, y, edge('╰' + '─'.repeat(di.w - 2) + '╯'), di.w, THEME.bg);
+        else {
+          cv.text(di.x, y, edge('│'), 1, tone.bg);
+          cv.text(di.x + 2, y, r.text, di.w - 4, tone.bg);
+          cv.text(di.x + di.w - 1, y, edge('│'), 1, tone.bg);
+        }
+      });
+      if (composer) {
+        const bot = s.bots.find((b) => b.id === key);
+        const ci = cv.box(di.x - 1, di.y + di.h - 3, di.w + 2, 3, { border: f.input?.composer ? THEME.teal : THEME.borderStrong });
+        layout.composer = { x: di.x - 1, y: di.y + di.h - 3, w: di.w + 2, h: 3 };
+        const mark = fg('teal')(c.bold('›'));
+        if (f.input?.composer) {
+          const tag = f.input.label.startsWith('Answer') ? fg('amber')('answer ') : '';
+          const vis = clipInput(f.input.text, f.input.cursor, ci.w - 3 - width(tag));
+          cv.text(ci.x, ci.y, `${mark} ${tag}${vis.text}`, ci.w);
+          cursor = { x: ci.x + 2 + width(tag) + vis.cursor, y: ci.y };
+        } else {
+          const q = pendingQuestion(s, key);
+          const hint = q ? fg('amber')(`${q.options.length ? '1-9 pick · ' : ''}i answer`) : c.gray('i talk · s steer · x stop');
+          cv.text(ci.x, ci.y, `${mark} ${c.gray(q ? `Answer ${bot?.name ?? 'bot'}…` : `Message ${bot?.name ?? 'bot'}…`)}`, ci.w - width(hint) - 2);
+          cv.textRight(ci.x + ci.w, ci.y, hint);
+        }
+      }
+    }
+  }
+
+  // ── message line: a prompt or a flash ──
+  const my = H - 2;
+  if (f.input && !f.input.composer) {
+    const label = f.input.confirm ? `${f.input.label} (y/N) ` : f.input.label;
+    const vis = clipInput(f.input.text, f.input.cursor, W - width(label) - 4);
+    cv.text(2, my, c.bold(fg('tealBright')(label)) + vis.text, W - 4);
+    if (!f.input.confirm) cursor = { x: 2 + width(label) + vis.cursor, y: my };
+  } else if (f.flash) cv.text(2, my, f.flash.tone === 'err' ? c.red(`✖ ${f.flash.text}`) : f.flash.tone === 'ok' ? c.green(`✔ ${f.flash.text}`) : c.soft(f.flash.text), W - 4);
+
+  // ── hint bar ──
+  cv.fill(0, H - 1, W, 1, THEME.panel);
+  const acts = actionsFor(def, s, key).filter((a) => a.label);
+  const pairs: [string, string][] = [...(def.chat && key ? [['i', 'talk'] as [string, string]] : []), ...acts.map((a): [string, string] => [a.key, a.label]), ...GLOBAL_HINT];
+  const hintRight = `${clickable('?', `${c.text('?')} ${c.gray('help')}`)}   ${clickable('q', `${c.text('q')} ${c.gray('quit')}`)}`;
+  let hx = 2;
+  const keyOf: Record<string, string> = { tab: '\t' };
+  for (const [k, l] of pairs) {
+    const plain = `${c.bold(c.text(k))} ${c.gray(l)}`;
+    const ck = k.length === 1 ? k : keyOf[k];
+    const seg = ck ? clickable(ck, plain) : plain;
+    const w = width(seg);
+    if (hx + w > W - width(hintRight) - 4) break;
+    cv.text(hx, H - 1, seg, w, THEME.panel);
+    hx += w + 3;
+  }
+  cv.textRight(W - 2, H - 1, hintRight, THEME.panel);
+
+  if (f.help) helpOverlay(cv, def, s, key);
+  return { cv, cursor, layout };
+}
+
+function helpOverlay(cv: Canvas, def: ViewDef, s: TuiState, key: string | undefined) {
+  const rows = [
+    c.bold(`${def.label} keys`),
+    ...(def.chat ? [`${c.text('i')}          talk to the selected bot`] : []),
+    ...def.keys.filter((a) => a.label && (!a.when || a.when(s, key))).map((a) => `${c.text(a.key.padEnd(10))} ${c.soft(a.label)}`),
+    '',
+    c.bold('Everywhere'),
+    `${c.text('tab ⇧tab')}   ${c.soft('next / previous view (or 1-8)')}`,
+    `${c.text('↑ ↓ j k')}    ${c.soft('move')}`,
+    `${c.text('pgup pgdn')}  ${c.soft('scroll the detail pane')}`,
+    `${c.text('g G')}        ${c.soft('first / last item')}`,
+    `${c.text('n')}          ${c.soft('new goal (Inbox, Goals)')}`,
+    `${c.text('o')}          ${c.soft('open the web UI')}`,
+    `${c.text('T')}          ${c.soft(`light / dark theme (now ${themeName()})`)}`,
+    `${c.text('mouse')}      ${c.soft('click tabs, rows and keys · wheel scrolls')}`,
+    `${c.text('R')}          ${c.soft('refresh')}`,
+    `${c.text('q')}          ${c.soft('quit')}`,
+    '',
+    c.gray('Press any key to close'),
+  ];
+  const w = Math.min(cv.w - 4, 58);
+  const h = rows.length + 2 + 4;
+  const x = Math.max(0, Math.floor((cv.w - w) / 2));
+  const y = Math.max(1, Math.floor((cv.h - h) / 2));
+  const inner = cv.box(x, y, w, h, { title: fg('teal')(c.bold('Help')), border: THEME.focus, bg: THEME.panel });
+  bigLogo(cv, inner.x, inner.y);
+  cv.text(inner.x + 10, inner.y + 1, c.bold('cox ui'), inner.w - 10, THEME.panel);
+  cv.text(inner.x + 10, inner.y + 2, c.gray('the control room in your terminal'), inner.w - 10, THEME.panel);
+  rows.forEach((r, i) => cv.text(inner.x, inner.y + 4 + i, r, inner.w, THEME.panel));
+}
 
 /** `cox ui`: the web control room in the terminal. Resolves when the person quits. */
 export async function runTui(client: CoxClient): Promise<void> {
   if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('cox ui needs an interactive terminal.');
   const out = process.stdout;
+  setTheme(initialTheme());
   let state: TuiState = emptyState();
   let view = 0;
   const pos: Record<string, ViewPos> = Object.fromEntries(VIEWS.map((v) => [v.id, { top: 0, detail: 0 }]));
@@ -46,7 +353,10 @@ export async function runTui(client: CoxClient): Promise<void> {
   let help = false;
   let socket: CoxSocket | null = null;
   let quitting = false;
+  let suspended = false;
   let dirty = false;
+  let last: { cv: Canvas; layout: Layout } | null = null;
+  const mouse = !/^(off|0|false|no)$/i.test(process.env.COX_UI_MOUSE ?? '');
 
   // ── rendering ──────────────────────────────────────────────────────────────
   const schedule = () => {
@@ -59,121 +369,14 @@ export async function runTui(client: CoxClient): Promise<void> {
   };
 
   const v = (): ViewDef => VIEWS[view]!;
-  const selectable = (items: Item[]) => items.filter((i) => !i.header);
-
-  /** Keep the selection on an existing item (first one when it vanished; newest when following). */
-  function ensureSel(def: ViewDef, items: Item[]) {
-    const p = pos[def.id]!;
-    const sel = selectable(items);
-    if (!sel.length) return (p.sel = undefined);
-    if (!p.sel || !sel.some((i) => i.key === p.sel)) p.sel = def.follow ? sel[sel.length - 1]!.key : sel[0]!.key;
-    return p.sel;
-  }
-
-  const actionsFor = (def: ViewDef, key: string | undefined): KeyAction[] => def.keys.filter((a) => !a.when || a.when(state, key));
 
   function draw() {
-    if (quitting) return;
-    const W = out.columns || 100;
-    const H = out.rows || 30;
-    const def = v();
-    const items = def.items(state);
-    const key = ensureSel(def, items);
-    const p = pos[def.id]!;
-    const bodyH = Math.max(3, H - 3);
-    const lines: string[] = [];
-
-    // Header
-    const live = state.connected ? c.green('● live') : c.red('○ offline');
-    const left = ` ${c.bold('cox')} ${c.gray('·')} ${client.label}`;
-    const right = `${live}  ${c.gray(`$${state.costUsd.toFixed(2)}`)} `;
-    lines.push(c.inverse(fit(left + ' '.repeat(Math.max(1, W - width(left) - width(right))) + right, W)));
-
-    // Sidebar
-    const side: string[] = VIEWS.map((d, i) => {
-      const n = d.badge?.(state) ?? 0;
-      const label = ` ${i + 1} ${d.label}`;
-      const badge = n ? (d.id === 'inbox' || d.id === 'security' ? c.yellow(String(n)) : c.gray(String(n))) : '';
-      const cell = fit(label + ' '.repeat(Math.max(1, SIDEBAR - 1 - width(label) - width(badge))) + badge, SIDEBAR - 1);
-      return i === view ? c.inverse(cell) : cell;
-    });
-
-    // List and detail
-    const mainW = W - SIDEBAR;
-    const wide = mainW >= 90;
-    const listW = wide ? Math.floor(mainW * 0.42) : mainW;
-    const detailW = wide ? mainW - listW - 1 : 0;
-    const selIdx = items.findIndex((i) => i.key === key);
-    p.top = scrollTo(p.top, Math.max(0, selIdx), bodyH, items.length);
-    const listLines = items.slice(p.top, p.top + bodyH).map((it) => {
-      const cell = fit(' ' + it.line, listW);
-      return it.key === key ? c.inverse(fit(' ' + stripTone(it.line), listW)) : cell;
-    });
-    if (!items.length) listLines.push(fit(c.gray(' Nothing here yet.'), listW));
-
-    let detail: string[] = [];
-    if (wide) {
-      detail = [...def.detail(state, key, detailW - 2), ...(key && extra[`${def.id}:${key}`] ? extra[`${def.id}:${key}`]! : [])];
-      // Chat transcripts read bottom-up: stick to the end unless scrolled.
-      const maxTop = Math.max(0, detail.length - bodyH);
-      if (def.chat) p.detail = Math.min(p.detail, maxTop);
-      const start = def.chat ? Math.max(0, maxTop - p.detail) : Math.min(p.detail, maxTop);
-      detail = detail.slice(start, start + bodyH);
-    }
-
-    for (let r = 0; r < bodyH; r++) {
-      const s = side[r] ?? ' '.repeat(SIDEBAR - 1);
-      const l = listLines[r] ?? ' '.repeat(listW);
-      const d = wide ? c.gray('│') + fit(' ' + (detail[r] ?? ''), detailW) : '';
-      lines.push(fit(s + c.gray('│') + l + d, W));
-    }
-
-    // Hints
-    const acts = actionsFor(def, key).filter((a) => a.label);
-    const chatHint = def.chat && key ? [`${c.bold('i')} talk`] : [];
-    const hint = [...chatHint, ...acts.map((a) => `${c.bold(a.key)} ${a.label}`)].join(c.gray(' · ')) || c.gray(HISTORY_HINT);
-    lines.push(fit(' ' + hint, W));
-
-    // Bottom line: input, flash or general help
-    let cursorCol = -1;
-    if (input) {
-      const label = input.confirm ? `${input.label} (y/N) ` : input.label;
-      const visible = clipInput(input.text, input.cursor, W - width(label) - 2);
-      lines.push(fit(' ' + c.bold(label) + visible.text, W));
-      cursorCol = 1 + width(label) + visible.cursor;
-    } else if (flash && flash.until > Date.now()) {
-      lines.push(fit(' ' + (flash.tone === 'err' ? c.red('✖ ' + flash.text) : flash.tone === 'ok' ? c.green('✔ ' + flash.text) : flash.text), W));
-    } else lines.push(fit(c.gray(' ' + HISTORY_HINT), W));
-
-    let frame = ansi.hide + ansi.home + lines.map((l, i) => ansi.move(i, 0) + l).join('');
-    if (help) frame += helpOverlay(W, H, def, key);
-    if (input && !input.confirm && cursorCol >= 0) frame += ansi.move(H - 1, cursorCol) + ansi.show;
-    out.write(frame);
-  }
-
-  function helpOverlay(W: number, H: number, def: ViewDef, key: string | undefined) {
-    const rows = [
-      c.bold(`${def.label} keys`),
-      ...(def.chat ? ['i / Enter  talk to the selected bot'] : []),
-      ...def.keys.filter((a) => a.label && (!a.when || a.when(state, key))).map((a) => `${a.key.padEnd(10)} ${a.label}`),
-      '',
-      c.bold('Everywhere'),
-      'Tab / ⇧Tab  next / previous view (or 1-7)',
-      '↑ ↓ j k     move',
-      'PgUp PgDn   scroll the detail pane',
-      'g / G       first / last item',
-      'n           new goal (Inbox, Goals)',
-      'o           open this view in the web UI',
-      'R           refresh',
-      'q           quit',
-      '',
-      c.gray('Press any key to close'),
-    ];
-    const w = Math.min(W - 4, 54);
-    const top = Math.max(1, Math.floor((H - rows.length - 2) / 2));
-    const left = Math.max(0, Math.floor((W - w) / 2));
-    const box = [`┌${'─'.repeat(w - 2)}┐`, ...rows.map((r) => `│ ${fit(r, w - 4)} │`), `└${'─'.repeat(w - 2)}┘`];
-    return box.map((b, i) => ansi.move(top + i, left) + b).join('');
+    if (quitting || suspended) return;
+    const W = Math.max(40, out.columns || 100);
+    const H = Math.max(12, out.rows || 30);
+    const { cv, cursor, layout } = paint({ state, view, pos, extra, input, flash: flash && flash.until > Date.now() ? flash : null, help, label: client.label }, W, H);
+    last = { cv, layout };
+    out.write(ansi.hide + cv.render() + (cursor ? ansi.move(cursor.y, cursor.x) + ansi.show : ''));
   }
 
   // ── data ───────────────────────────────────────────────────────────────────
@@ -188,6 +391,7 @@ export async function runTui(client: CoxClient): Promise<void> {
     ]);
     const ok = <T>(r: PromiseSettledResult<T>) => (r.status === 'fulfilled' ? r.value : undefined);
     const f = ok(findings);
+    const memory = await fetchMemory(ok(bots) ?? state.bots);
     state = {
       ...state,
       ...(ok(bots) ? { bots: ok(bots)! } : {}),
@@ -196,13 +400,34 @@ export async function runTui(client: CoxClient): Promise<void> {
       ...(ok(inbox) ? { inbox: ok(inbox)! } : {}),
       ...(ok(automation)?.schedules ? { schedules: ok(automation)!.schedules } : {}),
       ...(f ? { findings: Array.isArray(f) ? f : (f.findings ?? []) } : {}),
+      ...(memory ? { memory } : {}),
     };
     schedule();
   }
 
+  /** Every bot's pending memory suggestions (null when none could be read). */
+  async function fetchMemory(bots: Bot[]): Promise<MemorySuggestion[] | null> {
+    const all = await Promise.allSettled(bots.map((b) => client.get<BotMemory>(`/bots/${b.id}/memory`)));
+    if (bots.length && all.every((r) => r.status === 'rejected')) return null;
+    return all.flatMap((r) => (r.status === 'fulfilled' ? r.value.suggestions : []));
+  }
+
+  let memoryTimer: ReturnType<typeof setTimeout> | undefined;
+  const refreshMemorySoon = () => {
+    clearTimeout(memoryTimer);
+    memoryTimer = setTimeout(() => {
+      void fetchMemory(state.bots).then((memory) => {
+        if (!memory) return;
+        state = { ...state, memory };
+        schedule();
+      });
+    }, 300);
+  };
+
   let inboxTimer: ReturnType<typeof setTimeout> | undefined;
   const refreshInboxSoon = () => {
     clearTimeout(inboxTimer);
+    clearTimeout(memoryTimer);
     inboxTimer = setTimeout(() => {
       client
         .get<InboxView>('/inbox')
@@ -219,6 +444,8 @@ export async function runTui(client: CoxClient): Promise<void> {
     state = reduce(state, m);
     if (m.kind === ServerMessageKind.Event && INBOX_EVENTS.includes(m.event.type)) refreshInboxSoon();
     if (m.kind === ServerMessageKind.Notification || (m.kind === ServerMessageKind.State && m.event.type === 'goals')) refreshInboxSoon();
+    // A bot suggested a note (memory_note), or one was kept or dismissed elsewhere.
+    if (m.kind === ServerMessageKind.Notification || (m.kind === ServerMessageKind.Event && m.event.type === AgentEventType.ToolCall && m.event.name.endsWith(HostTool.MemoryNote))) refreshMemorySoon();
     schedule();
   };
 
@@ -257,7 +484,7 @@ export async function runTui(client: CoxClient): Promise<void> {
     });
   const confirm = (question: string) =>
     new Promise<boolean>((resolve) => {
-      input = { label: question, text: '', cursor: 0, confirm: true, done: (v) => resolve(v === 'y') };
+      input = { label: question, text: '', cursor: 0, confirm: true, done: (val) => resolve(val === 'y') };
       schedule();
     });
 
@@ -273,6 +500,26 @@ export async function runTui(client: CoxClient): Promise<void> {
       schedule();
     },
     send,
+    switchTo: (viewId, key) => {
+      const i = VIEWS.findIndex((x) => x.id === viewId);
+      if (i < 0) return;
+      view = i;
+      if (key) pos[viewId]!.sel = key;
+      schedule();
+    },
+    suspend: async (fn) => {
+      suspended = true;
+      if (process.stdin.isTTY) process.stdin.setRawMode(false);
+      out.write((mouse ? ansi.mouseOff : '') + ansi.show + ansi.altOff);
+      try {
+        fn();
+      } finally {
+        if (process.stdin.isTTY) process.stdin.setRawMode(true);
+        out.write(ansi.altOn + ansi.clear + ansi.hide + (mouse ? ansi.mouseOn : ''));
+        suspended = false;
+        schedule();
+      }
+    },
   };
 
   let busy = false;
@@ -289,12 +536,23 @@ export async function runTui(client: CoxClient): Promise<void> {
     }
   }
 
-  async function talk(botId: string) {
+  /** Type to a bot in the composer; Enter sends it. When it asked you something, Enter answers that. */
+  function talk(botId: string) {
     const bot = state.bots.find((b) => b.id === botId);
-    const text = await prompt(`${bot?.avatar ?? ''} ${bot?.name ?? botId} › `.trimStart());
-    if (!text?.trim()) return;
-    send({ type: ClientMessageType.Send, botId, text: text.trim() });
-    pos[v().id]!.detail = 0;
+    const q = pendingQuestion(state, botId);
+    const wide = (out.columns || 100) >= 92 && !v().render;
+    const done = (text: string | null) => {
+      if (!text?.trim()) return;
+      if (q)
+        void client
+          .post(`/inbox/questions/${q.id}`, { answer: text.trim() })
+          .then(() => showFlash('Answered.', 'ok'))
+          .catch((err: Error) => showFlash(err.message, 'err'));
+      else send({ type: ClientMessageType.Send, botId, text: text.trim() });
+      pos[v().id]!.detail = 0;
+    };
+    input = { label: q ? `Answer ${bot?.name ?? botId} › ` : `${bot?.name ?? botId} › `, text: '', cursor: 0, composer: wide, done };
+    schedule();
   }
 
   function onInputKey(str: string | undefined, k: Key) {
@@ -363,12 +621,12 @@ export async function runTui(client: CoxClient): Promise<void> {
     const key = p.sel;
     if ((k.ctrl && k.name === 'c') || str === 'q') return quit();
     // View actions come first so a view can claim keys like 1-9 or n.
-    const act = str ? actionsFor(def, key).find((a) => a.key === str) : undefined;
+    const act = str ? actionsFor(def, state, key).find((a) => a.key === str) : undefined;
     if (act) return void runAction(act, key);
     if (k.name === 'tab') return switchView(view + (k.shift ? -1 : 1));
     if (str && /^[1-9]$/.test(str) && Number(str) <= VIEWS.length) return switchView(Number(str) - 1);
-    if (k.name === 'up' || str === 'k') return move(-1);
-    if (k.name === 'down' || str === 'j') return move(1);
+    if (k.name === 'up' || str === 'k' || (def.render && k.name === 'left')) return move(-1);
+    if (k.name === 'down' || str === 'j' || (def.render && k.name === 'right')) return move(1);
     if (str === 'g' || k.name === 'home') return move('first');
     if (str === 'G' || k.name === 'end') return move('last');
     if (k.name === 'pageup') {
@@ -379,7 +637,7 @@ export async function runTui(client: CoxClient): Promise<void> {
       p.detail = def.chat ? Math.max(0, p.detail - 10) : p.detail + 10;
       return schedule();
     }
-    if (def.chat && key && (str === 'i' || k.name === 'return')) return void talk(key);
+    if (def.chat && key && (str === 'i' || k.name === 'return')) return talk(key);
     if (str === 'n' && (def.id === 'inbox' || def.id === 'goals')) {
       const add = VIEWS.find((x) => x.id === 'goals')!.keys.find((a) => a.key === 'n');
       if (add) return void runAction(add, undefined);
@@ -388,6 +646,13 @@ export async function runTui(client: CoxClient): Promise<void> {
       void open(client.webUrl()).catch(() => showFlash(`Open ${client.webUrl()}`));
       return showFlash('Opening the web UI…');
     }
+    if (str === 'T') {
+      const next = themeName() === 'dark' ? 'light' : 'dark';
+      setTheme(next);
+      savePrefs({ ...loadPrefs(), theme: next });
+      out.write(ansi.clear);
+      return showFlash(`${next === 'light' ? 'Light' : 'Dark'} theme. Saved for next time.`, 'ok');
+    }
     if (str === 'R') {
       void refresh().then(() => showFlash('Refreshed.', 'ok'));
       return;
@@ -395,6 +660,47 @@ export async function runTui(client: CoxClient): Promise<void> {
     if (str === '?') {
       help = true;
       return schedule();
+    }
+  }
+
+  /** Press the key a click landed on, the same as typing it. */
+  const press = (k: string) => onKey(k, k === '\t' ? { name: 'tab' } : k === '\r' ? { name: 'return' } : {});
+
+  function onMouse(button: number, x: number, y: number) {
+    if (!last) return;
+    const wheel = button === 64 ? -1 : button === 65 ? 1 : 0;
+    if (!wheel && ((button & 3) !== 0 || button >= 32)) return;
+    const t = targetAt(last.cv, last.layout, x, y, !!wheel);
+    const def = v();
+    const p = pos[def.id]!;
+    if (wheel) {
+      if (help || input) return;
+      if (t?.kind === 'scroll-detail') {
+        // Chat panes count from the bottom; the others from the top.
+        p.detail = def.chat ? Math.max(0, p.detail - wheel * 3) : Math.max(0, p.detail + wheel * 3);
+        return schedule();
+      }
+      return move(wheel);
+    }
+    if (help) {
+      help = false;
+      return schedule();
+    }
+    if (!t) return;
+    // A key chip under the pointer acts like typing that key (not while you're typing a message).
+    if (t.kind === 'key') return input && !input.confirm ? undefined : press(t.key);
+    if (input) return;
+    if (t.kind === 'tab') return switchView(t.view);
+    if (t.kind === 'row' && t.key !== p.sel) {
+      p.sel = t.key;
+      p.detail = 0;
+      return schedule();
+    }
+    if (t.kind === 'composer' && p.sel) return talk(p.sel);
+    if (t.kind === 'pane') {
+      if (t.key === p.sel && def.chat) return talk(t.key);
+      p.sel = t.key;
+      schedule();
     }
   }
 
@@ -407,38 +713,50 @@ export async function runTui(client: CoxClient): Promise<void> {
   };
   const keypress = (str: string | undefined, k: Key) => onKey(str, k);
   const poll = setInterval(() => void refresh(), 15_000);
+  // The clock in the status bar and "x ago" labels.
+  const tick = setInterval(schedule, 30_000);
 
   function quit() {
     if (quitting) return;
     quitting = true;
     clearInterval(poll);
+    clearInterval(tick);
     clearTimeout(inboxTimer);
-    process.stdin.off('keypress', keypress);
+    process.stdin.off('data', onData);
+    keys.off('keypress', keypress);
     out.off('resize', onResize);
     if (process.stdin.isTTY) process.stdin.setRawMode(false);
     process.stdin.pause();
     socket?.close();
-    out.write(ansi.show + ansi.altOff);
+    out.write((mouse ? ansi.mouseOff : '') + ansi.show + ansi.altOff);
     resolveDone();
   }
 
-  readline.emitKeypressEvents(process.stdin);
+  // Mouse reports are taken out of the input first; everything else goes on to readline as keys.
+  const keys = new PassThrough();
+  const onData = (buf: Buffer | string) => {
+    const rest = String(buf).replace(MOUSE_RE, (_m, b: string, mx: string, my: string, kind: string) => {
+      if (kind === 'M') onMouse(Number(b), Number(mx) - 1, Number(my) - 1);
+      return '';
+    });
+    if (rest) keys.write(rest);
+  };
+  readline.emitKeypressEvents(keys);
   process.stdin.setRawMode(true);
   process.stdin.resume();
-  process.stdin.on('keypress', keypress);
+  process.stdin.on('data', onData);
+  keys.on('keypress', keypress);
   out.on('resize', onResize);
-  process.once('exit', () => out.write(ansi.show + ansi.altOff));
-  out.write(ansi.altOn + ansi.clear + ansi.hide);
+  process.once('exit', () => out.write(ansi.mouseOff + ansi.show + ansi.altOff));
+  out.write(ansi.altOn + ansi.clear + ansi.hide + (mouse ? ansi.mouseOn : ''));
   draw();
   await refresh().catch((err: Error) => showFlash(err.message, 'err'));
   void openSocket();
   await done;
 }
 
-/** Drop colour codes so the inverse highlight reads cleanly. */
-function stripTone(s: string) {
-  return s.replace(/\x1b\[[0-9;]*m/g, '');
-}
+/** An SGR mouse report: ESC [ < button ; column ; row (M press | m release). */
+export const MOUSE_RE = /\x1b\[<(\d+);(\d+);(\d+)([Mm])/g;
 
 /** Keep the cursor visible in a single-line input of `n` columns. */
 function clipInput(text: string, cursor: number, n: number): { text: string; cursor: number } {

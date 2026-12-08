@@ -1,19 +1,29 @@
-import { AgentEventType, BotStatus, ClientMessageType, FindingStatus, TaskStatus } from '../../shared/enums.js';
-import type { Bot, ClientMessage, Goal, InboxApproval, InboxGoal, InboxQuestion, ScheduleView, SecurityFinding, StampedEvent, Task } from '../../shared/types/index.js';
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { AgentEventType, BotStatus, ClientMessageType, FindingStatus, GoalStatus, TaskStatus } from '../../shared/enums.js';
+import type { Bot, ClientMessage, Goal, InboxApproval, InboxGoal, InboxQuestion, MemorySuggestion, PlanFolder, ScheduleView, SecurityFinding, StampedEvent, Task } from '../../shared/types/index.js';
+import type { GoalChanges } from '../../shared/types/index.js';
+import { READBACK, sections } from '../../core/blueprint/plan-folder.js';
 import type { CoxClient } from '../factory/client.js';
 import { sendFeedback, ship } from '../factory/ops.js';
-import { ago, changesText, eventLine, goalDetail, isFinished, needsHuman, STATUS_LABEL } from '../factory/render.js';
-import type { GoalChanges } from '../../shared/types/index.js';
-import { c, wrapText } from './screen.js';
+import { ago, changesText, eventLine, isFinished, needsHuman, STATUS_LABEL } from '../factory/render.js';
+import { c, clickable, fg, fit, THEME, width, wrapText, type Canvas } from './screen.js';
 import { botEvents, inboxCount, type TuiState } from './state.js';
 
-/** One selectable row in a view's list. */
+/** One selectable row in a view's list (a header when `header`). */
 export interface Item {
   key: string;
   line: string;
+  /** Right-aligned on the first line (status, age). */
+  right?: string;
+  /** Extra lines under the first (indented). */
+  sub?: string[];
   /** Section header (not selectable). */
   header?: boolean;
 }
+
+/** A detail pane line, or a card: a rounded box (tinted for `warn`) around its lines. */
+export type Block = string | { card: string[]; tone?: 'warn' | 'panel'; head?: string };
 
 /** What a view's key action can do to the app. */
 export interface Ctx {
@@ -30,6 +40,10 @@ export interface Ctx {
   setExtra(key: string, lines: string[]): void;
   /** Send a message over the realtime channel (chat, stop). */
   send(msg: ClientMessage): void;
+  /** Jump to another view, selecting `key` there. */
+  switchTo(viewId: string, key?: string): void;
+  /** Leave the full-screen UI while `fn` runs (an editor), then come back. */
+  suspend(fn: () => void): Promise<void>;
 }
 
 export interface KeyAction {
@@ -44,28 +58,156 @@ export interface ViewDef {
   id: string;
   label: string;
   badge?: (s: TuiState) => number;
+  /** Badge colour: amber for things that need you. */
+  urgent?: boolean;
   items(s: TuiState): Item[];
-  detail(s: TuiState, key: string | undefined, width: number): string[];
+  detail(s: TuiState, key: string | undefined, width: number): Block[];
+  /** Title (and right-hand note) set into the detail pane's border. */
+  detailTitle?(s: TuiState, key: string | undefined): { title: string; right?: string };
+  /** Title of the list pane (defaults to the view label) and its right-hand note. */
+  listTitle?(s: TuiState): { title: string; right?: string };
+  /** Lines pinned to the bottom of the list pane. */
+  listFooter?(s: TuiState, width: number): string[];
+  /** Share of the width the list takes (0–1). */
+  listShare?: number;
+  /** A blank row between items (multi-line lists). */
+  spaced?: boolean;
   keys: KeyAction[];
-  /** Typing into this view sends a chat message to the selected item (Team). */
+  /** Typing into this view sends a chat message to the selected item (Team, Flow). */
   chat?: boolean;
   /** Keep the cursor on the newest item when new ones arrive (Activity). */
   follow?: boolean;
+  /** Draws its whole body itself (Flow). */
+  /** Returns the panes it drew, so a click can select the item each one shows. */
+  render?(cv: Canvas, area: { x: number; y: number; w: number; h: number }, s: TuiState, sel: string | undefined): { x: number; y: number; w: number; h: number; key: string }[];
 }
 
-const botName = (s: TuiState) => (id: string) => s.bots.find((b) => b.id === id)?.name ?? id;
+// ── shared bits ──────────────────────────────────────────────────────────────
 
-const STATUS_DOT: Record<BotStatus, string> = {
-  [BotStatus.Idle]: c.gray('○'),
-  [BotStatus.Thinking]: c.cyan('◐'),
-  [BotStatus.Working]: c.green('●'),
-  [BotStatus.Waiting]: c.yellow('◍'),
-  [BotStatus.Error]: c.red('✗'),
+const botName = (s: TuiState) => (id: string) => s.bots.find((b) => b.id === id)?.name ?? id;
+const amber = fg('amber');
+const teal = fg('teal');
+const tealBright = fg('tealBright');
+const keyChip = (k: string, primary = false) => c.bold(primary ? amber(k) : c.text(k));
+/** `y allow once   Y always   n deny`: each single-key pair is clickable. */
+const hints = (pairs: [string, string][], primary = 0) =>
+  pairs
+    .map(([k, label], i) => {
+      const chip = `${keyChip(k, i === primary)} ${c.soft(label)}`;
+      return k.length === 1 ? clickable(k, chip) : chip;
+    })
+    .join('   ');
+
+export const STATUS_INFO: Record<BotStatus, { dot: string; label: string; tone: (s: string) => string }> = {
+  [BotStatus.Idle]: { dot: '○', label: 'idle', tone: c.gray },
+  [BotStatus.Thinking]: { dot: '◐', label: 'thinking', tone: c.cyan },
+  [BotStatus.Working]: { dot: '●', label: 'working', tone: c.green },
+  [BotStatus.Waiting]: { dot: '▲', label: 'needs you', tone: c.yellow },
+  [BotStatus.Error]: { dot: '✖', label: 'error', tone: c.red },
+};
+const statusOf = (s: TuiState, botId: string) => s.statuses[botId]?.status ?? BotStatus.Idle;
+
+const hhmm = (ts: number) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+const hhmmss = (ts: number) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+
+/** What kind of step a tool call is, for the step log's kind column. */
+export function stepKind(name: string, summary = ''): { kind: string; tone: (s: string) => string } {
+  if (/^(Read|Grep|Glob|LS)$/.test(name)) return { kind: 'read', tone: c.blue };
+  if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(name)) return { kind: 'edit', tone: c.magenta };
+  if (name === 'Bash') return /\b(test|vitest|jest|pytest|spec|flutter test|go test|rspec)\b/.test(summary) ? { kind: 'test', tone: c.green } : { kind: 'bash', tone: c.cyan };
+  if (/^browser/i.test(name)) return { kind: 'web', tone: c.blue };
+  if (/^(task_|plan_|security_|memory_|ask_human|notify_human|delegate)/.test(name)) return { kind: 'board', tone: c.gray };
+  return { kind: 'tool', tone: c.gray };
+}
+
+const goalGlyph = (g: Goal) =>
+  needsHuman(g.status) ? amber('▲') : g.status === GoalStatus.Failed ? c.red('✖') : g.status === GoalStatus.Done ? teal('✓') : isFinished(g.status) ? c.gray('·') : c.green('●');
+const goalTone = (g: Goal) => (needsHuman(g.status) ? c.yellow : g.status === GoalStatus.Failed ? c.red : isFinished(g.status) ? c.gray : c.green);
+
+const PHASES: { name: string; at: Goal['status'][] }[] = [
+  { name: 'plan', at: [GoalStatus.Planning] },
+  { name: 'approve', at: [GoalStatus.AwaitingApproval] },
+  { name: 'build', at: [GoalStatus.Building] },
+  { name: 'security', at: [GoalStatus.Securing] },
+  { name: 'test', at: [GoalStatus.Testing] },
+  { name: 'proof', at: [GoalStatus.Verifying] },
+  { name: 'report', at: [GoalStatus.Reporting] },
+];
+
+/** `✓ plan ── ✓ approve ── ● build ── ○ security …` */
+export function pipeline(g: Goal): string {
+  const done = g.status === GoalStatus.Done;
+  let now = PHASES.findIndex((p) => p.at.includes(g.status));
+  // Paused or failed: the step it stopped in (planning before approval, build after).
+  if (now < 0 && !done) now = g.approvedAt ? 2 : 0;
+  const stalled = g.status === GoalStatus.Paused || g.status === GoalStatus.Failed;
+  return PHASES.map((p, i) => {
+    if (done || i < now) return teal(`✓ ${p.name}`);
+    if (i === now) return stalled ? (g.status === GoalStatus.Failed ? c.red : c.yellow)(c.bold(`${g.status === GoalStatus.Failed ? '✖' : '▲'} ${p.name}`)) : c.green(c.bold(`● ${p.name}`));
+    return c.gray(`○ ${p.name}`);
+  }).join(c.faint(' ── '));
+}
+
+const TASK_STATE: Record<Task['status'], { glyph: string; label: string; tone: (s: string) => string }> = {
+  [TaskStatus.Doing]: { glyph: '●', label: 'doing', tone: c.green },
+  [TaskStatus.Review]: { glyph: '◑', label: 'review', tone: c.blue },
+  [TaskStatus.Todo]: { glyph: '○', label: 'todo', tone: c.gray },
+  [TaskStatus.Done]: { glyph: '✓', label: 'done', tone: c.cyan },
 };
 
-const goalTone = (g: Goal) => (needsHuman(g.status) ? c.yellow : g.status === 'failed' ? c.red : isFinished(g.status) ? c.gray : c.cyan);
+/** A goal's tasks as a table: status · id · kind · title · owner · ACs. */
+export function taskTable(tasks: Task[], w: number): string[] {
+  if (!tasks.length) return [c.gray('No tasks yet.')];
+  const cols = { st: 10, id: 6, kind: 5, owner: 12, acs: 5 };
+  const titleW = Math.max(10, w - cols.st - cols.id - cols.kind - cols.owner - cols.acs - 5);
+  const head = c.gray([fit('status', cols.st), fit('task', cols.id), fit('kind', cols.kind), fit('title', titleW), fit('owner', cols.owner), 'ACs'.padStart(cols.acs)].join(' '));
+  const order = [TaskStatus.Doing, TaskStatus.Review, TaskStatus.Todo, TaskStatus.Done];
+  const rows = [...tasks]
+    .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || a.order - b.order)
+    .map((t) => {
+      const st = t.blockedReason ? { glyph: '▲', label: 'blocked', tone: c.yellow } : TASK_STATE[t.status];
+      const acs = t.acceptance.length ? `${t.acceptance.filter((a) => a.done).length}/${t.acceptance.length}` : '—';
+      const kindTone = t.kind === 'bug' ? c.red : t.kind === 'qa' ? c.green : c.magenta;
+      return [st.tone(fit(`${st.glyph} ${st.label}`, cols.st)), c.gray(fit(t.id, cols.id)), kindTone(fit(t.kind, cols.kind)), fit(t.title, titleW), c.soft(fit(t.assignee ?? '—', cols.owner)), c.gray(acs.padStart(cols.acs))].join(' ');
+    });
+  return [head, ...rows];
+}
 
-const section = (title: string, n: number): Item => ({ key: `#${title}`, line: c.bold(`${title} (${n})`), header: true });
+/** The plan's readback (What I heard, Done looks like…), as headed paragraphs. */
+export function readbackLines(g: Goal, w: number): string[] {
+  const rb = sections(g.plan ?? '', READBACK);
+  if (!rb) return [];
+  const out: string[] = [];
+  for (const block of rb.split(/\n(?=## )/)) {
+    const [head, ...body] = block.split('\n');
+    const name = head!.replace(/^## /, '');
+    const tone = name === "I'm assuming" || name === 'Assumptions' ? c.yellow : name === 'Not included' ? c.gray : c.cyan;
+    out.push(tone(c.bold(name)), ...body.flatMap((l) => (l.trim() ? wrapText(l, w) : [])), '');
+  }
+  return out;
+}
+
+/** Everything about one goal: stage pipeline, readback, tasks, branch, risk and spend. */
+export function goalBody(s: TuiState, g: Goal, w: number): Block[] {
+  const tasks = s.tasks.filter((t) => t.goalId === g.id);
+  const out: Block[] = [pipeline(g), ''];
+  if (g.reason && (needsHuman(g.status) || g.status === GoalStatus.Failed)) out.push({ card: wrapText(g.reason, w - 4).map((l) => c.soft(l)), tone: 'warn', head: g.status === GoalStatus.Failed ? c.red(c.bold('✖ Failed')) : amber(c.bold('▲ Needs you')) }, '');
+  const rb = readbackLines(g, w);
+  if (rb.length) out.push(...rb);
+  else if (g.plan?.trim()) out.push(c.bold('Plan'), ...g.plan.trim().split('\n').slice(0, 12).flatMap((l) => (l.trim() ? wrapText(l, w) : [''])), '');
+  out.push(c.gray('TASKS'), ...taskTable(tasks, w), '');
+  const facts: string[] = [];
+  if (g.worktree) facts.push(`${c.gray('branch')} ${g.worktree.branch}`);
+  if (g.risk) facts.push(`${c.gray('risk')} ${(g.risk.level === 'high' ? c.red : g.risk.level === 'medium' ? c.yellow : c.green)(`${g.risk.level} · ${g.risk.score}`)}`);
+  if (g.pr) facts.push(`${c.gray('PR')} ${c.blue(g.pr.url)}`);
+  if (g.round > 1) facts.push(`${c.gray('round')} ${g.round}`);
+  facts.push(`${c.gray('updated')} ${ago(g.updatedAt)}`);
+  out.push(facts.join(c.faint('   ')));
+  if (g.summary && g.status === GoalStatus.Done) out.push('', c.bold('Report'), ...g.summary.trim().split('\n').flatMap((l) => (l.trim() ? wrapText(l, w) : [''])));
+  return out;
+}
+
+const section = (title: string, n: number): Item => ({ key: `#${title}`, line: c.gray(`${title.toUpperCase()} · ${n}`), header: true });
 
 /** Parse an inbox key back into its parts. */
 function inboxItem(s: TuiState, key: string | undefined): { kind: 'goal'; v: InboxGoal } | { kind: 'question'; v: InboxQuestion } | { kind: 'approval'; v: InboxApproval } | undefined {
@@ -86,7 +228,19 @@ function inboxItem(s: TuiState, key: string | undefined): { kind: 'goal'; v: Inb
   return undefined;
 }
 
-const NEED_LABEL: Record<InboxGoal['need'], string> = { approve_plan: 'plan to approve', paused: 'paused', failed: 'failed', ship: 'ready to ship' };
+const NEED: Record<InboxGoal['need'], { label: string; glyph: string; keys: string }> = {
+  approve_plan: { label: 'plan ready', glyph: teal('▣'), keys: 'a approve · c changes · e edit plan' },
+  paused: { label: 'paused', glyph: amber('▲'), keys: 'p resume · c changes' },
+  failed: { label: 'failed', glyph: c.red('✖'), keys: 'c changes · d diff' },
+  ship: { label: 'ready to ship', glyph: c.green('✔'), keys: 'P open PR · M merge · d diff' },
+};
+
+/** An approval card: what the bot wants to run, why it needs you, and the keys. */
+function approvalCard(a: InboxApproval, w: number): Block {
+  const lines = [c.text(`$ ${a.tool === 'Bash' ? '' : a.tool + ' '}${a.summary}`.replace(/^\$ $/, '$ ')), ...wrapText(a.reason, w - 4).map((l) => c.soft(l)), ''];
+  lines.push(a.held ? amber('Held by the security gate: decide it in the Security view or the web UI.') : hints([['y', 'allow once'], ['Y', 'always'], ['n', 'deny']]));
+  return { card: lines, tone: 'warn', head: `${amber(c.bold('▲ Needs you'))}  ${c.soft(`${a.botName} wants to run ${a.tool}`)}` };
+}
 
 async function shipGoal(ctx: Ctx, id: string, mode: 'pr' | 'draft' | 'merge') {
   const what = mode === 'merge' ? `Merge ${id} into your current branch` : `Open a ${mode === 'draft' ? 'draft ' : ''}pull request for ${id} on GitHub`;
@@ -104,7 +258,7 @@ const goalActions = (idOf: (s: TuiState, key: string | undefined) => string | un
     {
       key: 'a',
       label: 'approve plan',
-      when: (s, k) => goal(s, k)?.status === 'awaiting_approval',
+      when: (s, k) => goal(s, k)?.status === GoalStatus.AwaitingApproval,
       run: async (ctx, k) => {
         const id = idOf(ctx.state(), k)!;
         await ctx.client.post(`/goals/${id}/approve`);
@@ -124,12 +278,43 @@ const goalActions = (idOf: (s: TuiState, key: string | undefined) => string | un
       },
     },
     {
+      key: 'e',
+      label: 'edit plan',
+      when: (s, k) => !!goal(s, k) && !!goal(s, k)!.plan,
+      run: async (ctx, k) => {
+        const id = idOf(ctx.state(), k)!;
+        const folder = await ctx.client.get<PlanFolder>(`/goals/${id}/plan`);
+        if (!folder.exists) return ctx.flash(`${id} has no plan folder yet.`, 'err');
+        const editor = process.env.VISUAL || process.env.EDITOR || 'vi';
+        let status: number | null = 0;
+        await ctx.suspend(() => {
+          status = spawnSync(editor, [path.join(folder.abs, 'plan.md')], { stdio: 'inherit', shell: process.platform === 'win32' }).status;
+        });
+        if (status !== 0) return ctx.flash(`${editor} exited with ${status}.`, 'err');
+        const after = await ctx.client.get<PlanFolder>(`/goals/${id}/plan`);
+        ctx.flash(after.edited ? `Saved. ${id} follows your edits from its next step.` : 'No changes.', after.edited ? 'ok' : undefined);
+      },
+    },
+    {
+      key: 'v',
+      label: 'plan folder',
+      when: (s, k) => !!goal(s, k) && !!goal(s, k)!.plan,
+      run: async (ctx, k) => {
+        const id = idOf(ctx.state(), k)!;
+        const f = await ctx.client.get<PlanFolder>(`/goals/${id}/plan`);
+        if (!f.exists) return ctx.flash(`${id} has no plan folder yet.`, 'err');
+        const edits = f.edited ? ['', amber(c.bold('✎ You edited plan.md')), ...f.edited.added.slice(0, 6).map((l) => c.green(`+ ${l}`)), ...f.edited.removed.slice(0, 6).map((l) => c.red(`− ${l}`))] : [];
+        const body = (f.files['plan.md'] ?? '').split('\n').map((l) => (l.startsWith('#') ? c.cyan(l) : c.soft(l)));
+        ctx.setExtra(k!, ['', c.gray(`${f.path}/plan.md`), ...edits, '', ...body]);
+      },
+    },
+    {
       key: 'p',
       label: 'pause/resume',
-      when: (s, k) => !!goal(s, k) && !isFinished(goal(s, k)!.status),
+      when: (s, k) => !!goal(s, k) && !isFinished(goal(s, k)!.status) && goal(s, k)!.status !== GoalStatus.AwaitingApproval,
       run: async (ctx, k) => {
         const g = goal(ctx.state(), k)!;
-        const verb = g.status === 'paused' ? 'resume' : 'pause';
+        const verb = g.status === GoalStatus.Paused || g.status === GoalStatus.Failed ? 'resume' : 'pause';
         await ctx.client.post(`/goals/${g.id}/${verb}`);
         ctx.flash(verb === 'pause' ? `Pausing ${g.id} after the current step.` : `Resumed ${g.id}.`, 'ok');
       },
@@ -147,19 +332,19 @@ const goalActions = (idOf: (s: TuiState, key: string | undefined) => string | un
     {
       key: 'P',
       label: 'open PR',
-      when: (s, k) => goal(s, k)?.status === 'done' && !goal(s, k)?.pr,
+      when: (s, k) => goal(s, k)?.status === GoalStatus.Done && !goal(s, k)?.pr,
       run: (ctx, k) => shipGoal(ctx, idOf(ctx.state(), k)!, 'pr'),
     },
     {
       key: 'D',
       label: 'draft PR',
-      when: (s, k) => goal(s, k)?.status === 'done' && !goal(s, k)?.pr,
+      when: (s, k) => goal(s, k)?.status === GoalStatus.Done && !goal(s, k)?.pr,
       run: (ctx, k) => shipGoal(ctx, idOf(ctx.state(), k)!, 'draft'),
     },
     {
       key: 'M',
       label: 'merge locally',
-      when: (s, k) => goal(s, k)?.status === 'done' && !goal(s, k)?.pr,
+      when: (s, k) => goal(s, k)?.status === GoalStatus.Done && !goal(s, k)?.pr,
       run: (ctx, k) => shipGoal(ctx, idOf(ctx.state(), k)!, 'merge'),
     },
     {
@@ -187,134 +372,307 @@ const newGoal: KeyAction = {
   },
 };
 
+/** y / Y / n on a tool approval. */
+const approvalKeys = (pick: (s: TuiState, key: string | undefined) => InboxApproval | undefined): KeyAction[] =>
+  (
+    [
+      ['y', 'allow', { allow: true }, 'Allowed.'],
+      ['Y', 'always allow', { allow: true, always: true }, 'Allowed for the rest of the session.'],
+      ['n', 'deny', { allow: false }, 'Denied.'],
+    ] as const
+  ).map(([key, label, body, done]) => ({
+    key,
+    label,
+    when: (s, k) => {
+      const a = pick(s, k);
+      return !!a && !a.held;
+    },
+    run: async (ctx, k) => {
+      const a = pick(ctx.state(), k)!;
+      await ctx.client.post(`/inbox/approvals/${a.requestId}`, body);
+      ctx.flash(done, 'ok');
+    },
+  }));
+
+/** The question a bot is waiting on you to answer, if any. */
+export function pendingQuestion(s: TuiState, botId: string | undefined): InboxQuestion | undefined {
+  if (!botId) return undefined;
+  const name = s.bots.find((b) => b.id === botId)?.name;
+  return s.inbox.questions.find((q) => q.botId === botId || (!q.botId && q.botName === name));
+}
+
+/** Answer a question: `r` in your own words, `1`–`9` picks an option. */
+const questionKeys = (pick: (s: TuiState, key: string | undefined) => InboxQuestion | undefined): KeyAction[] => [
+  {
+    key: 'r',
+    label: 'answer',
+    when: (s, k) => !!pick(s, k),
+    run: async (ctx, k) => {
+      const q = pick(ctx.state(), k)!;
+      const answer = await ctx.prompt(`Answer ${q.botName}: `);
+      if (!answer?.trim()) return;
+      await ctx.client.post(`/inbox/questions/${q.id}`, { answer: answer.trim() });
+      ctx.flash('Answered.', 'ok');
+    },
+  },
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
+    (n): KeyAction => ({
+      key: String(n),
+      label: '',
+      when: (s, k) => (pick(s, k)?.options.length ?? 0) >= n,
+      run: async (ctx, k) => {
+        const q = pick(ctx.state(), k)!;
+        await ctx.client.post(`/inbox/questions/${q.id}`, { answer: q.options[n - 1] });
+        ctx.flash(`Answered: ${q.options[n - 1]}`, 'ok');
+      },
+    }),
+  ),
+];
+
+const memoryKey = (m: MemorySuggestion) => `memory:${m.botId}:${m.id}`;
+function memoryItem(s: TuiState, key: string | undefined): MemorySuggestion | undefined {
+  if (!key?.startsWith('memory:')) return undefined;
+  const [, botId, id] = key.split(':');
+  return s.memory.find((m) => m.botId === botId && m.id === id);
+}
+
+/** A bot's suggestion to remember something, as a card with its keys. */
+function memoryCard(s: TuiState, m: MemorySuggestion, w: number): Block {
+  return {
+    card: [...m.note.split('\n').flatMap((l) => (l.trim() ? wrapText(l, w - 4) : [''])), ...(m.reason ? ['', ...wrapText(`Why: ${m.reason}`, w - 4).map((l) => c.gray(l))] : []), '', hints([['K', 'keep'], ['E', 'edit, then keep'], ['X', 'dismiss']])],
+    tone: 'panel',
+    head: `${c.magenta(c.bold('✎'))} ${c.soft(`${botName(s)(m.botId)} suggests remembering`)}`,
+  };
+}
+
+/** K keep · E edit then keep · X dismiss, for a memory suggestion (capitals: j/k still move). */
+const memoryKeys = (pick: (s: TuiState, key: string | undefined) => MemorySuggestion | undefined): KeyAction[] => [
+  {
+    key: 'K',
+    label: 'keep note',
+    when: (s, k) => !!pick(s, k),
+    run: async (ctx, k) => {
+      const m = pick(ctx.state(), k)!;
+      await ctx.client.post(`/bots/${m.botId}/memory/suggestions/${m.id}/keep`, {});
+      ctx.flash(`Kept. ${botName(ctx.state())(m.botId)} will remember it.`, 'ok');
+      await ctx.refresh();
+    },
+  },
+  {
+    key: 'E',
+    label: 'edit & keep',
+    when: (s, k) => !!pick(s, k),
+    run: async (ctx, k) => {
+      const m = pick(ctx.state(), k)!;
+      const text = await ctx.prompt('Keep as: ', m.note.replace(/\s+/g, ' '));
+      if (!text?.trim()) return;
+      await ctx.client.post(`/bots/${m.botId}/memory/suggestions/${m.id}/keep`, { text: text.trim() });
+      ctx.flash('Kept your version.', 'ok');
+      await ctx.refresh();
+    },
+  },
+  {
+    key: 'X',
+    label: 'dismiss note',
+    when: (s, k) => !!pick(s, k),
+    run: async (ctx, k) => {
+      const m = pick(ctx.state(), k)!;
+      await ctx.client.post(`/bots/${m.botId}/memory/suggestions/${m.id}/ignore`, {});
+      ctx.flash('Dismissed.', 'ok');
+      await ctx.refresh();
+    },
+  },
+];
+
+// ── Inbox ────────────────────────────────────────────────────────────────────
+
 const inboxView: ViewDef = {
   id: 'inbox',
   label: 'Inbox',
-  badge: (s) => inboxCount(s.inbox),
+  urgent: true,
+  badge: (s) => inboxCount(s.inbox, s.memory),
+  listShare: 0.4,
+  spaced: true,
+  listTitle: (s) => ({ title: 'Needs you', right: inboxCount(s.inbox, s.memory) ? `${inboxCount(s.inbox, s.memory)} waiting` : 'all clear' }),
   items: (s) => {
     const out: Item[] = [];
     const { goals, questions, approvals } = s.inbox;
-    if (approvals.length) out.push(section('Approvals', approvals.length), ...approvals.map((a) => ({ key: `approval:${a.requestId}`, line: `${c.yellow('⚑')} ${a.botName} wants ${c.bold(a.tool)}: ${a.summary}` })));
-    if (questions.length) out.push(section('Questions', questions.length), ...questions.map((q) => ({ key: `question:${q.id}`, line: `${c.cyan('?')} ${q.botName}: ${q.question}` })));
-    if (goals.length) out.push(section('Goals', goals.length), ...goals.map((g) => ({ key: `goal:${g.goalId}`, line: `${g.goalId.padEnd(5)} ${c.yellow(NEED_LABEL[g.need])}  ${g.title}` })));
+    const plans = goals.filter((g) => g.need === 'approve_plan');
+    const rest = goals.filter((g) => g.need !== 'approve_plan');
+    const goalItem = (g: InboxGoal): Item => ({
+      key: `goal:${g.goalId}`,
+      line: `${NEED[g.need].glyph} ${c.bold(g.goalId)} ${g.title}`,
+      sub: [c.soft(`${NEED[g.need].label}${g.detail ? ` · ${g.detail}` : ''}`), c.gray(NEED[g.need].keys)],
+    });
+    if (plans.length) out.push(section('Plans to approve', plans.length), ...plans.map(goalItem));
+    if (questions.length)
+      out.push(
+        section('Questions', questions.length),
+        ...questions.map((q) => ({ key: `question:${q.id}`, line: `${c.blue('?')} ${c.bold(q.botName)}${q.goalId ? c.gray(` on ${q.goalId}`) : ''}`, sub: [c.soft(q.question.replace(/\s+/g, ' ')), c.gray(`r answer${q.options.length ? ` · 1-${Math.min(9, q.options.length)} pick` : ''}`)] })),
+      );
+    if (approvals.length)
+      out.push(
+        section('Tool approvals', approvals.length),
+        ...approvals.map((a) => ({ key: `approval:${a.requestId}`, line: `${amber('▲')} ${c.bold(a.botName)}${a.goalId ? c.gray(` · ${a.goalId}`) : ''}`, sub: [c.text(`$ ${a.summary}`), c.gray(a.held ? 'held by the security gate' : 'y allow · Y always · n deny')] })),
+      );
+    if (rest.length) out.push(section('Goals', rest.length), ...rest.map(goalItem));
+    if (s.memory.length)
+      out.push(
+        section('Memory to keep', s.memory.length),
+        ...s.memory.map((m) => ({ key: memoryKey(m), line: `${c.magenta('✎')} ${c.bold(botName(s)(m.botId))} ${c.gray('suggests remembering')}`, sub: [c.soft(m.note.replace(/\s+/g, ' ')), c.gray('K keep · E edit · X dismiss')] })),
+      );
     return out;
   },
-  detail: (s, key, w) => {
+  detailTitle: (s, key) => {
+    const m = memoryItem(s, key);
+    if (m) return { title: `${botName(s)(m.botId)} suggests remembering` };
     const it = inboxItem(s, key);
-    if (!it) return [c.green('Nothing needs you. ✓')];
-    if (it.kind === 'approval') {
-      const a = it.v;
-      return [c.bold(`${a.botName} wants to run ${a.tool}`), a.goalId ? c.gray(`in ${a.goalId}`) : '', '', ...wrapText(a.summary, w), '', c.gray('Why it needs you'), ...wrapText(a.reason, w), '', a.held ? c.yellow('Held by the security gate: decide it in the web UI → Security.') : c.gray('y allow · Y always · n deny')];
-    }
+    if (!it) return { title: 'Inbox' };
+    if (it.kind === 'approval') return { title: `${it.v.botName} wants to run ${it.v.tool}`, right: it.v.goalId };
+    if (it.kind === 'question') return { title: `${it.v.botName} asks`, right: it.v.goalId };
+    const g = s.goals.find((x) => x.id === it.v.goalId);
+    return { title: `${it.v.goalId} ${it.v.title}`, right: g ? STATUS_LABEL[g.status] : NEED[it.v.need].label };
+  },
+  detail: (s, key, w) => {
+    const m = memoryItem(s, key);
+    if (m) return [memoryCard(s, m, w), '', c.gray('Kept notes go into the bot\'s memory for this repo (web UI → Team → Memory).')];
+    const it = inboxItem(s, key);
+    if (!it) return [c.green('Nothing needs you. ✓'), '', c.gray('Plans to approve, questions, tool approvals and goals to ship show up here.')];
+    if (it.kind === 'approval') return [approvalCard(it.v, w)];
     if (it.kind === 'question') {
       const q = it.v;
-      return [c.bold(`${q.botName} asks`), q.goalId ? c.gray(`in ${q.goalId}`) : '', '', ...wrapText(q.question, w), ...(q.options.length ? ['', c.gray('Options'), ...q.options.map((o, i) => `  ${i + 1}. ${o}`)] : []), '', c.gray('r answer' + (q.options.length ? ' · 1-9 pick an option' : ''))];
+      return [...wrapText(q.question, w), ...(q.options.length ? ['', c.gray('OPTIONS'), ...q.options.slice(0, 9).map((o, i) => clickable(String(i + 1), `${keyChip(String(i + 1), i === 0)}  ${o}`))] : []), '', hints([['r', 'answer in your own words'], ...(q.options.length ? [['1-9', 'pick an option'] as [string, string]] : [])])];
     }
     const g = s.goals.find((x) => x.id === it.v.goalId);
-    return g ? goalDetail(g, s.tasks).split('\n').flatMap((l) => (l ? wrapText(l, w) : [''])) : [it.v.title];
+    const keys: [string, string][] = it.v.need === 'approve_plan' ? [['a', 'approve and build'], ['c', 'request changes'], ['e', 'edit plan.md'], ['v', 'plan folder']] : it.v.need === 'ship' ? [['P', 'open PR'], ['D', 'draft PR'], ['M', 'merge'], ['d', 'diff']] : [['p', 'resume'], ['c', 'changes'], ['d', 'diff']];
+    return g ? [...goalBody(s, g, w), '', hints(keys)] : [it.v.title];
   },
   keys: [
-    {
-      key: 'y',
-      label: 'allow',
-      when: (s, k) => inboxItem(s, k)?.kind === 'approval' && !(inboxItem(s, k)!.v as InboxApproval).held,
-      run: async (ctx, k) => {
-        await ctx.client.post(`/inbox/approvals/${k!.slice('approval:'.length)}`, { allow: true });
-        ctx.flash('Allowed.', 'ok');
-      },
-    },
-    {
-      key: 'Y',
-      label: 'always allow',
-      when: (s, k) => inboxItem(s, k)?.kind === 'approval' && !(inboxItem(s, k)!.v as InboxApproval).held,
-      run: async (ctx, k) => {
-        await ctx.client.post(`/inbox/approvals/${k!.slice('approval:'.length)}`, { allow: true, always: true });
-        ctx.flash('Allowed for the rest of the session.', 'ok');
-      },
-    },
-    {
-      key: 'n',
-      label: 'deny',
-      when: (s, k) => inboxItem(s, k)?.kind === 'approval' && !(inboxItem(s, k)!.v as InboxApproval).held,
-      run: async (ctx, k) => {
-        await ctx.client.post(`/inbox/approvals/${k!.slice('approval:'.length)}`, { allow: false });
-        ctx.flash('Denied.', 'ok');
-      },
-    },
-    {
-      key: 'r',
-      label: 'answer',
-      when: (s, k) => inboxItem(s, k)?.kind === 'question',
-      run: async (ctx, k) => {
-        const q = inboxItem(ctx.state(), k)!.v as InboxQuestion;
-        const answer = await ctx.prompt(`Answer ${q.botName}: `);
-        if (!answer?.trim()) return;
-        await ctx.client.post(`/inbox/questions/${q.id}`, { answer: answer.trim() });
-        ctx.flash('Answered.', 'ok');
-      },
-    },
-    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(
-      (n): KeyAction => ({
-        key: String(n),
-        label: '',
-        when: (s, k) => {
-          const it = inboxItem(s, k);
-          return it?.kind === 'question' && it.v.options.length >= n;
-        },
-        run: async (ctx, k) => {
-          const q = inboxItem(ctx.state(), k)!.v as InboxQuestion;
-          await ctx.client.post(`/inbox/questions/${q.id}`, { answer: q.options[n - 1] });
-          ctx.flash(`Answered: ${q.options[n - 1]}`, 'ok');
-        },
-      }),
-    ),
-    ...goalActions((s, k) => (inboxItem(s, k)?.kind === 'goal' ? k!.slice('goal:'.length) : undefined)).filter((a) => a.key !== 'n'),
+    ...memoryKeys(memoryItem),
+    ...approvalKeys((s, k) => {
+      const it = inboxItem(s, k);
+      return it?.kind === 'approval' ? it.v : undefined;
+    }),
+    ...questionKeys((s, k) => {
+      const it = inboxItem(s, k);
+      return it?.kind === 'question' ? it.v : undefined;
+    }),
+    ...goalActions((s, k) => (inboxItem(s, k)?.kind === 'goal' ? k!.slice('goal:'.length) : undefined)),
   ],
 };
+
+// ── Goals ────────────────────────────────────────────────────────────────────
 
 const goalsView: ViewDef = {
   id: 'goals',
   label: 'Goals',
+  urgent: true,
   badge: (s) => s.goals.filter((g) => needsHuman(g.status)).length,
+  listShare: 0.3,
+  listTitle: (s) => ({ title: 'Goals', right: String(s.goals.length) }),
   items: (s) => {
     const by = (a: Goal, b: Goal) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
     const needs = s.goals.filter((g) => needsHuman(g.status)).sort(by);
     const running = s.goals.filter((g) => !needsHuman(g.status) && !isFinished(g.status)).sort(by);
     const done = s.goals.filter((g) => isFinished(g.status)).sort(by);
-    const row = (g: Goal): Item => ({ key: g.id, line: `${g.id.padEnd(5)} ${goalTone(g)(STATUS_LABEL[g.status].padEnd(16))} ${g.title} ${c.gray('· ' + ago(g.updatedAt))}` });
+    const row = (g: Goal): Item => ({ key: g.id, line: `${goalGlyph(g)} ${c.gray(g.id)}`, right: goalTone(g)(STATUS_LABEL[g.status].toLowerCase()), sub: [g.title] });
     const out: Item[] = [];
     if (needs.length) out.push(section('Needs you', needs.length), ...needs.map(row));
     if (running.length) out.push(section('In progress', running.length), ...running.map(row));
     if (done.length) out.push(section('Finished', done.length), ...done.map(row));
     return out;
   },
+  detailTitle: (s, key) => {
+    const g = s.goals.find((x) => x.id === key);
+    return g ? { title: `${g.id} ${g.title}`, right: `${g.round > 1 ? `round ${g.round} · ` : ''}${ago(g.updatedAt)}` } : { title: 'Goal' };
+  },
   detail: (s, key, w) => {
     const g = s.goals.find((x) => x.id === key);
     if (!g) return [c.gray('No goals yet. Press n to start one.')];
-    const lines = goalDetail(g, s.tasks).split('\n');
-    const live = s.events.filter((e) => e.goalId === g.id).slice(-12);
+    const live = s.events.filter((e) => e.goalId === g.id).slice(-10);
     const feed = live.map((e) => eventLine(e, botName(s))).filter((l): l is string => !!l);
-    return [...lines.flatMap((l) => (l ? wrapText(l, w) : [''])), ...(feed.length ? ['', c.bold('Live'), ...feed.flatMap((l) => wrapText(l, w))] : [])];
+    return [...goalBody(s, g, w), ...(feed.length ? ['', c.gray('LIVE'), ...feed.flatMap((l) => wrapText(l.trim(), w).map((x) => c.soft(x)))] : [])];
   },
   keys: [newGoal, ...goalActions((_s, k) => (k && !k.startsWith('#') ? k : undefined))],
 };
 
-/** Transcript lines for a bot: what you said, what it said, its tool calls. */
-export function transcript(s: TuiState, botId: string, w: number): string[] {
-  const out: string[] = [];
-  for (const e of botEvents(s.events, botId).slice(-200)) {
-    if (e.type === AgentEventType.UserMessage) out.push('', ...wrapText(`${c.bold(e.from || 'you')} ${e.text}`, w).map((l, i) => (i ? l : c.blue('› ') + l)));
-    else if (e.type === AgentEventType.Message) out.push('', ...wrapText(e.text, w));
-    else {
-      const l = eventLine(e, botName(s));
-      if (l && e.type !== AgentEventType.RunDone) out.push(c.gray(l));
+// ── Team ─────────────────────────────────────────────────────────────────────
+
+const LABEL = 11;
+
+/** A bot's conversation: your messages, its replies, its tool calls as a step log, and what it waits on. */
+export function transcript(s: TuiState, botId: string, w: number): Block[] {
+  const out: Block[] = [];
+  const events = botEvents(s.events, botId).slice(-240);
+  const results = new Map<string, boolean>();
+  for (const e of events) if (e.type === AgentEventType.ToolResult) results.set(e.toolUseId, e.ok);
+  const name = botName(s)(botId);
+  const textW = Math.max(10, w - LABEL);
+  const said = (label: string, text: string, tone: (x: string) => string) => {
+    const lines = wrapText(text.trim(), textW);
+    return lines.map((l, i) => (i === 0 ? tone(fit(label, LABEL)) : ' '.repeat(LABEL)) + l);
+  };
+  let steps: string[] = [];
+  const flush = () => {
+    if (!steps.length) return;
+    const cw = w - 4;
+    const resW = 8;
+    const stepW = Math.max(8, cw - 8 - 2 - 5 - 2 - resW - 1);
+    out.push({ card: steps.slice(-14), tone: 'panel', head: c.gray(`${fit('time', 8)}  ${fit('kind', 5)}  ${fit('step', stepW)} ${'result'.padStart(resW)}`) });
+    steps = [];
+  };
+  const stepLine = (e: Extract<StampedEvent, { type: typeof AgentEventType.ToolCall }>) => {
+    const cw = w - 4;
+    const resW = 8;
+    const stepW = Math.max(8, cw - 8 - 2 - 5 - 2 - resW - 1);
+    const k = stepKind(e.name, e.summary);
+    const ok = results.get(e.toolUseId);
+    const res = ok === undefined ? c.gray('…') : ok ? c.gray('✔') : c.red('✖ failed');
+    return `${c.gray(hhmmss(e.ts))}  ${k.tone(fit(k.kind, 5))}  ${fit(`${e.name === 'Bash' || k.kind === 'read' || k.kind === 'edit' ? '' : e.name + ' '}${e.summary}`, stepW)} ${' '.repeat(Math.max(0, resW - width(res)))}${res}`;
+  };
+  for (const e of events) {
+    if (e.type === AgentEventType.ToolCall) {
+      steps.push(stepLine(e));
+      continue;
     }
+    if (e.type === AgentEventType.ToolResult || e.type === AgentEventType.RunDone || e.type === AgentEventType.PermissionResolved) continue;
+    flush();
+    if (e.type === AgentEventType.UserMessage) out.push('', ...said(e.from && e.from !== 'human' ? e.from : 'you', e.text, (x) => tealBright(c.bold(x))));
+    else if (e.type === AgentEventType.Message) out.push('', ...said(name, e.text, c.gray));
+    else if (e.type === AgentEventType.Delegation) out.push('', c.gray(`${botName(s)(e.from)} → ${botName(s)(e.to)}: `) + c.soft(e.instruction.split('\n')[0]!));
+    else if (e.type === AgentEventType.Error) out.push('', c.red(`✖ ${e.message}`));
   }
+  flush();
   const live = s.streaming[botId];
-  if (live) out.push('', ...wrapText(live, w), c.gray('▍'));
-  const st = s.statuses[botId];
-  if (st && st.status !== BotStatus.Idle) out.push(c.gray(`${st.status}${st.activity ? ` · ${st.activity}` : ''}…`));
+  if (live) out.push('', ...said(name, live + ' ▍', c.gray));
+  for (const a of s.inbox.approvals.filter((x) => x.botId === botId)) out.push('', approvalCard(a, w));
+  for (const m of s.memory.filter((x) => x.botId === botId)) out.push('', memoryCard(s, m, w));
+  const q = pendingQuestion(s, botId);
+  if (q) {
+    const pickHint: [string, string][] = q.options.length ? [[`1-${Math.min(9, q.options.length)}`, 'pick'], ['r', 'answer in your own words']] : [['r', 'answer'], ['i', 'type it below']];
+    out.push('', {
+      card: [...q.question.split('\n').flatMap((l) => (l.trim() ? wrapText(l, w - 4) : [''])), ...(q.options.length ? ['', ...q.options.slice(0, 9).map((o, i) => clickable(String(i + 1), `${keyChip(String(i + 1), true)}  ${o}`))] : []), '', hints(pickHint)],
+      tone: 'warn',
+      head: `${c.blue(c.bold('?'))} ${c.soft(`${name} asks`)}`,
+    });
+  }
   return out;
+}
+
+/** Tool calls per slice of the last hour, as a block sparkline. */
+export function sparkline(events: StampedEvent[], buckets: number, now = Date.now()): { line: string; total: number } {
+  const span = 3_600_000;
+  const counts = new Array<number>(buckets).fill(0);
+  let total = 0;
+  for (const e of events) {
+    if (e.type !== AgentEventType.ToolCall || e.ts < now - span) continue;
+    const i = Math.min(buckets - 1, Math.floor(((e.ts - (now - span)) / span) * buckets));
+    counts[i]!++;
+    total++;
+  }
+  const max = Math.max(1, ...counts);
+  const bars = '▁▂▃▄▅▆▇█';
+  return { line: counts.map((n) => bars[Math.min(7, Math.round((n / max) * 7))]).join(''), total };
 }
 
 const teamView: ViewDef = {
@@ -322,23 +680,57 @@ const teamView: ViewDef = {
   label: 'Team',
   badge: (s) => Object.values(s.statuses).filter((x) => x.status === BotStatus.Working || x.status === BotStatus.Thinking).length,
   chat: true,
+  spaced: true,
+  listShare: 0.3,
+  listTitle: (s) => ({ title: 'Team', right: `${s.bots.length} bots` }),
   items: (s) =>
     s.bots.map((b: Bot) => {
-      const st = s.statuses[b.id]?.status ?? BotStatus.Idle;
-      return { key: b.id, line: `${STATUS_DOT[st]} ${b.avatar} ${b.name} ${c.gray(b.role)}` };
+      const st = STATUS_INFO[statusOf(s, b.id)];
+      const act = s.statuses[b.id]?.activity;
+      return {
+        key: b.id,
+        line: `${st.tone(st.dot)} ${c.bold(b.name)} ${c.gray(b.role)}`,
+        right: st.tone(st.label),
+        sub: [act ? c.soft(act) : c.gray(statusOf(s, b.id) === BotStatus.Idle ? 'ready for work' : st.label), ...(b.skills.length ? [fg('skill')(b.skills.join(' · '))] : [])],
+      };
     }),
+  listFooter: (s, w) => {
+    const sp = sparkline(s.events, Math.max(8, Math.min(48, w)));
+    const label = 'Activity · last hour';
+    const count = `${sp.total} ${sp.total === 1 ? 'call' : 'calls'}`;
+    return [`${c.gray(label)}${' '.repeat(Math.max(1, w - width(label) - width(count)))}${c.gray(count)}`, teal(sp.line), c.gray(`-60m${' '.repeat(Math.max(1, w - 7))}now`)];
+  },
+  detailTitle: (s, key) => {
+    const b = s.bots.find((x) => x.id === key);
+    if (!b) return { title: 'Team' };
+    const st = STATUS_INFO[statusOf(s, b.id)];
+    return { title: `${c.bold(b.name)} ${c.gray(`${b.role}${b.model ? ` · ${b.model}` : ''}`)}`, right: st.tone(`${st.dot} ${st.label}`) };
+  },
   detail: (s, key, w) => {
     const b = s.bots.find((x) => x.id === key);
     if (!b) return [c.gray('No bots yet.')];
-    const head = [c.bold(`${b.avatar} ${b.name}`) + c.gray(`  ${b.role}${b.model ? ` · ${b.model}` : ''}`), ''];
     const t = transcript(s, b.id, w);
-    return [...head, ...(t.length ? t : [c.gray('No messages yet. Press i (or Enter) to talk to this bot.')])];
+    return t.length ? t : [c.gray(`No messages yet. Press i to talk to ${b.name}.`)];
   },
   keys: [
+    ...approvalKeys((s, k) => s.inbox.approvals.find((a) => a.botId === k)),
+    ...questionKeys((s, k) => pendingQuestion(s, k)),
+    ...memoryKeys((s, k) => s.memory.find((m) => m.botId === k)),
     {
       key: 's',
+      label: 'steer',
+      when: (s, k) => !!k && statusOf(s, k) !== BotStatus.Idle,
+      run: async (ctx, k) => {
+        const text = await ctx.prompt(`Steer ${botName(ctx.state())(k!)} › `);
+        if (!text?.trim()) return;
+        ctx.send({ type: ClientMessageType.Steer, botId: k!, text: text.trim() });
+        ctx.flash('Steer sent; the bot takes it at its next step.', 'ok');
+      },
+    },
+    {
+      key: 'x',
       label: 'stop',
-      when: (s, k) => !!k && (s.statuses[k]?.status ?? BotStatus.Idle) !== BotStatus.Idle,
+      when: (s, k) => !!k && statusOf(s, k) !== BotStatus.Idle,
       run: async (ctx, k) => {
         ctx.send({ type: ClientMessageType.Stop, botId: k! });
         ctx.flash(`Stopping ${k}…`);
@@ -347,25 +739,145 @@ const teamView: ViewDef = {
   ],
 };
 
+// ── Flow ─────────────────────────────────────────────────────────────────────
+
+/** One line of a bot's live pane. */
+function flowLine(e: StampedEvent, name: (id: string) => string): string | null {
+  const t = c.gray(hhmm(e.ts)) + '  ';
+  switch (e.type) {
+    case AgentEventType.ToolCall: {
+      const k = stepKind(e.name, e.summary);
+      return t + k.tone(`${k.kind === 'board' || k.kind === 'tool' ? e.name + ' ' : ''}${e.summary || e.name}`);
+    }
+    case AgentEventType.ToolResult:
+      return e.ok ? null : t + c.red(`✖ ${e.output.split('\n')[0]}`);
+    case AgentEventType.Message:
+      return e.text.trim() ? t + c.text(e.text.trim().split('\n')[0]!) : null;
+    case AgentEventType.UserMessage:
+      return t + tealBright(`you: ${e.text.split('\n')[0]}`);
+    case AgentEventType.PermissionRequest:
+      return t + amber(`asks to run ${e.tool}: ${e.summary}`);
+    case AgentEventType.Delegation:
+      return t + c.soft(`${name(e.from)} → ${name(e.to)}: ${e.instruction.split('\n')[0]}`);
+    case AgentEventType.Error:
+      return t + c.red(`✖ ${e.message}`);
+    default:
+      return null;
+  }
+}
+
+const flowView: ViewDef = {
+  id: 'flow',
+  label: 'Flow',
+  chat: true,
+  badge: (s) => Object.values(s.statuses).filter((x) => x.status !== BotStatus.Idle).length,
+  items: (s) => s.bots.map((b) => ({ key: b.id, line: b.name })),
+  detail: () => [],
+  render: (cv, a, s, sel) => {
+    const need = s.inbox.approvals.length + s.inbox.questions.length + s.memory.length;
+    const panes = s.bots.length + 1;
+    const cols = a.w >= 150 ? 3 : a.w >= 90 ? 2 : 1;
+    const rows = Math.ceil(panes / cols);
+    const gapX = 2;
+    const gapY = 1;
+    const pw = Math.floor((a.w - gapX * (cols - 1)) / cols);
+    const ph = Math.max(4, Math.floor((a.h - gapY * (rows - 1)) / rows));
+    const name = botName(s);
+    const drawn: { x: number; y: number; w: number; h: number; key: string }[] = [];
+    s.bots.forEach((b, i) => {
+      const x = a.x + (i % cols) * (pw + gapX);
+      const y = a.y + Math.floor(i / cols) * (ph + gapY);
+      const st = STATUS_INFO[statusOf(s, b.id)];
+      const waiting = statusOf(s, b.id) === BotStatus.Waiting;
+      drawn.push({ x, y, w: pw, h: ph, key: b.id });
+      const inner = cv.box(x, y, pw, ph, {
+        title: `${c.bold(b.name)} ${c.gray(s.statuses[b.id]?.activity ?? b.role)}`,
+        right: st.tone(`${st.dot} ${st.label}`),
+        border: b.id === sel ? THEME.teal : waiting ? THEME.warnBorder : THEME.border,
+      });
+      const lines = botEvents(s.events, b.id)
+        .map((e) => flowLine(e, name))
+        .filter((l): l is string => !!l);
+      const shown = lines.slice(-inner.h);
+      if (!shown.length) cv.text(inner.x, inner.y, c.gray('Nothing yet.'), inner.w);
+      shown.forEach((l, r) => cv.text(inner.x, inner.y + r, l, inner.w));
+    });
+    // The pane for what needs you.
+    const i = s.bots.length;
+    const x = a.x + (i % cols) * (pw + gapX);
+    const y = a.y + Math.floor(i / cols) * (ph + gapY);
+    const inner = cv.box(x, y, pw, ph, { title: need ? amber(c.bold(`▲ Needs you · ${need}`)) : c.gray('Needs you'), border: need ? THEME.warnBorder : THEME.border, bg: need ? THEME.warnBg : THEME.bg });
+    const bg = need ? THEME.warnBg : THEME.bg;
+    let r = 0;
+    const put = (l: string) => r < inner.h && cv.text(inner.x, inner.y + r++, l, inner.w, bg);
+    if (!need) put(c.green('Nothing needs you. ✓'));
+    s.inbox.approvals.forEach((ap, n) => {
+      put(`${c.gray(String(n + 1))} ${c.bold(ap.botName)} ${c.soft('wants to run')} ${ap.tool}`);
+      put(c.text(`  $ ${ap.summary}`));
+      put(n === 0 ? `  ${hints([['y', 'allow'], ['Y', 'always'], ['n', 'deny']])}` : c.gray('  answer in the Inbox (1)'));
+      put('');
+    });
+    s.memory.forEach((m, n) => {
+      put(`${c.magenta('✎')} ${c.bold(name(m.botId))} ${c.soft('suggests remembering')}`);
+      put(`  ${m.note.replace(/\s+/g, ' ')}`);
+      put(n === 0 ? `  ${hints([['K', 'keep'], ['X', 'dismiss']])}` : c.gray('  answer in the Inbox (1)'));
+      put('');
+    });
+    s.inbox.questions.forEach((q, n) => {
+      put(`${c.blue('?')} ${c.bold(q.botName)} ${c.soft('asks')}`);
+      put(`  ${q.question.replace(/\s+/g, ' ')}`);
+      q.options.slice(0, 9).forEach((o, i) => put(n === 0 ? clickable(String(i + 1), `  ${keyChip(String(i + 1), true)} ${o}`) : `  ${c.gray(String(i + 1))} ${o}`));
+      put(c.gray(n === 0 ? `  ${q.options.length ? '1-9 pick · ' : ''}r answer` : '  answer in the Inbox (1)'));
+      put('');
+    });
+    return drawn;
+  },
+  keys: [
+    ...approvalKeys((s) => s.inbox.approvals[0]),
+    ...questionKeys((s) => s.inbox.questions[0]),
+    ...memoryKeys((s) => s.memory[0]),
+    {
+      key: 'x',
+      label: 'stop',
+      when: (s, k) => !!k && statusOf(s, k) !== BotStatus.Idle,
+      run: async (ctx, k) => {
+        ctx.send({ type: ClientMessageType.Stop, botId: k! });
+        ctx.flash(`Stopping ${k}…`);
+      },
+    },
+  ],
+};
+
+// ── Tasks ────────────────────────────────────────────────────────────────────
+
 const TASK_ORDER = [TaskStatus.Doing, TaskStatus.Review, TaskStatus.Todo, TaskStatus.Done];
 const TASK_LABEL: Record<Task['status'], string> = { todo: 'To do', doing: 'Doing', review: 'Review', done: 'Done' };
 
 const tasksView: ViewDef = {
   id: 'tasks',
   label: 'Tasks',
+  listShare: 0.45,
   items: (s) =>
     TASK_ORDER.flatMap((st) => {
       const list = s.tasks.filter((t) => t.status === st).sort((a, b) => (a.goalId ?? '').localeCompare(b.goalId ?? '') || a.order - b.order);
-      return list.length ? [section(TASK_LABEL[st], list.length), ...list.map((t) => ({ key: t.id, line: `${t.id.padEnd(6)} ${c.gray((t.goalId ?? '—').padEnd(5))} ${t.title}${t.assignee ? c.gray(`  @${t.assignee}`) : ''}${t.blockedReason ? c.red('  blocked') : ''}` }))] : [];
+      const info = TASK_STATE[st];
+      return list.length
+        ? [section(TASK_LABEL[st], list.length), ...list.map((t) => ({ key: t.id, line: `${t.blockedReason ? amber('▲') : info.tone(info.glyph)} ${c.gray(t.id.padEnd(6))}${t.title}`, right: c.gray(`${t.goalId ?? ''}${t.assignee ? ` @${t.assignee}` : ''}`) }))]
+        : [];
     }),
+  detailTitle: (s, key) => {
+    const t = s.tasks.find((x) => x.id === key);
+    return t ? { title: `${t.id} ${t.title}`, right: `${TASK_LABEL[t.status]} · ${t.kind}` } : { title: 'Task' };
+  },
   detail: (s, key, w) => {
     const t = s.tasks.find((x) => x.id === key);
     if (!t) return [c.gray('No tasks.')];
-    const out = [c.bold(`${t.id}  ${t.title}`), c.gray(`${TASK_LABEL[t.status]} · ${t.kind}${t.goalId ? ` · ${t.goalId}` : ''}${t.assignee ? ` · @${t.assignee}` : ''}`)];
-    if (t.blockedReason) out.push('', c.red('Blocked'), ...wrapText(t.blockedReason, w));
-    if (t.description) out.push('', ...wrapText(t.description, w));
-    if (t.acceptance.length) out.push('', c.bold('Done when'), ...t.acceptance.map((a) => `  ${a.done ? c.green('✓') : '○'} ${a.text}`));
-    if (t.files.length) out.push('', c.bold('Files'), ...t.files.map((f) => `  ${f}`));
+    const out: Block[] = [c.gray(`${t.goalId ? `${t.goalId} · ` : ''}${t.assignee ? `@${t.assignee}` : 'unassigned'}`)];
+    if (t.blockedReason) out.push('', { card: wrapText(t.blockedReason, w - 4), tone: 'warn', head: amber(c.bold('▲ Blocked')) });
+    if (t.description) out.push('', ...t.description.split('\n').flatMap((l) => (l.trim() ? wrapText(l, w) : [''])));
+    if (t.acceptance.length) out.push('', c.gray('DONE WHEN'), ...t.acceptance.map((a) => `${a.done ? c.green('✓') : c.gray('○')} ${a.text}`));
+    if (t.files.length) out.push('', c.gray('FILES'), ...t.files.map((f) => c.blue(f)));
+    if (t.log.length) out.push('', c.gray('LOG'), ...t.log.slice(-8).flatMap((l) => wrapText(`${l.by}: ${l.text}`, w).map((x) => c.soft(x))));
     return out;
   },
   keys: [
@@ -395,21 +907,24 @@ const tasksView: ViewDef = {
   ],
 };
 
+// ── Activity, Automation, Security ───────────────────────────────────────────
+
 const activityView: ViewDef = {
   id: 'activity',
   label: 'Activity',
   follow: true,
+  listShare: 0.62,
   items: (s) =>
     s.events
       .map((e: StampedEvent, i) => {
         const l = eventLine(e, botName(s));
-        return l ? { key: String(i), line: `${c.gray(new Date(e.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }))} ${e.goalId ? c.cyan(e.goalId.padEnd(5)) + ' ' : ''}${l.trim()}` } : null;
+        return l ? { key: String(i), line: `${c.gray(hhmmss(e.ts))}  ${e.goalId ? c.cyan(e.goalId.padEnd(5)) + ' ' : ''}${l.trim()}` } : null;
       })
       .filter((x): x is Item => !!x),
   detail: (s, key, w) => {
     const e = key ? s.events[Number(key)] : undefined;
     if (!e) return [c.gray('Waiting for activity…')];
-    return wrapText(JSON.stringify(e, null, 2), w);
+    return wrapText(JSON.stringify(e, null, 2), w).map((l) => c.soft(l));
   },
   keys: [],
 };
@@ -422,11 +937,23 @@ const whenText = (sc: ScheduleView) => {
 const automationView: ViewDef = {
   id: 'automation',
   label: 'Automation',
-  items: (s) => s.schedules.map((sc) => ({ key: sc.id, line: `${sc.enabled ? c.green('●') : c.gray('○')} ${sc.name}  ${c.gray(whenText(sc))}${sc.nextRunAt ? c.gray(`  next ${new Date(sc.nextRunAt).toLocaleString()}`) : ''}` })),
+  items: (s) => s.schedules.map((sc) => ({ key: sc.id, line: `${sc.enabled ? c.green('●') : c.gray('○')} ${sc.name}`, right: c.gray(whenText(sc)) })),
+  detailTitle: (s, key) => {
+    const sc = s.schedules.find((x) => x.id === key);
+    return sc ? { title: sc.name, right: sc.enabled ? c.green('on') : c.gray('off') } : { title: 'Automation' };
+  },
   detail: (s, key, w) => {
     const sc = s.schedules.find((x) => x.id === key);
     if (!sc) return [c.gray('No schedules. Add one: cox schedule add "every weekday at 9am" …')];
-    return [c.bold(sc.name), c.gray(`${sc.enabled ? 'On' : 'Off'} · ${whenText(sc)}${sc.runsHere ? '' : ' · runs on another machine'}`), '', ...wrapText(JSON.stringify(sc.action, null, 2), w), '', `Last run  ${sc.lastRunAt ? `${ago(sc.lastRunAt)}${sc.lastOutcome ? ` · ${JSON.stringify(sc.lastOutcome)}` : ''}` : '—'}`, `Next run  ${sc.nextRunAt ? new Date(sc.nextRunAt).toLocaleString() : '—'}`];
+    return [
+      c.gray(`${whenText(sc)}${sc.runsHere ? '' : ' · runs on another machine'}`),
+      '',
+      `${c.gray('last run')}  ${sc.lastRunAt ? `${ago(sc.lastRunAt)}${sc.lastOutcome ? ` · ${JSON.stringify(sc.lastOutcome)}` : ''}` : '—'}`,
+      `${c.gray('next run')}  ${sc.nextRunAt ? new Date(sc.nextRunAt).toLocaleString() : '—'}`,
+      '',
+      c.gray('ACTION'),
+      ...wrapText(JSON.stringify(sc.action, null, 2), w).map((l) => c.soft(l)),
+    ];
   },
   keys: [
     {
@@ -452,22 +979,35 @@ const automationView: ViewDef = {
   ],
 };
 
-const SEV_TONE: Record<string, (s: string) => string> = { critical: c.red, high: c.red, medium: c.yellow, low: c.gray, info: c.gray };
+const SEV_TONE: Record<string, (s: string) => string> = { critical: c.red, high: c.red, medium: c.yellow, warning: c.yellow, low: c.gray, info: c.gray };
 
 const securityView: ViewDef = {
   id: 'security',
   label: 'Security',
+  urgent: true,
   badge: (s) => s.findings.filter((f) => f.status === FindingStatus.Open).length,
   items: (s) => {
     const open = s.findings.filter((f) => f.status === FindingStatus.Open);
     const rest = s.findings.filter((f) => f.status !== FindingStatus.Open);
-    const row = (f: SecurityFinding): Item => ({ key: f.id, line: `${(SEV_TONE[f.severity] ?? c.gray)(f.severity.padEnd(8))} ${f.title}${f.file ? c.gray(`  ${f.file}${f.line ? `:${f.line}` : ''}`) : ''}` });
+    const row = (f: SecurityFinding): Item => ({ key: f.id, line: `${(SEV_TONE[f.severity] ?? c.gray)('●')} ${f.title}`, right: (SEV_TONE[f.severity] ?? c.gray)(f.severity), ...(f.file ? { sub: [c.gray(`${f.file}${f.line ? `:${f.line}` : ''}`)] } : {}) });
     return [...(open.length ? [section('Open', open.length), ...open.map(row)] : []), ...(rest.length ? [section('Resolved', rest.length), ...rest.slice(0, 50).map(row)] : [])];
+  },
+  detailTitle: (s, key) => {
+    const f = s.findings.find((x) => x.id === key);
+    return f ? { title: f.title, right: (SEV_TONE[f.severity] ?? c.gray)(f.severity) } : { title: 'Security' };
   },
   detail: (s, key, w) => {
     const f = s.findings.find((x) => x.id === key);
     if (!f) return [c.green('No findings. ✓')];
-    return [c.bold(f.title), c.gray(`${f.severity} · ${f.category} · ${f.rule} · ${f.status}${f.goalId ? ` · ${f.goalId}` : ''}`), ...(f.file ? [`${f.file}${f.line ? `:${f.line}` : ''}`] : []), ...(f.snippet ? ['', ...f.snippet.split('\n').map((l) => c.gray('  ' + l))] : []), '', ...wrapText(f.detail, w)];
+    return [
+      c.gray(`${f.category} · ${f.rule} · ${f.status}${f.goalId ? ` · ${f.goalId}` : ''}`),
+      ...(f.file ? [c.blue(`${f.file}${f.line ? `:${f.line}` : ''}`)] : []),
+      ...(f.snippet ? ['', { card: f.snippet.split('\n').map((l) => c.soft(l)), tone: 'panel' as const }] : []),
+      '',
+      ...wrapText(f.detail, w),
+      '',
+      hints([['A', 'accept risk'], ['X', 'false positive']], -1),
+    ];
   },
   keys: [
     {
@@ -493,4 +1033,4 @@ const securityView: ViewDef = {
   ],
 };
 
-export const VIEWS: ViewDef[] = [inboxView, goalsView, teamView, tasksView, activityView, automationView, securityView];
+export const VIEWS: ViewDef[] = [inboxView, goalsView, teamView, flowView, tasksView, activityView, automationView, securityView];

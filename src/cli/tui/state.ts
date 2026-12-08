@@ -1,5 +1,5 @@
 import { AgentEventType, BotStatus, ServerMessageKind, StateType, StreamDeltaType } from '../../shared/enums.js';
-import type { Bot, Goal, InboxView, ScheduleView, SecurityFinding, ServerMessage, StampedEvent, Task } from '../../shared/types/index.js';
+import type { Bot, Goal, InboxView, MemorySuggestion, ScheduleView, SecurityFinding, ServerMessage, StampedEvent, Task } from '../../shared/types/index.js';
 
 /** What the terminal UI knows about the project. Filled from REST, kept live by the WebSocket. */
 export interface TuiState {
@@ -7,6 +7,8 @@ export interface TuiState {
   goals: Goal[];
   tasks: Task[];
   inbox: InboxView;
+  /** Notes bots suggested remembering, waiting for you to keep or dismiss. */
+  memory: MemorySuggestion[];
   schedules: ScheduleView[];
   findings: SecurityFinding[];
   /** Newest last; capped at EVENT_LIMIT. */
@@ -25,6 +27,7 @@ export const emptyState = (): TuiState => ({
   goals: [],
   tasks: [],
   inbox: { approvals: [], questions: [], goals: [] },
+  memory: [],
   schedules: [],
   findings: [],
   events: [],
@@ -92,5 +95,5 @@ export function botEvents(events: StampedEvent[], botId: string): StampedEvent[]
   });
 }
 
-/** How many things wait on the human (sidebar badge). */
-export const inboxCount = (v: InboxView) => v.approvals.length + v.questions.length + v.goals.length;
+/** How many things wait on the human (tab badge); memory suggestions count when given. */
+export const inboxCount = (v: InboxView, memory: MemorySuggestion[] = []) => v.approvals.length + v.questions.length + v.goals.length + memory.length;
