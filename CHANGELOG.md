@@ -23,6 +23,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Answer questions where they're asked**: a bot's question shows in Team and Flow with its options; `1`–`9` picks one, `r` or `i` answers in your own words.
 - **Light theme**: `T` switches dark/light and remembers it (`~/.cox/ui.json`); `COX_UI_THEME` overrides.
 
+### Fixed
+
+- `cox ui` says to restart the server when the running Cox server is older than the UI, instead of "Unknown API route".
+- `formatDuration` (`45s`, `3m`, `1h 20m`) is exported from the shared package and the web shim; built by the Cox team in an end-to-end factory run.
+
 ## [0.0.1] - 2026-12-08
 
 First public release on npm as `@kinleyrabgay/coxswain`. Install with `npm i -g @kinleyrabgay/coxswain`, then run `cox start` in a repo. The sections after this one record the pre-release builds that led up to it.
