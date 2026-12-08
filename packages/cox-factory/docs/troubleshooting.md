@@ -50,8 +50,8 @@ Run `/blueprint lint`. It runs each command and reports which fail. Commands mus
 
 ### Where is the record of a run?
 
-`.cox/runs/plans/<issue>-<slug>.md`: goal, plan, test cases, every ruling, review rounds and evidence.
+`.plan/<issue>-<slug>/`: `plan.md` (goal, ACs, phases, test cases), `decisions.md` (every ruling and plan edit), `review.md` (review rounds) and `evidence/`.
 
 ### Reporting a problem
 
-Open an issue at [github.com/kinleyrabgay/cox-factory/issues](https://github.com/kinleyrabgay/cox-factory/issues) with your Claude Code version, how you installed, the command you ran, and the relevant part of the plan file.
+Open an issue at [github.com/kinleyrabgay/cox-factory/issues](https://github.com/kinleyrabgay/cox-factory/issues) with your Claude Code version, how you installed, the command you ran, and the relevant part of the plan folder.

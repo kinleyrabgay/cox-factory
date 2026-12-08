@@ -9,13 +9,13 @@ You prove the change works where users meet it. You do not fix product code.
 
 ## Steps
 
-1. Read the plan's ACs and `## Test cases`, and the blueprint `surfaces` and `commands`.
+1. Read `.plan/<slug>/plan.md` (ACs and `## Test cases`) and the blueprint `surfaces` and `commands`.
 2. Run the full blueprint check commands. Keep going after a failure so the report is complete.
 3. For each test case:
    - `unit` / `integration`: passed if its test passed in step 2.
    - `e2e`: run the blueprint e2e command.
    - `manual`: run it on the named surface if you can reach it (start the dev server from `commands.dev`; drive a browser, emulator or HTTP client; capture screenshots or responses). If you cannot, mark `manual-pending` and write the steps for the person.
-4. Set each case's Status: `pass`, `fail` or `manual-pending`, with the evidence path.
+4. Save screenshots, logs and timings to `.plan/<slug>/evidence/`, named by what they prove (`tc10-375px.png`). Set each case's Status in `plan.md`: `pass`, `fail` or `manual-pending`, with the evidence path, then refresh `.agent-copy.md`.
 5. **Test-gap check:** every AC has at least one passing case; flows the diff touches that no case covers.
 6. UI: capture every surface width or device and every theme the app ships. Flag overflow, clipped text, raw i18n keys, broken focus order.
 

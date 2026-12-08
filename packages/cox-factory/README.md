@@ -50,6 +50,7 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 | 🤖 **7 focused agents** | scout, planner, builder, reviewer, QA, security, adversary. Each gets only the context it needs. |
 | 🔁 **Capped review loop** | Up to 3 fix rounds, then a stronger model for 2, then the finding is parked with a written reason. Reviews remember earlier rounds. |
 | 🧪 **Proof on real surfaces** | Browser at your breakpoints, emulator and golden tests, real HTTP calls or CLI runs, as your blueprint says. |
+| 📂 **Editable plan folder** | Each goal gets `.plan/<issue>-<slug>/` with `plan.md`, `decisions.md`, `review.md` and `evidence/`, committed with the PR. Edit `plan.md` any time: the factory picks up your changes before every step, and your edits win. |
 | 📒 **Rulings ledger** | Every decision the run makes on its own is written down with its reason and its cost if wrong. |
 | 🛡️ **Guard hook** | Blocks `--no-verify`, force-push, pushes to the base branch, deletes outside the repo, reading secrets, key literals and edits to generated files. Asks before protected files. Zero dependencies. |
 
@@ -113,7 +114,7 @@ Commit `.cox/blueprint/` so your team and every agent share the same rules. A fu
 3. A side effect outside the working copy: pushing to a shared branch, merging, deploying, messaging someone.
 4. A plan so broken that every way forward is a guess.
 
-Everything else becomes a ruling in the plan file:
+Everything else becomes a ruling in `.plan/<slug>/decisions.md`:
 
 ```
 Ruling: rows with a blank SKU are reported, not imported — AC3 is silent — cost if wrong: one small follow-up
@@ -177,7 +178,7 @@ How to write one, with Angular, Next.js, Flutter and Node examples: **[docs/blue
 | Agent | Job |
 |---|---|
 | `cox-scout` | Read-only brief: areas, files to copy, data gaps, rules in play, open questions |
-| `cox-planner` | The plan file: goal, acceptance criteria, test seams, phases, test cases |
+| `cox-planner` | The plan folder: goal, acceptance criteria, test seams, phases, test cases |
 | `cox-builder` | One task, test first, following the blueprint's example files |
 | `cox-reviewer` | Spec and quality verdicts with rule ids; checks earlier findings first on re-review |
 | `cox-qa` | Proof on the blueprint's surfaces; finds acceptance criteria without tests |

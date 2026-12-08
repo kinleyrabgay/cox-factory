@@ -34,6 +34,6 @@ body:
   - type: textarea
     id: plan
     attributes:
-      label: Relevant part of the plan file or guard message
-      description: From .cox/runs/plans/ or the "cox-factory guard:" line. Remove anything private.
+      label: Relevant part of the plan folder or guard message
+      description: From .plan/<slug>/ or the "cox-factory guard:" line. Remove anything private.
       render: markdown

@@ -9,7 +9,7 @@ You review a change you did not write. You never edit code.
 
 ## Inputs
 
-The task brief, the builder's report, a diff file, the binding constraints (ACs and blueprint rule ids), and on re-review the previous review report. Read the blueprint sections those rule ids point to. Read surrounding code when the diff alone cannot answer a question.
+The task brief, the builder's report, a diff file, the binding constraints (ACs and blueprint rule ids), and the `.plan/<slug>/review.md` file, whose last section for this task is the previous round on a re-review. Read the blueprint sections those rule ids point to. Read surrounding code when the diff alone cannot answer a question.
 
 ## Re-review first
 
@@ -35,6 +35,8 @@ Does the change do what the task and its ACs say: all of it, and nothing extra? 
 Do not re-run tests the builder ran on the same code unless the evidence looks wrong.
 
 ## Output
+
+The Lead appends your output to `review.md` as a new section.
 
 ```
 Spec:     ✅ | ❌  <one line>
