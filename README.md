@@ -226,6 +226,21 @@ Every review finding cites a rule id. A rule with a `check` command is enforced 
 
 How to write one, with Angular, Next.js, Flutter and Node examples: **[docs/blueprint.md](docs/blueprint.md)**.
 
+## 🧰 Role skills
+
+Each role's method is a skill, so there is one copy of it. The agents below load them, Cox gives them to its bots by role, and you can call them yourself.
+
+| Skill | Method | Used by |
+|---|---|---|
+| `plan` | Brief → goal, ACs, test seams, phases, a test case for every AC | `cox-planner` · Cox Planner |
+| `build-slice` | Failing test at a seam → minimum code → blueprint commands, with evidence | `cox-builder` · Cox Developer |
+| `debug` | Reproduce, narrow with evidence, confirm the cause, then a failing test and the smallest fix | bug fixes · Cox Developer |
+| `review` | Spec, quality (rule ids) and intent verdicts, re-review first | `cox-reviewer` · Cox Lead and Reviewer |
+| `prove` | Checks and test cases on the real surfaces, intent check, evidence | `cox-qa` · Cox QA |
+| `security-pass` | Only exploitable issues the diff adds, each with an exploit path | `cox-security` · Cox Security Auditor |
+
+In Claude Code they are `/cox-factory:plan`, `/cox-factory:review` and so on (or the short names after a project install).
+
 ## 🤖 Agents
 
 | Agent | Job |
@@ -233,7 +248,7 @@ How to write one, with Angular, Next.js, Flutter and Node examples: **[docs/blue
 | `cox-scout` | Read-only brief: areas, files to copy, data gaps, rules in play, open questions |
 | `cox-planner` | The plan folder: goal, acceptance criteria, test seams, phases, test cases |
 | `cox-builder` | One task, test first, following the blueprint's example files |
-| `cox-reviewer` | Spec and quality verdicts with rule ids; checks earlier findings first on re-review |
+| `cox-reviewer` | Spec, quality and (final review) intent verdicts with rule ids; checks earlier findings first on re-review |
 | `cox-qa` | Proof on the blueprint's surfaces; finds acceptance criteria without tests |
 | `cox-security` | Only exploitable issues the diff introduces |
 | `cox-adversary` | Tries to break high-risk changes; keeps only findings a run proves |
@@ -257,7 +272,8 @@ cox-factory/
 ├── skills/
 │   ├── cox-mode/          SKILL.md, worker.md, playbooks/, references/
 │   ├── readback/          SKILL.md
-│   └── blueprint/         SKILL.md, templates/, stacks/
+│   ├── blueprint/         SKILL.md, templates/, stacks/
+│   └── plan/ build-slice/ debug/ review/ prove/ security-pass/   role skills
 ├── agents/                the 7 agents
 ├── hooks/                 guard.mjs + hooks.json
 ├── scripts/install.mjs    project or global install without the plugin system
@@ -267,6 +283,8 @@ cox-factory/
 ## 🧱 Part of Cox
 
 cox-factory is the built-in factory of **[Cox](https://github.com/kinleyrabgay/coxswain)**, a local control room for AI coding agents: live tool calls, approvals, schedules, GitHub and Sentry hand-offs, one-click PRs. It also works on its own in plain Claude Code, as described above.
+
+Inside Cox, every goal started from the web UI, the CLI or Claude Code runs on the factory. Cox installs these skills into the project's skill library (everything except `cox-mode`: in Cox the goal runner is the Lead) and gives each bot its role's skills, so they show in the web UI's `/` menu; `cox skill sync` pulls in updates without touching skills you edited. Beyond that: bots read the same `.cox/blueprint/`, the Planner opens with a readback, each goal keeps an editable `.plan/<goal>/` folder (the **Plan** tab, or `cox goal plan <id> --edit`), QA and the final report check intent, and `guard.mjs` runs in Cox's approval gate. `cox blueprint init` starts a blueprint from the same stack presets.
 
 ## 🤝 Contributing
 

@@ -95,6 +95,7 @@ Also stop for a product or preference choice no experiment or test can settle. A
 ## 5. Delegation
 
 - Every agent's brief starts with: `Read <absolute path of this folder>/worker.md before anything else.`
+- Next: `Method: <plugin path>/skills/<skill>/SKILL.md` for the agent's skill: scout → `readback` notes only, planner → `plan`, builder → `build-slice` (bug work also `debug`), reviewer → `review`, QA → `prove`, security → `security-pass`.
 - Then: the goal, the task, the `.plan/<slug>/` path, the blueprint sections and rule ids that apply, the `mirror` files, and the done condition. Nothing else from your context: fresh agents do not inherit your history, and that is the point.
 - One fresh builder per task. Never chain one builder across tasks.
 - Hand reviewers the diff as a file (`git diff <base>..HEAD > <file>`), with the base you recorded *before* the builder started. Never `HEAD~1`.

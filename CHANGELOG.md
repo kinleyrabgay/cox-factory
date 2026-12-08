@@ -13,6 +13,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 - Show it early: when a readback has a question a picture settles faster than words, it makes a throwaway prototype or sample output under `.plan/<slug>/evidence/prototype/` and asks "like this?".
 - `.cox/blueprint/PRODUCT.md`: who the users are, what good looks like, the words you use, decisions made and things ruled out. `/blueprint init` drafts it; scout, readback and the final review read it.
 - `docs/architecture.md`: diagrams of the components, the pipeline and the intent loop.
+- Role skills `plan`, `build-slice`, `debug`, `review`, `prove` and `security-pass`: each role's method in one place. The agents load them (`Skill` tool), and Cox installs them for its bots by role.
 
 ### Changed
 
