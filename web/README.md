@@ -1,21 +1,15 @@
-# Next.js template
+# Cox web UI
 
-This is a Next.js template with shadcn/ui.
+The control room in your browser: goals, the team, the inbox of things that need you, the board, context, automation, security and every integration. A Next.js + shadcn/ui app, built as a static export that the Cox server serves on `127.0.0.1`.
 
-## Adding components
-
-To add components to your app, run the following command:
+- **How it's built:** [ARCHITECTURE.md](ARCHITECTURE.md)
+- **The whole system:** [root README → Architecture](../README.md#%EF%B8%8F-architecture)
 
 ```bash
-npx shadcn@latest add button
+npm install
+npm run dev      # next dev on :3000; run Cox with COX_DEV_ORIGIN=http://localhost:3000 cox start --no-open
+npm run build    # static export to out/, served by the Cox server
+npm run typecheck && npm run lint
 ```
 
-This will place the ui components in the `components` directory.
-
-## Using components
-
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button";
-```
+New shadcn/ui components: `npx shadcn@latest add <component>` (they land in `components/ui/`).

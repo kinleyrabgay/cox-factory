@@ -1070,62 +1070,131 @@ Found a vulnerability? Please report it privately. See [SECURITY.md](SECURITY.md
 
 ## 🏗️ Architecture
 
+Cox is one local Node server with several ways in. The web UI, the `cox` CLI and terminal app, Claude Code and your phone all talk to the same server. The server runs a team of bots on your repo through a provider (Claude by default), streams everything live, and stops at a permission gate whenever a bot wants to do something risky. Three deeper dives:
+
+- **This page**: the whole system.
+- **[web/ARCHITECTURE.md](web/ARCHITECTURE.md)**: how the web UI is built.
+- **[cox-factory architecture](packages/cox-factory/docs/architecture.md)**: the `/cox-mode` software factory, its agents and how it keeps intent.
+
 ```mermaid
 flowchart LR
-    subgraph Browser["Your browser"]
+    subgraph Clients["Ways in"]
+        direction TB
         UI["Web UI<br/>Next.js static export"]
-        IF["Preview iframe<br/>+ bridge.js"]
+        CLI["cox CLI · cox ui (TUI)<br/>cox goal · cox chat"]
+        CC["Claude Code<br/>cox plugin + cox mcp"]
+        PHONE["Phone<br/>remote approvals page"]
+        MATES["Teammates<br/>shared room"]
     end
-    subgraph Server["Cox server · 127.0.0.1"]
-        HTTP["HTTP API (Hono)"]
-        WS["WebSocket hub"]
-        TEAM["Team + goal runner"]
-        GATE["Permission gate"]
-        PX["Preview proxy"]
-        GH["GitHub service"]
-        WATCH["File watcher"]
-        AUD["Ledger + audit"]
-        SEC["Security scanner + gates"]
-    end
-    subgraph Local["Your machine"]
-        FS[".cox/ files"]
-        REPO["Your repo"]
-        GHCLI["gh CLI"]
-    end
-    SDK["Claude Agent SDK"]
 
-    UI <-->|token| HTTP
-    UI <-->|token| WS
-    IF <--> PX
-    WS <--> IF
-    TEAM --> GATE --> SDK
-    SDK --> REPO
-    TEAM --> AUD
-    TEAM --> SEC
-    SEC --> REPO
-    GH --> GHCLI
-    WATCH --> FS
-    WATCH --> WS
-    TEAM --> FS
+    subgraph Server["Cox server · 127.0.0.1 · per-run token"]
+        direction TB
+        API["HTTP API · Hono"]
+        WS["WebSocket hub"]
+        subgraph Engine["Work engine"]
+            direction TB
+            GOALS["Goal runner<br/>plan → build → review → proof → ship"]
+            TEAM["Team of bots<br/>context builder · host tools"]
+            GATE["Permission gate<br/>+ prompt-injection guard"]
+        end
+        AUTO["Automation<br/>schedules · triggers · brief"]
+        INTAKE["Intake<br/>GitHub · Sentry · Linear · Jira · Teams"]
+        CTX["Repo context map<br/>cards · deps · ask the codebase"]
+        SEC["Security<br/>scanner · findings · publish gate"]
+        PROOF["Proof<br/>scenarios · recordings"]
+        PREV["Preview proxy<br/>in-app browser"]
+        BOOKS["Ledger · audit · usage · budgets"]
+    end
+
+    subgraph Providers["Providers"]
+        direction TB
+        CLAUDE["Claude Agent SDK"]
+        OTHERS["Codex · Gemini<br/>OpenAI-compatible"]
+    end
+
+    subgraph Disk["Your machine"]
+        direction TB
+        COX[".cox/<br/>bots · skills · blueprint · config"]
+        PLAN[".plan/<br/>one folder per goal"]
+        REPO["Your repo<br/>+ goal worktrees"]
+        GH["git · gh CLI"]
+    end
+
+    UI <--> API
+    UI <--> WS
+    CLI <--> API
+    CC <--> API
+    PHONE <--> API
+    MATES <--> WS
+
+    API --> GOALS
+    AUTO --> GOALS
+    INTAKE --> GOALS
+    GOALS --> TEAM --> GATE --> CLAUDE
+    GATE --> OTHERS
+    TEAM --> CTX
+    GOALS --> SEC
+    GOALS --> PROOF
+    PROOF --> PREV
+    TEAM --> BOOKS
+    TEAM -. "live events" .-> WS
+
+    CLAUDE --> REPO
+    OTHERS --> REPO
+    TEAM --> COX
+    GOALS --> PLAN
+    GOALS --> GH
+    CTX --> REPO
+```
+
+**A goal, end to end:**
+
+```mermaid
+sequenceDiagram
+    actor You
+    participant In as Web UI / CLI / Claude Code
+    participant Srv as Cox server
+    participant Bots as Bots (via provider)
+    participant Repo as Repo + .plan/
+
+    You->>In: "Add bulk price import" (or a GitHub card, a Sentry error, a schedule)
+    In->>Srv: start goal
+    Srv->>Bots: scout · readback · plan
+    Bots->>Repo: .plan/840-…/brief.md, plan.md
+    Srv-->>You: ⛔ approve the plan (you may edit plan.md)
+    You->>Srv: go
+    loop each task
+        Srv->>Bots: build (fresh builder) → review (fresh reviewer)
+        Bots->>Srv: tool call
+        Srv-->>You: ⛔ only risky calls ask (push, rm -rf, protected files)
+        Bots->>Repo: commits on cox/goal branch
+    end
+    Srv->>Bots: proof · security · final review (spec, quality, intent)
+    Srv-->>You: ready: diff, proof, rulings
+    You->>Srv: open PR / merge
 ```
 
 | Path | Contents |
 |---|---|
-| [`src/cli/`](src/cli) | `cox` commands (commander) |
-| [`src/server/agents/`](src/server/agents) | Team, permission gate, session store, context builder, host tools |
-| [`src/server/workflow/`](src/server/workflow) | Goal runner, phase prompts, role resolution |
-| [`src/server/providers/`](src/server/providers) | `Provider` interface and the Claude provider |
-| [`src/server/preview/`](src/server/preview) | Reverse proxy, bridge script, preview service |
-| [`src/server/integrations/github/`](src/server/integrations/github) | GitHub Project (v2) via `gh api graphql`, hand-off |
+| [`src/cli/`](src/cli) | `cox` commands, the terminal app (`tui/`), the server client and MCP bridge (`factory/`) |
 | [`src/server/http/`](src/server/http) | Hono app, token auth, routes, static UI |
 | [`src/server/realtime/`](src/server/realtime) | WebSocket hub and handler |
+| [`src/server/workflow/`](src/server/workflow) | Goal runner, phase prompts, role resolution |
+| [`src/server/agents/`](src/server/agents) | Team, permission gate, session store, context builder, host tools |
+| [`src/server/providers/`](src/server/providers) | `Provider` interface, router, Claude, Codex, Gemini and OpenAI-compatible providers |
+| [`src/server/automation/`](src/server/automation) | Schedules, triggers, natural-language times, morning brief |
+| [`src/server/intake/`](src/server/intake), [`integrations/`](src/server/integrations) | GitHub Projects, Sentry, Linear, Jira, Teams hand-off |
+| [`src/server/context/`](src/server/context) | Repo context map, module cards, knowledge and ask-the-codebase |
 | [`src/server/security/`](src/server/security) | Scanner, dependency guard, risk score, findings store, publish gate, injection guard |
+| [`src/server/proof/`](src/server/proof), [`preview/`](src/server/preview) | Proof scenarios and recordings; reverse proxy and bridge for the in-app browser |
+| [`src/server/room/`](src/server/room), [`remote/`](src/server/remote) | Shared team room; phone approvals and tunnel |
 | [`src/server/services/`](src/server/services) | Alerts, notifications, ledger, audit, uploads, account usage, models |
 | [`src/server/watch/`](src/server/watch) | `.cox/` file watcher (chokidar) |
-| [`src/core/`](src/core) | Project paths, file repositories, git helpers |
+| [`src/core/`](src/core) | Project paths, file repositories, git helpers, packs, workspaces |
 | [`src/shared/`](src/shared) | Zod schemas, enums, types shared with the UI |
-| [`web/`](web) | Next.js + shadcn/ui |
-| [`templates/`](templates) | Default bots, skills and config |
+| [`web/`](web) | Next.js + shadcn/ui ([architecture](web/ARCHITECTURE.md)) |
+| [`packages/cox-factory/`](packages/cox-factory) | The software factory as a Claude Code plugin ([architecture](packages/cox-factory/docs/architecture.md)) |
+| [`templates/`](templates) | Default bots, skills, goal templates, packs and config |
 
 ### HTTP API
 
