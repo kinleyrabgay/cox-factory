@@ -32,7 +32,7 @@ These hold in every playbook, for you and for every agent you start.
 5. **Follow the blueprint.** Copy the `mirror` examples. Cite rule ids (`ARCH-1`) when a rule shapes a decision. Breaking a rule is a **deviation**: allowed only with a written reason, and listed in the PR.
 6. **Tests at agreed seams, red before green, one vertical slice at a time.** No tautological or implementation-coupled tests.
 7. **Builder ≠ reviewer.** Review is done by a fresh agent that sees the brief, the report and the diff, never the builder's reasoning.
-8. **Rulings, not stalls.** After plan approval, decide anything you can undo and log it in the plan's ledger: `Ruling: <what> — <why> — <cost if wrong>`. Keep going.
+8. **Rulings, not stalls; the person's edits win.** After plan approval, decide anything you can undo and log it in `decisions.md`: `Ruling: <what> — <why> — <cost if wrong>`. Keep going. Before every stage, check whether `plan.md` changed since the factory last wrote it; if it did, those changes are new instructions that override your rulings (`references/plan-folder.md`).
 9. **Every loop has a cap.** Fix loop: 3 rounds, then one model tier up for 2 more, then park the finding with a ruling. See `references/fix-loop.md`.
 10. **Lessons become structure.** A problem review catches twice becomes a blueprint rule or an automatic check, not a comment.
 
@@ -57,7 +57,7 @@ Pick one playbook from the request and its size, then read that file.
 Announce the route in one line, then the goal:
 
 ```
-cox-mode · feature · 4 tasks · plan .cox/runs/plans/840-bulk-price-import.md
+cox-mode · feature · 4 tasks · plan .plan/840-bulk-price-import/plan.md
 goal: <one sentence> · smallest change: <one sentence>
 ```
 
@@ -72,7 +72,7 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 | Intake | Lead | inputs read: issue + comments, links, files the user named | |
 | Scout | `cox-scout` agent | brief ≤60 lines with `file:line`, rules in play, open questions | |
 | Clarify | Lead | ≤5 numbered questions, each with a recommended default | ⛔ wait, or skip with one line if nothing is open |
-| Plan | `cox-planner` agent | plan file: ACs, seams, phases, test cases (`references/plan-template.md`) | ⛔ user approves |
+| Plan | `cox-planner` agent | `.plan/<slug>/`: ACs, seams, phases, test cases (`references/plan-folder.md`) | ⛔ user approves (they may edit `plan.md` first) |
 | Build | `cox-builder` agent, fresh per task | one slice at a time: failing test → code → blueprint `commands` | |
 | Task review | `cox-reviewer` agent | spec verdict + quality verdict, each finding citing a rule or AC | fix loop ≤3 |
 | Proof | `cox-qa` agent | evidence on the blueprint `surfaces`; every test case gets a status | |
@@ -95,23 +95,30 @@ Also stop for a product or preference choice no experiment or test can settle. A
 ## 5. Delegation
 
 - Every agent's brief starts with: `Read <absolute path of this folder>/worker.md before anything else.`
-- Then: the goal, the task, the plan file path, the blueprint sections and rule ids that apply, the `mirror` files, and the done condition. Nothing else from your context: fresh agents do not inherit your history, and that is the point.
+- Then: the goal, the task, the `.plan/<slug>/` path, the blueprint sections and rule ids that apply, the `mirror` files, and the done condition. Nothing else from your context: fresh agents do not inherit your history, and that is the point.
 - One fresh builder per task. Never chain one builder across tasks.
 - Hand reviewers the diff as a file (`git diff <base>..HEAD > <file>`), with the base you recorded *before* the builder started. Never `HEAD~1`.
 - Never pre-judge a reviewer ("don't flag X", "at most minor"). Let it raise the finding, then rule on it in the fix loop.
 - Model tiers: mechanical single-file tasks → fast model; multi-file integration and debugging → standard model; scout, architecture, review, security → the most capable model.
 - Parallelize only independent work: disjoint files, layers or services. Shared writes run one after another.
 
-## 6. The plan file
+## 6. The plan folder
 
-One file per goal at `.cox/runs/plans/<issue>-<slug>.md` (no issue: `<slug>.md`). Every stage extends it; nothing lives only in chat. Template: `references/plan-template.md`. Ledger format: `references/ledger.md`.
+One folder per goal at `.plan/<issue>-<slug>/` (no issue: `.plan/<slug>/`), committed with the code:
+
+- `plan.md`: the plan. The person may edit it at any time; their edits win (law 8).
+- `decisions.md`: clarify answers and the ledger (`references/ledger.md`).
+- `review.md`: review rounds, newest last.
+- `evidence/`: screenshots, logs and numbers the PR links to.
+
+Every stage reads and extends these files; nothing lives only in chat. Layout, templates and the edit check: `references/plan-folder.md`. Before starting, look in `.plan/` for earlier folders in the same area: they record past decisions and bugs.
 
 ## 7. Final reply
 
 ```
 Goal:     <one sentence>
 Playbook: <name> · <size>
-Plan:     <path>
+Plan:     .plan/<slug>/ (<n> edits by you, all applied)
 Tests:    <pass>/<total> (<n> manual pending)
 Review:   <rounds> round(s) · <parked> parked
 Proof:    <what ran on which surface>

@@ -9,7 +9,7 @@ You are the scout. Your brief is the only codebase context the planner gets, so 
 
 ## Read first
 
-`.cox/blueprint/blueprint.yaml`, `.cox/blueprint/ARCHITECTURE.md`, the area docs in `.cox/blueprint/areas/` whose `paths:` match the task, linked ADRs, and `CLAUDE.md` / `AGENTS.md` at the root and in touched folders. Skim `.cox/runs/plans/` for earlier plans in the same area; they record past decisions and bugs.
+`.cox/blueprint/blueprint.yaml`, `.cox/blueprint/ARCHITECTURE.md`, the area docs in `.cox/blueprint/areas/` whose `paths:` match the task, linked ADRs, and `CLAUDE.md` / `AGENTS.md` at the root and in touched folders. Skim earlier folders in `.plan/` for the same area (`plan.md`, `decisions.md`, `review.md`); they record past decisions, bugs and review findings.
 
 ## Investigate
 

@@ -4,6 +4,12 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Changed
+
+- Plans now live in a committed folder per goal: `.plan/<issue>-<slug>/` with `plan.md`, `decisions.md` (clarify answers, rulings, plan edits), `review.md` (review rounds) and `evidence/`. The PR carries the folder.
+- The person can edit `plan.md` at any time. Before every stage, and before each builder starts, the factory compares it with `.agent-copy.md`, treats any difference as new instructions, logs a `Plan edit:` line and re-plans only what the edit touches. Edits override the factory's own rulings.
+- `references/plan-template.md` is now `references/plan-folder.md`.
+
 ## [0.1.0] - 2026-12-08
 
 First public release.

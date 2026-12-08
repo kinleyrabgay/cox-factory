@@ -64,7 +64,7 @@ Reads the history (`git log -S`, the PRs involved), runs `git bisect` between th
 ```
 
 ⛔ Clarify: up to 5 questions, each with a recommended answer. Reply `defaults` or answer some.
-⛔ Approve: read the plan file, reply `go`.
+⛔ Approve: read `.plan/840-…/plan.md`, edit it if you like, reply `go`.
 
 Then builds in slices (test first), reviews every task, proves it on the blueprint's surfaces, runs a security pass and opens the PR.
 
@@ -153,7 +153,7 @@ Resolves conflicts, answers review comments on their merits, finds the cause of 
 /cox-mode I'm going offline. Make all tests in packages/api pass on Node 22. Don't stop until they do.
 ```
 
-Writes the exit condition first ("`npm test` in packages/api passes on Node 22"), then iterates: smallest change → check → keep or discard. Logs every iteration in the plan file. Stops when the condition holds or at a real dead end, never by weakening the condition.
+Writes the exit condition first ("`npm test` in packages/api passes on Node 22"), then iterates: smallest change → check → keep or discard. Logs every iteration in `.plan/<slug>/decisions.md`. Stops when the condition holds or at a real dead end, never by weakening the condition.
 
 ## Questions about the code
 

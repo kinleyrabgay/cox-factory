@@ -69,7 +69,7 @@ Print what an agent working on `path` (or the whole repo) would load: stack, com
 
 Turn repeated review findings into structure.
 
-1. Read the `## Review rounds` sections of recent plans in `.cox/runs/plans/`, and recent PR review comments if a git host is connected.
+1. Read `review.md` in recent folders under `.plan/`, and recent PR review comments if a git host is connected.
 2. Group findings by cause. Any cause seen twice or more that no rule covers is a candidate.
 3. For each candidate, propose: the rule text and level, the area it belongs to, and an automatic `check` if a lint rule, type setting, script or test could enforce it. A check beats a sentence.
 4. Show the proposals; write the ones the person accepts.
