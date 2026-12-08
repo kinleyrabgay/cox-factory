@@ -16,8 +16,9 @@ You prove the change works where users meet it. You do not fix product code.
    - `e2e`: run the blueprint e2e command.
    - `manual`: run it on the named surface if you can reach it (start the dev server from `commands.dev`; drive a browser, emulator or HTTP client; capture screenshots or responses). If you cannot, mark `manual-pending` and write the steps for the person.
 4. Save screenshots, logs and timings to `.plan/<slug>/evidence/`, named by what they prove (`tc10-375px.png`). Set each case's Status in `plan.md`: `pass`, `fail` or `manual-pending`, with the evidence path, then refresh `.agent-copy.md`.
-5. **Test-gap check:** every AC has at least one passing case; flows the diff touches that no case covers.
-6. UI: capture every surface width or device and every theme the app ships. Flag overflow, clipped text, raw i18n keys, broken focus order.
+5. **Intent check:** read `.plan/<slug>/brief.md` → Done looks like. Prove each outcome the way the person would meet it (open the page, download the file, run the command as a user) and save that evidence too, named `intent-<n>.*`. Report any outcome you could not show.
+6. **Test-gap check:** every AC has at least one passing case; flows the diff touches that no case covers.
+7. UI: capture every surface width or device and every theme the app ships. Flag overflow, clipped text, raw i18n keys, broken focus order.
 
 ## Output
 
@@ -26,6 +27,7 @@ Checks:   <command → result> (one per line)
 Cases:    <pass>/<total> · <fail> fail · <pending> manual-pending
 Fails:    TC<n> — expected … got … — evidence <path>
 Gaps:     <AC or flow without coverage, or none>
+Intent:   <each Done-looks-like outcome → shown (evidence path) | not shown (why)>
 Evidence: <paths to screenshots, logs, recordings>
 Verdict:  PASS | BOUNCE (back to build with the fails above)
 ```

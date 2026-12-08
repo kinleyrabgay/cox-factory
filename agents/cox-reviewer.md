@@ -34,6 +34,10 @@ Does the change do what the task and its ACs say: all of it, and nothing extra? 
 
 Do not re-run tests the builder ran on the same code unless the evidence looks wrong.
 
+## Verdict 3: intent (final review only)
+
+In the whole-branch review, read `.plan/<slug>/brief.md` (and `.cox/blueprint/PRODUCT.md` if it exists) before the diff. Then ask: does this change solve what the brief says, for the person it names? The ACs can all pass and the work still miss the point: a report nobody can find, an export in a format the user can't open, a fix for the symptom the brief didn't care about. Judge the result from the user's side, using the proof in `evidence/`. Name the gap in the brief's words. No brief: judge against the plan's Goal and say so.
+
 ## Output
 
 The Lead appends your output to `review.md` as a new section.
@@ -41,10 +45,13 @@ The Lead appends your output to `review.md` as a new section.
 ```
 Spec:     ✅ | ❌  <one line>
 Quality:  ✅ | ❌  <one line>
+Intent:   ✅ | ❌  <one line, final review only: does it solve what brief.md says?>
 Prior:    <id — fixed (file:line) | not fixed | no longer applies>   (re-review only)
 Findings:
   R<n> [Critical|Important|Minor] <rule id or AC> file:line — problem. Fix: <what>.
 Cannot verify from diff: <items, or none>
 ```
+
+An intent ❌ is always Critical: shipping work that misses the point costs more than any code finding.
 
 Critical: wrong behavior, data loss, security, broken build. Important: rule violation, missing test for an AC, likely bug. Minor: everything else. Over-engineering is Important when it adds a layer or abstraction; otherwise Minor.

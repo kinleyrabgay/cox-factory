@@ -12,6 +12,7 @@ The factory (`/cox-mode`) is the same for every project. The blueprint is what m
 .cox/blueprint/
   blueprint.yaml    # machine part: stack, commands, rules, surfaces, protected, mirror
   ARCHITECTURE.md   # prose: layers, data flow, where things go, how to add a feature
+  PRODUCT.md        # who the users are, what matters, decisions made, things ruled out
   areas/*.md        # optional, per area; frontmatter `paths:` globs say when it applies
   adr/*.md          # decisions and their reasons
   GLOSSARY.md       # optional domain words
@@ -42,10 +43,11 @@ Draft a blueprint from what the repo already says, then confirm it with the pers
 3. **Harvest existing knowledge:** `CLAUDE.md`, `AGENTS.md`, nested `CLAUDE.md` files, `.cursor/rules/`, `.github/copilot-instructions.md`, `CONTRIBUTING.md`, `docs/architecture*`, ADR folders, any validator rules file (for example `GREENLIGHT.md`), lint config (boundary rules, banned imports), `.github/PULL_REQUEST_TEMPLATE.md`, commit config (`commitlint`, `.cz-config.js`).
 4. **Map the architecture** from the code: top-level layout, layers and how they call each other, state management, data access, routing, test layout. Pick one good, current example per kind of work for `mirror`.
 5. **Turn each rule you found into a numbered rule** with a level (`block` = review fails; `warn` = review notes) and its source. Where a lint rule or script already enforces it, put that in `check`.
-6. **Write the draft** to `.cox/blueprint/` using the templates. Mark anything you inferred rather than read with `(inferred)`.
-7. **Run the commands** you wrote (dry: lint and test on one small project) and note which worked.
-8. **Confirm with the person** in one message: stack, commands (worked / failed), rule count by level, mirror picks, and up to 5 questions with recommended defaults. Apply the answers. Remove `(inferred)` marks they confirm.
-9. Tell them: commit `.cox/blueprint/` so the whole team and every agent share it.
+6. **Draft `PRODUCT.md`** from the README, docs, landing copy and issue history: who the users are, the jobs they hire the product for, the quality bar, decisions already made and things ruled out. Mark every line you inferred. This is the file that helps agents understand intent; ask the person to fix it in the confirm step.
+7. **Write the draft** to `.cox/blueprint/` using the templates. Mark anything you inferred rather than read with `(inferred)`.
+8. **Run the commands** you wrote (dry: lint and test on one small project) and note which worked.
+9. **Confirm with the person** in one message: stack, commands (worked / failed), rule count by level, mirror picks, a summary of `PRODUCT.md`, and up to 5 questions with recommended defaults. Apply the answers. Remove `(inferred)` marks they confirm.
+10. Tell them: commit `.cox/blueprint/` so the whole team and every agent share it.
 
 Keep `ARCHITECTURE.md` under ~300 lines. Detail goes in `areas/`; agents load an area doc only when its paths match.
 

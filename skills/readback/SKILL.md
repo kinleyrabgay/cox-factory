@@ -14,6 +14,8 @@ Before work starts, read the request back so the person can see you understood i
 
 Take everything the person gave you: the dump, files and links they named, earlier messages in this conversation. Raw language, typos, half sentences and other languages are all fine. Keep their own words for the things they named (feature names, screens, people, products): those are their vocabulary, not yours to rename.
 
+If `.cox/blueprint/PRODUCT.md` exists, read it first: it says who the users are, what the product is for, and what has already been decided or ruled out. Use its words, and flag a request that goes against a past "no".
+
 If the repo is at hand, check the parts of the request that depend on the code (does that screen exist, what is it called, is there already a flag for this) so the readback is grounded, not guessed. Keep it quick.
 
 ## 2. Read it back
@@ -49,6 +51,8 @@ Next
 
 Is that right? Correct anything, or say "yes".
 ```
+
+**Show it when words won't do.** If an open question is about how something should look or behave (a layout, a flow, a format, a message), and a quick picture would settle it faster than a paragraph, make one before you ask: a screenshot of a throwaway mock, a sample output file, a 10-line script run, a fake CSV. Spend minutes, not hours. Save it under `.plan/<slug>/evidence/prototype/`, never in product code, and show it in the readback: "Like this?" This is part of the readback, not an extra stop.
 
 Rules for a good readback:
 

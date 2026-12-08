@@ -14,7 +14,7 @@ Files named below live next to this one. Read a playbook or reference when its s
 
 The factory is the same for every stack. The **blueprint** says how *this* project is built.
 
-1. Read `.cox/blueprint/blueprint.yaml` and `.cox/blueprint/ARCHITECTURE.md`.
+1. Read `.cox/blueprint/blueprint.yaml`, `.cox/blueprint/ARCHITECTURE.md` and, if it exists, `.cox/blueprint/PRODUCT.md` (who the users are and what matters to them; readback and review use it to understand intent).
 2. For each path the task touches, read the matching area doc in `.cox/blueprint/areas/` (each declares `paths:` globs in its frontmatter) and any ADR in `.cox/blueprint/adr/` it links.
 3. Also read `CLAUDE.md` / `AGENTS.md` at the root and in touched folders.
 4. No blueprint: say so in one line, detect the stack (see the `blueprint` skill, `stacks/`), use that preset's commands and surfaces, and suggest `/blueprint init` in the final reply. Never invent project rules.
@@ -78,7 +78,7 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 | Proof | `cox-qa` agent | evidence on the blueprint `surfaces`; every test case gets a status | |
 | Security | `cox-security` agent | exploitable findings in the diff only | findings → back to Build |
 | Interrogate | `cox-adversary` ×2–3 | only findings proven by a run | when complexity is H or the area is auth, money or data loss |
-| Final review | `cox-reviewer` | whole-branch review, one fix wave | |
+| Final review | `cox-reviewer` | whole-branch review with three verdicts: spec, quality and **intent** (does it solve what `brief.md` says?); one fix wave | intent ❌ → one question |
 | Ship | Lead | commits, PR (`references/pr-body.md`) | stop before merge |
 
 The two ⛔ gates are the only planned stops before code; a readback never adds a third. After approval, the run continues on rulings until the PR is open.
