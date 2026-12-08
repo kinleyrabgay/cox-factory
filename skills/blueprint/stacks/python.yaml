@@ -1,0 +1,19 @@
+# Preset: Python service (FastAPI, Django, Flask).
+stack: python
+commands:
+  install: uv sync            # or pip install -r requirements.txt / poetry install
+  dev: uv run uvicorn app.main:app --reload
+  lint: uv run ruff check .
+  types: uv run mypy .
+  test: uv run pytest -q
+  build: uv build
+surfaces:
+  api: { kind: http, base_url: "http://localhost:8000" }
+rules:
+  - { id: PY-1, level: block, rule: "Validate input at the boundary with the repo's schema lib (Pydantic, DRF serializers, marshmallow)." }
+  - { id: PY-2, level: block, rule: "Business logic outside views/routes, tested without the web layer." }
+  - { id: PY-3, level: block, rule: "Schema changes ship as migrations (Alembic/Django); never edit an applied migration." }
+  - { id: PY-4, level: warn,  rule: "Type hints on all new public functions." }
+protected: [pyproject.toml, "*.lock", requirements*.txt, "migrations/**", "alembic/versions/**", .github/**]
+generated: []
+mirror: {}

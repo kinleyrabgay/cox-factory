@@ -1,0 +1,39 @@
+# Ship
+
+## Before the PR
+
+1. Run every blueprint `commands` entry that applies (lint, types, test, build). Keep going after a failure so the report is complete. Any failure: back to Build. Never ship red.
+2. Walk the test cases table. Every row is `pass`, `fail` or `manual-pending`. Any `fail`: back to Build.
+3. Stage only this goal's files, by path. Never stage plan files, `.env*`, build output or coverage.
+4. Commit messages follow the blueprint's `commit` setting, else `type(scope): subject`. Never `--no-verify`; if a hook fails, fix the cause.
+
+## The PR
+
+If the repo has a PR template (`.github/PULL_REQUEST_TEMPLATE.md` or the blueprint's `pr.template`), fill it. Otherwise use this, 40 lines at most, empty headings dropped:
+
+```markdown
+## Why
+<the goal, and the issue it closes>
+
+## What changed
+<grouped by area, not by file>
+
+## Scope
+<out of scope, and follow-ups filed>
+
+## Tradeoffs
+<rulings worth a reviewer's attention, parked findings, blueprint deviations with reasons>
+
+## Blast radius
+<what else this touches; sibling flows checked>
+
+## Verification
+<commands run with their result lines; test case table summary; proof artifacts>
+<manual-pending cases as unchecked boxes>
+```
+
+Long logs, run histories and big tables go in a file or a PR comment; link them from the body.
+
+## After the PR
+
+Open it ready for review unless the blueprint says drafts. Stop there: merging is the person's call. If the repo has an external validator (CI review bot, greenlight, etc.), pass it an **intent paragraph** built from the goal, out of scope, deviations and rulings. Thin intent causes false findings.

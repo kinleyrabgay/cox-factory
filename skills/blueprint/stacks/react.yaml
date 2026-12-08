@@ -1,0 +1,21 @@
+# Preset: React SPA (Vite or similar).
+stack: react
+commands:
+  install: npm ci
+  dev: npm run dev
+  lint: npm run lint
+  types: npx tsc --noEmit
+  test: npx vitest run
+  e2e: npx playwright test
+  build: npm run build
+surfaces:
+  ui: { kind: browser, url: "http://localhost:5173", widths: [375, 768, 1440] }
+rules:
+  - { id: RX-1, level: block, rule: "Components do not fetch directly; server state goes through a query hook (TanStack Query, SWR or the repo's equivalent)." }
+  - { id: RX-2, level: block, rule: "No new global store for server data; global stores hold client-only state." }
+  - { id: RX-3, level: block, rule: "Hooks follow the Rules of Hooks; effects are not used to derive state." }
+  - { id: RX-4, level: warn,  rule: "Test components through what the user sees (Testing Library queries by role and label), not implementation details." }
+  - { id: RX-5, level: block, rule: "Interactive elements are accessible: real buttons and links, labels on inputs, visible focus." }
+protected: [package.json, "*-lock.*", "vite.config.*", tsconfig*.json, .github/**]
+generated: []
+mirror: {}

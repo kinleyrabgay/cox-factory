@@ -1,0 +1,74 @@
+# .cox/blueprint/blueprint.yaml
+# The machine-readable half of the blueprint. Prose lives in ARCHITECTURE.md.
+# Every key except `stack`, `commands` and `surfaces` is optional.
+
+version: 1
+name: my-app
+stack: react            # angular | react | nextjs | react-native | flutter | node-api | python | generic
+
+# Commands agents run. Use the repo's real scripts; prefer "affected" variants in monorepos.
+commands:
+  install: pnpm install
+  dev: pnpm dev                    # QA starts this to prove UI work
+  lint: pnpm lint
+  types: pnpm tsc --noEmit
+  test: pnpm test
+  e2e: pnpm playwright test        # only for flows that already have e2e coverage
+  build: pnpm build
+  generate: pnpm codegen           # regenerates files listed under `generated`
+
+# Where and how work is proven. QA uses these; "done" means proven here.
+surfaces:
+  ui:
+    kind: browser                  # browser | emulator | golden | http | cli
+    url: http://localhost:5173
+    widths: [375, 768, 1440]
+    themes: [light, dark]
+  # api:
+  #   kind: http
+  #   base_url: http://localhost:3000
+
+# House rules. block = review fails; warn = review notes it.
+# `paths` limits a rule to matching files. `check` is a command that enforces it automatically.
+rules:
+  - id: ARCH-1
+    level: block
+    rule: Components never fetch data directly; they use hooks from features/<name>/api.
+    paths: ["src/**/*.tsx"]
+    check: pnpm lint --rule no-restricted-imports
+    source: CONTRIBUTING.md
+  - id: TEST-1
+    level: block
+    rule: Every new hook or util has a test next to it (*.test.ts).
+  - id: STYLE-1
+    level: warn
+    rule: Prefer named exports.
+
+# Agents must ask before editing these.
+protected:
+  - package.json
+  - pnpm-lock.yaml
+  - .github/**
+  - "*.config.*"
+
+# Never edited by hand; regenerate with commands.generate.
+generated:
+  - src/gql/**
+
+# One good current example per kind of work. Agents copy these.
+mirror:
+  feature: src/features/invoices
+  component: src/features/invoices/components/InvoiceTable.tsx
+  hook: src/features/invoices/api/useInvoices.ts
+  test: src/features/invoices/api/useInvoices.test.ts
+
+git:
+  base: main
+  branch: "cox/{slug}"
+commit:
+  style: conventional              # conventional | free
+  scopes: [ui, api, invoices, auth]
+pr:
+  template: .github/PULL_REQUEST_TEMPLATE.md
+  draft: false
+tracker: github                    # github | linear | jira | none

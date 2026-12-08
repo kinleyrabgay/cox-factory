@@ -1,0 +1,20 @@
+# Preset: React Native / Expo.
+stack: react-native
+commands:
+  install: npm ci
+  dev: npx expo start
+  lint: npm run lint
+  types: npx tsc --noEmit
+  test: npx jest
+  e2e: npx maestro test .maestro   # or detox test
+  build: npx expo export
+surfaces:
+  mobile: { kind: emulator, devices: ["iPhone 15", "Pixel 8"], themes: [light, dark] }
+rules:
+  - { id: RN-1, level: block, rule: "Platform differences go through Platform.select or .ios/.android files, never scattered checks." }
+  - { id: RN-2, level: block, rule: "Lists use FlatList/FlashList with stable keys; no map() over long arrays in a ScrollView." }
+  - { id: RN-3, level: block, rule: "Touch targets at least 44x44 and every touchable has an accessibilityLabel." }
+  - { id: RN-4, level: warn,  rule: "Server state through a query hook; no fetch in components." }
+protected: [package.json, "*-lock.*", app.json, "app.config.*", ios/**, android/**, .github/**]
+generated: []
+mirror: {}

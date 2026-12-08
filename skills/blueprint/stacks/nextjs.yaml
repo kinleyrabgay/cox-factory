@@ -1,0 +1,21 @@
+# Preset: Next.js App Router.
+stack: nextjs
+commands:
+  install: npm ci
+  dev: npm run dev
+  lint: npm run lint
+  types: npx tsc --noEmit
+  test: npx vitest run
+  e2e: npx playwright test
+  build: npm run build
+surfaces:
+  ui: { kind: browser, url: "http://localhost:3000", widths: [375, 768, 1440] }
+rules:
+  - { id: NX-1, level: block, rule: "Server Components by default; 'use client' only for interactivity, at the smallest leaf." }
+  - { id: NX-2, level: block, rule: "Mutations go through Server Actions or route handlers that validate input (zod or the repo's schema lib) and check auth." }
+  - { id: NX-3, level: block, rule: "Secrets and server-only modules never reach client components (import 'server-only')." }
+  - { id: NX-4, level: warn,  rule: "Fetch in Server Components with explicit caching/revalidation; no client-side fetch for initial data." }
+  - { id: NX-5, level: block, rule: "Every route segment that fetches has loading and error states." }
+protected: [package.json, "*-lock.*", "next.config.*", "middleware.*", tsconfig*.json, .github/**]
+generated: []
+mirror: {}
