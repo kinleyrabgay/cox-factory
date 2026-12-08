@@ -1,0 +1,13 @@
+
+ RUN  v5.0.5 /Users/rabgay/Desktop/SELISE/cox
+
+
+ Test Files  54 passed (54)
+      Tests  586 passed (586)
+   Start at  17:05:02
+   Duration  4.00s (tests 77%, import 17%, transform 5%, worker 1%)
+
+    Isolate  54 workers spawned · ~90ms startup each (spawn + environment, per file)
+             at least ~396ms faster with isolate: false — reuses workers across files instead of one per file
+
+exit 0

@@ -1,0 +1,67 @@
+$ git log -1 --oneline
+2be78b9 docs(changelog): cox-factory in Cox for 0.0.1
+$ git status --porcelain
+ M CHANGELOG.md
+ M README.md
+ M src/cli/tui/app.ts
+ M src/cli/tui/screen.ts
+ M src/cli/tui/views.ts
+ M src/shared/index.ts
+ M test/cli-tui.test.ts
+?? .plan/
+?? assets/brand/cox-mark-1024.png
+?? assets/brand/cox-mark-512.png
+?? src/cli/tui/prefs.ts
+?? src/shared/duration.ts
+?? test/shared-duration.test.ts
+$ git status --porcelain -uall (human files)
+ M CHANGELOG.md
+ M README.md
+ M src/cli/tui/app.ts
+ M src/cli/tui/screen.ts
+ M src/cli/tui/views.ts
+ M test/cli-tui.test.ts
+?? assets/brand/cox-mark-1024.png
+?? assets/brand/cox-mark-512.png
+?? src/cli/tui/prefs.ts
+$ git diff --stat
+ CHANGELOG.md          |   8 +
+ README.md             |   2 +-
+ src/cli/tui/app.ts    | 574 ++++++++++++++++++++++++++++++----------
+ src/cli/tui/screen.ts | 313 +++++++++++++++++++++-
+ src/cli/tui/views.ts  | 712 +++++++++++++++++++++++++++++++++++++++++---------
+ src/shared/index.ts   |   1 +
+ test/cli-tui.test.ts  | 268 ++++++++++++++++++-
+ 7 files changed, 1600 insertions(+), 278 deletions(-)
+$ git diff --stat (human files)
+ CHANGELOG.md          |   8 +
+ README.md             |   2 +-
+ src/cli/tui/app.ts    | 574 ++++++++++++++++++++++++++++++----------
+ src/cli/tui/screen.ts | 313 +++++++++++++++++++++-
+ src/cli/tui/views.ts  | 712 +++++++++++++++++++++++++++++++++++++++++---------
+ test/cli-tui.test.ts  | 268 ++++++++++++++++++-
+ 6 files changed, 1599 insertions(+), 278 deletions(-)
+$ mtimes of human files
+Dec  8 17:02:42 2026  src/cli/tui/app.ts
+Dec  8 16:56:33 2026  src/cli/tui/prefs.ts
+Dec  8 17:01:39 2026  src/cli/tui/screen.ts
+Dec  4 11:26:14 2026  src/cli/tui/state.ts
+Dec  8 17:01:39 2026  src/cli/tui/views.ts
+Dec  8 17:02:52 2026  test/cli-tui.test.ts
+Dec  8 17:03:18 2026  README.md
+Dec  8 17:03:18 2026  CHANGELOG.md
+Dec  8 13:28:39 2026  assets/brand/cox-glyph.svg
+Dec  8 13:28:39 2026  assets/brand/cox-lockup.svg
+Dec  8 16:45:33 2026  assets/brand/cox-mark-1024.png
+Dec  8 16:45:33 2026  assets/brand/cox-mark-512.png
+Dec  8 13:28:39 2026  assets/brand/cox-mark.svg
+$ mtimes of goal files
+Dec  8 17:02:34 2026  src/shared/duration.ts
+Dec  8 17:02:41 2026  src/shared/index.ts
+Dec  8 17:02:26 2026  test/shared-duration.test.ts
+$ git stash list / branches
++ chore/next-16.4.2
+  chore/rename-to-cox
+  feat/web-shell-revamp
+  feat/workspace-projects
+* main

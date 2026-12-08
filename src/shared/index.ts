@@ -3,4 +3,5 @@ export * from './constants.js';
 export * from './enums.js';
 export * from './usage/reducer.js';
 export * from './text.js';
+export * from './duration.js';
 export type * from './types/index.js';

@@ -1,0 +1,23 @@
+
+ RUN  v5.0.5 /Users/rabgay/Desktop/SELISE/cox
+
+ ✓ test/shared-duration.test.ts > formatDuration > returns an en dash for null 1ms
+ ✓ test/shared-duration.test.ts > formatDuration > returns an en dash for undefined 0ms
+ ✓ test/shared-duration.test.ts > formatDuration > returns an en dash for NaN 0ms
+ ✓ test/shared-duration.test.ts > formatDuration > returns an en dash for -1 0ms
+ ✓ test/shared-duration.test.ts > formatDuration > returns an en dash for Infinity 0ms
+ ✓ test/shared-duration.test.ts > formatDuration > formats 0 ms as 0s 0ms
+ ✓ test/shared-duration.test.ts > formatDuration > formats 999 ms as 1s 0ms
+ ✓ test/shared-duration.test.ts > formatDuration > formats 59499 ms as 59s 0ms
+ ✓ test/shared-duration.test.ts > formatDuration > formats 60000 ms as 1m 0ms
+ ✓ test/shared-duration.test.ts > formatDuration > formats 3599999 ms as 1h 0m 0ms
+ ✓ test/shared-duration.test.ts > formatDuration > formats 3600000 ms as 1h 0m 0ms
+ ✓ test/shared-duration.test.ts > formatDuration > formats 4800000 ms as 1h 20m 0ms
+ ✓ test/shared-duration.test.ts > formatDuration > is re-exported from the shared index 0ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  17:03:35
+   Duration  74ms (import 43%, transform 33%, tests 13%, worker 10%)
+
+exit=0
