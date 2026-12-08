@@ -176,6 +176,20 @@ export const GoalSchema = z.object({
       computedAt: z.string(),
     })
     .optional(),
+  /** Business-analyst mode: the team had an analyst when the goal started (Discover and Accept steps run). */
+  ba: z.boolean().optional(),
+  /** The analyst's requirements (problem, users, stories, acceptance criteria). Goes into brief.md and the Planner's prompt. */
+  requirements: z.string().optional(),
+  /** The analyst's acceptance check of the latest round. A fail turns gaps into bug tasks. */
+  acceptance: z
+    .object({
+      round: z.number(),
+      verdict: z.enum(['pass', 'fail']),
+      at: z.string(),
+      summary: z.string(),
+      gaps: z.array(z.string()).default([]),
+    })
+    .optional(),
   /** Round in which the security review last completed (re-reviewed after each fix round). */
   securityReviewedRound: z.number().optional(),
   /** The human approved a high-risk diff at this score (re-asked if the score grows). */
@@ -295,13 +309,15 @@ export const SettingsSchema = z.object({
   /** Model/effort per workflow phase; unset = bot's own setting, then project default. */
   models: z
     .object({
+      discovery: PhaseModel.default({}),
       planning: PhaseModel.default({}),
       build: PhaseModel.default({}),
       security: PhaseModel.default({}),
       testing: PhaseModel.default({}),
+      acceptance: PhaseModel.default({}),
       reporting: PhaseModel.default({}),
     })
-    .default({ planning: {}, build: {}, security: {}, testing: {}, reporting: {} }),
+    .default({ discovery: {}, planning: {}, build: {}, security: {}, testing: {}, acceptance: {}, reporting: {} }),
   budgets: z
     .object({
       /** USD per goal; null = no cap. */

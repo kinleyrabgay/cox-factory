@@ -429,6 +429,7 @@ function workflow(diff: () => string, scripts: Record<string, Script> = {}) {
   const root = tmp();
   const project = new Project(root);
   project.init();
+  project.bots.delete('business-analyst'); // the classic flow: no Discover/Accept
   project.config.update({ permissionMode: 'auto' });
   const hub = new Hub(project.paths.runs);
   const notifications = new NotificationService(hub, project.paths.inboxFile);

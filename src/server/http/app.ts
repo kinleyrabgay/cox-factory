@@ -60,6 +60,8 @@ import { reviewRoutes, teamsPublicRoutes, teamsRoutes, trackerRoutes } from './r
 import type { TrackerService } from '../integrations/issues/tracker.service.js';
 import type { TeamsService } from '../intake/teams/teams.service.js';
 import type { PrReviewService } from '../review/pr-review.service.js';
+import type { RequirementsService } from '../requirements/requirements.service.js';
+import { requirementsRoutes } from './routes/requirements.routes.js';
 import type { TrackerId } from '../../shared/types/index.js';
 import { autopilotRoutes } from './routes/autopilot.routes.js';
 import type { AutopilotService } from '../autopilot/autopilot.service.js';
@@ -107,6 +109,8 @@ export interface AppDeps {
   teams?: TeamsService;
   /** PR review from a link. */
   reviews?: PrReviewService;
+  /** Business-analyst requirements packs (no goal). */
+  requirements?: RequirementsService;
   /** Shared team room (members over the LAN or a tunnel). */
   room?: RoomService;
   /** Incident autopilot (Sentry → reproduce → failing test → fix → verify). */
@@ -159,6 +163,7 @@ export function createApp(deps: AppDeps) {
   goalRoutes(api, deps.goals, deps.humanAudit, deps.project.goalTemplates);
   blueprintRoutes(api, deps.project, deps.goals, deps.humanAudit);
   todoRoutes(api, new TodoStore(deps.project.paths.todosFile), deps.hub, deps.goals);
+  if (deps.requirements) requirementsRoutes(api, deps.requirements);
   memoryRoutes(api, deps.project, deps.humanAudit);
   goalTemplateRoutes(api, deps.project, deps.humanAudit);
   settingsRoutes(api, deps.project, deps.secrets, deps.hub, deps.humanAudit);

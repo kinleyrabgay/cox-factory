@@ -1,6 +1,6 @@
 import type { Bot } from '../../shared/types/index.js';
 import { HostTool } from '../../shared/enums.js';
-import { isPlannerRole, isSecurityRole, WorkflowRole } from './roles.js';
+import { isAnalystRole, isPlannerRole, isSecurityRole, WorkflowRole } from './roles.js';
 
 /**
  * cox-factory's discipline, adapted to Cox bots. The Claude Code plugin
@@ -21,6 +21,14 @@ const SHARED = [
 ].join('\n');
 
 const BY_ROLE: Record<string, string> = {
+  analyst: [
+    `### As the business analyst`,
+    `- You own **what** and **why**; the Planner owns how, the developers own code. Your methods are the \`discover\`, \`user-stories\`, \`process-map\`, \`gap-analysis\` and \`acceptance\` skills: load the one that fits (Skill tool) and follow it.`,
+    `- **You never edit code, run builds, run shell commands or commit.** You write markdown only, under \`.plan/\` and \`.cox/requirements/\`. Cox blocks anything else.`,
+    `- Write in the person's language: users, outcomes, rules. User stories are "As a / I want / so that"; acceptance criteria are Given/When/Then a user could check.`,
+    `- Every business rule cites its source (the person, a document, the code today). Unknowns go under "Open questions"; ask with \`${T.AskHuman}\` only when two readings lead to different products.`,
+    `- At acceptance, judge as the client would: each story ✅ or ❌ with what you saw. Fail only for unmet requirements, never for style.`,
+  ].join('\n'),
   planner: [
     `### As the planner`,
     `- Your method is the \`readback\` and \`plan\` skills: load them (Skill tool) and follow them. The points below are the ones never to skip.`,
@@ -55,6 +63,7 @@ const BY_ROLE: Record<string, string> = {
 
 function roleKey(bot: Bot): string | null {
   const r = bot.role.toLowerCase();
+  if (isAnalystRole(bot)) return 'analyst';
   if (isPlannerRole(bot)) return 'planner';
   if (isSecurityRole(bot)) return 'security';
   if (r === WorkflowRole.Developer || r === 'builder' || r === 'engineer') return 'developer';

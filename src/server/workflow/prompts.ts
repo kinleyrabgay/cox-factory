@@ -20,6 +20,7 @@ export function planPrompt(goal: Goal, roles: TeamRoles, existing: Task[]): stri
     `# Plan goal ${goal.id}: ${goal.title}`,
     `The human's request:`,
     fence(goal.brief),
+    goal.requirements ? `## Requirements from the business analyst (the human sees them with your plan)\n${goal.requirements.trim()}\n\nPlan against these: every user story's acceptance criteria must be covered by a task. Keep the analyst's words for the outcomes; your readback may be short and point to them.` : '',
     goal.guidance ? `## How to approach this ${goal.template ? `"${goal.template.name}" ` : ''}goal (team template)\n${goal.guidance.trim()}` : '',
     replan && goal.feedback ? `## The human reviewed your previous plan and asked for changes\n${fence(goal.feedback)}` : '',
     replan && existing.length
@@ -164,4 +165,118 @@ export function verifyPrompt(goal: Goal, tasks: Task[], previous: { scenarios: u
   ]
     .filter(Boolean)
     .join('\n\n');
+}
+
+// ---------- business analyst ----------
+
+/** The sections every requirements pack has, in order (discovery, standalone packs and brief.md). */
+export const REQUIREMENTS_OUTLINE = [
+  '## Problem',
+  '<one paragraph: what is wrong or missing today, for whom, and what it costs them>',
+  '## Users',
+  '- <who is affected; their role and what they are trying to do>',
+  '## Current flow (as-is)',
+  '<steps today, or a ```mermaid flowchart``` when it helps>',
+  '## Future flow (to-be)',
+  '<steps after the change>',
+  '## User stories',
+  '### US-1 <short title>',
+  'As a <user>, I want <capability>, so that <benefit>.',
+  '**Acceptance criteria**',
+  '- Given <context>, when <action>, then <observable result>',
+  '## Business rules',
+  '- BR-1 <rule, with the source: the person, existing code, a document>',
+  '## Out of scope',
+  '- <what this will not do>',
+  '## Open questions',
+  '- <questions for the client or product owner; mark the ones that block>',
+  '## Assumptions',
+  '- <what you assumed instead of asking>',
+].join('\n');
+
+const ANALYST_RULES = [
+  `- You are the business analyst. **You never edit code, run builds or commit.** You may only write markdown under \`.plan/\` and \`.cox/requirements/\`.`,
+  `- Use the person's language, not code terms. Name users and outcomes, not classes or endpoints.`,
+  `- Read the code only to learn how things work today (the as-is flow, existing rules), and the blueprint's PRODUCT.md for what the team already decided. Cite where a business rule comes from.`,
+  `- Acceptance criteria are Given/When/Then and observable by a user. No "works well", no implementation details.`,
+];
+
+/** Discover: the analyst turns the person's request into requirements before anyone plans. */
+export function discoverPrompt(goal: Goal): string {
+  return [
+    `# Discover goal ${goal.id}: ${goal.title}`,
+    `The human's request:`,
+    fence(goal.brief),
+    goal.feedback ? `## The human asked for changes\n${fence(goal.feedback)}` : '',
+    `## Your job`,
+    `Work out what the person needs, then write the requirements the Planner will plan against. The method is the \`discover\` and \`user-stories\` skills: load them (Skill tool) and follow them.`,
+    ...ANALYST_RULES,
+    `- If a question **blocks** you (two readings lead to different products), ask it with \`${T.AskHuman}\` and wait. Otherwise list it under "Open questions" and carry on with a stated assumption.`,
+    `## Answer with the requirements, in this shape (markdown, nothing before it)`,
+    fence(REQUIREMENTS_OUTLINE),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+/** Standalone requirements pack (no goal): `cox ba "<idea>"`. */
+export function requirementsPrompt(idea: string): string {
+  return [
+    `# Requirements pack`,
+    `The person's idea or request:`,
+    fence(idea),
+    `## Your job`,
+    `Write a requirements pack the team (or a client) can review before any planning or code. The method is the \`discover\`, \`user-stories\` and \`process-map\` skills: load them (Skill tool) and follow them. Nothing gets built from this run.`,
+    ...ANALYST_RULES,
+    `- Don't block on questions: put them under "Open questions", marked **(blocking)** where they are, so the person can take them to the client.`,
+    `## Answer with the pack, in this shape (markdown, nothing before it)`,
+    fence(REQUIREMENTS_OUTLINE),
+  ].join('\n\n');
+}
+
+/** Accept: the analyst checks the result against the requirements, like the client would. */
+export function acceptancePrompt(goal: Goal, tasks: Task[]): string {
+  return [
+    `# Acceptance check for goal ${goal.id}: ${goal.title} (round ${goal.round})`,
+    `The human's request:`,
+    fence(goal.brief),
+    goal.requirements ? `## The requirements you wrote\n${goal.requirements.trim()}` : '',
+    goal.plan ? `## Plan overview\n${goal.plan}` : '',
+    `## Work done`,
+    tasks.map((t) => `- ${taskLine(t)}`).join('\n') || '(none)',
+    `## Your job`,
+    `Check the result as the client would, story by story. The method is the \`acceptance\` skill: load it (Skill tool) and follow it.`,
+    ...ANALYST_RULES,
+    `- Look at the real thing: the running app (\`${T.BrowserOpen}\`) when there is UI, the QA evidence and task logs (\`${T.TaskGet}\`), the diff when there is no UI. Each Given/When/Then gets ✅ or ❌ with what you saw.`,
+    `- Fail only for a requirement that is not met (a story, a criterion, a business rule). Code style and ideas for later go under "Noticed".`,
+    `- Each gap is one sentence a developer can act on: the story id, what the user should see, what they see now.`,
+    `## Answer`,
+    `A short markdown report (story → ✅/❌ → evidence), then **last**, this JSON block:`,
+    fence('```json\n{"verdict": "pass" | "fail", "gaps": ["US-2: <what the user should see> — <what happens now>"]}\n```'),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
+/** The verdict at the end of the analyst's acceptance report. Unreadable → null (the engine asks the human). */
+export function parseAcceptance(text: string): { verdict: 'pass' | 'fail'; gaps: string[] } | null {
+  const blocks = [...text.matchAll(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/g)].map((m) => m[1]!);
+  const raw = blocks.at(-1) ?? /\{[^{}]*"verdict"[^{}]*\}/.exec(text)?.[0];
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as { verdict?: unknown; gaps?: unknown };
+    if (v.verdict !== 'pass' && v.verdict !== 'fail') return null;
+    const gaps = Array.isArray(v.gaps) ? v.gaps.filter((g): g is string => typeof g === 'string' && !!g.trim()).map((g) => g.trim()) : [];
+    if (v.verdict === 'fail' && !gaps.length) return { verdict: 'fail', gaps: ['The analyst rejected the result without naming a gap: read the acceptance report in review.md.'] };
+    return { verdict: v.verdict, gaps };
+  } catch {
+    return null;
+  }
+}
+
+/** The requirements in the analyst's answer: from its first heading (drops any preamble). */
+export function requirementsOf(text: string): string {
+  const t = text.trim();
+  const at = t.search(/^#{1,3} /m);
+  return (at > 0 ? t.slice(at) : t).trim();
 }

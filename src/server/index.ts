@@ -64,6 +64,9 @@ import { GoalWatch, startedBuilding } from './intake/goal-watch.js';
 import { IntakeService } from './intake/intake.service.js';
 import { TeamsService } from './intake/teams/teams.service.js';
 import { PrReviewService } from './review/pr-review.service.js';
+import { analystGuard } from './safety/analyst-guard.js';
+import { RequirementsService } from './requirements/requirements.service.js';
+import { isAnalystRole } from './workflow/roles.js';
 import { AUTOPILOT_TEMPLATE, AutopilotService, type AutopilotGoals } from './autopilot/autopilot.service.js';
 import { designReference, FIGMA_TOKEN_SECRET } from './autopilot/design.js';
 import { loadProject, ProjectRegistry } from '../core/workspaces/index.js';
@@ -128,9 +131,14 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   });
   // cox-factory guard: the same rules as the Claude Code hook, checked in the folder the bot works in.
   permissions.useFactoryGuard((botId, tool, input) => {
-    if (!factoryEnabled()) return null;
     const wt = project.goals.get(hub.contextOf(botId)?.goalId ?? '')?.worktree;
-    return factoryGuard(tool, input, wt && fs.existsSync(wt.path) ? wt.path : project.root, project.root);
+    const cwd = wt && fs.existsSync(wt.path) ? wt.path : project.root;
+    // Business analysts never develop: enforced even with the factory layer off.
+    const bot = project.bots.get(botId);
+    const ba = bot && isAnalystRole(bot) ? analystGuard(tool, input, [cwd, project.root]) : null;
+    if (ba) return ba;
+    if (!factoryEnabled()) return null;
+    return factoryGuard(tool, input, cwd, project.root);
   });
   const sessions = new SessionStore(project.paths.sessionsFile);
   const notifications = new NotificationService(hub, project.paths.inboxFile);
@@ -436,6 +444,15 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     audit: (e) => audit.record(e),
     repos: () => registry.list().filter((r) => !r.primary).map((r) => ({ id: r.id, root: r.root })),
   });
+  const requirements = new RequirementsService({
+    root: project.root,
+    file: project.paths.requirementsFile,
+    dir: project.paths.requirementsDir,
+    bots: () => project.bots.list(),
+    dispatch: (botId, text, o) => team.dispatch(botId, text, 'human', { cwd: o.cwd }),
+    startGoal: (brief, title, reqs) => goals.start(brief, title, [], undefined, [], { requirements: reqs }),
+    changed: (packs) => hub.state({ type: StateType.Requirements, requirements: packs }),
+  });
   const runnerOpts = { root: project.root, port: opts.port, provider: provider.id, logFile: project.paths.daemonLog };
   const automation = new AutomationService({
     repo: new AutomationRepository(
@@ -561,6 +578,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     trackers,
     teams,
     reviews,
+    requirements,
     autopilot,
     humanName,
     boardChanged,

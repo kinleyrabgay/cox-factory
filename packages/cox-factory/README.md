@@ -241,6 +241,18 @@ Each role's method is a skill, so there is one copy of it. The agents below load
 | `prove` | Checks and test cases on the real surfaces, intent check, evidence | `cox-qa` · Cox QA |
 | `security-pass` | Only exploitable issues the diff adds, each with an exploit path; checklists per stack (web, Node, Python, mobile) | `cox-security` · Cox Security Auditor |
 
+### Business analyst skills
+
+For requirements work. None of them write code.
+
+| Skill | What it does |
+|---|---|
+| `/discover` | Turns a request or client note into a requirements pack: problem, users, as-is/to-be flow, user stories with Given/When/Then criteria, business rules with sources, out of scope, open questions. |
+| `/user-stories` | Writes or fixes stories: a specific user, a real benefit, observable criteria, edge cases, split well, checked against INVEST. |
+| `/process-map` | Maps a process as-is and to-be as a mermaid swimlane with pain points and a step table. |
+| `/gap-analysis` | Compares today with a spec, document or reference product: each gap with impact, MoSCoW priority and the story that closes it. |
+| `/acceptance` | UAT: checks finished work against the requirements story by story, like the client, and ends with a pass/fail verdict and actionable gaps. |
+
 ### Skills for everyday work
 
 | Skill | What it does |
@@ -258,6 +270,7 @@ In Claude Code they are `/cox-factory:plan`, `/cox-factory:review` and so on (or
 
 | Agent | Job |
 |---|---|
+| `cox-analyst` | Business analyst: requirements before planning, acceptance after proof; never writes code |
 | `cox-scout` | Read-only brief: areas, files to copy, data gaps, rules in play, open questions |
 | `cox-planner` | The plan folder: goal, acceptance criteria, test seams, phases, test cases |
 | `cox-builder` | One task, test first, following the blueprint's example files |

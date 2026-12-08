@@ -58,10 +58,12 @@ export const SECTION_GROUPS: { label: string; ids: SettingsSection[] }[] = [
 
 /** Phases a model can be chosen for, in workflow order (chat uses each bot's own setting). */
 export const PHASES: { id: Exclude<WorkPhase, typeof WorkPhase.Chat>; label: string; hint: string }[] = [
+  { id: WorkPhase.Discovery, label: "Discovery", hint: "Business Analyst writes the requirements" },
   { id: WorkPhase.Planning, label: "Planning", hint: "Planner investigates and drafts tasks" },
   { id: WorkPhase.Build, label: "Build", hint: "Developer implements each task" },
   { id: WorkPhase.Security, label: "Security review", hint: "Security Auditor reviews risky changes" },
   { id: WorkPhase.Testing, label: "Testing", hint: "QA verifies the work" },
+  { id: WorkPhase.Acceptance, label: "Acceptance", hint: "Business Analyst checks the result like the client" },
   { id: WorkPhase.Reporting, label: "Reporting", hint: "Team Lead writes the final report" },
 ]
 
@@ -72,6 +74,7 @@ export const DATA_FILES: { path: string; committed: boolean; what: string }[] = 
   { path: ".cox/mcp.json, sentry.json, github/", committed: true, what: "Team integrations (tokens are references, never values)" },
   { path: ".cox/schedules.json, triggers.json", committed: true, what: "Team automation; each item runs only on its owner's machine" },
   { path: ".cox/context/", committed: true, what: "Repo map (INDEX.md) and module cards, with your notes and decisions; in a workspace, the links between repos people confirmed or added" },
+  { path: ".cox/requirements/", committed: true, what: "Business-analyst requirements packs (cox ba)" },
   { path: ".cox/runs/board.json", committed: false, what: "Your goals and tasks" },
   { path: ".cox/runs/settings.local.json, config.local.json", committed: false, what: "Your personal overrides (port, permission mode, models…)" },
   { path: ".cox/runs/schedules.json, triggers.json", committed: false, what: "Your personal automation" },

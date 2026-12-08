@@ -224,6 +224,7 @@ describe('goal runner with the factory', () => {
     const root = withBlueprint();
     const project = new Project(root);
     project.init();
+    project.bots.delete('business-analyst'); // the classic flow: no Discover/Accept
     project.config.update({ permissionMode: 'auto' });
     const hub = new Hub(project.paths.runs);
     const id = (p: string) => /goal (G-\d+)/.exec(p)![1]!;

@@ -39,12 +39,14 @@ export const KIND_META: Record<TaskKind, { label: string; icon: LucideIcon; tone
  * Goal status: label, tone, whether it is live (pulsing dot), and `dot` for places that draw their own.
  */
 export const GOAL_STATUS_META: Record<GoalStatus, { label: string; tone: Tone; live?: boolean; dot: string }> = {
+  [GoalStatus.Discovering]: { label: "Discovering", tone: "info", live: true, dot: "bg-info animate-pulse" },
   [GoalStatus.Planning]: { label: "Planning", tone: "info", live: true, dot: "bg-info animate-pulse" },
   [GoalStatus.AwaitingApproval]: { label: "Needs review", tone: "warning", live: true, dot: "bg-warning animate-pulse" },
   [GoalStatus.Building]: { label: "Building", tone: "brand", live: true, dot: "bg-brand animate-pulse" },
   [GoalStatus.Securing]: { label: "Security review", tone: "danger", live: true, dot: "bg-danger animate-pulse" },
   [GoalStatus.Testing]: { label: "Testing", tone: "brand", live: true, dot: "bg-brand animate-pulse" },
   [GoalStatus.Verifying]: { label: "Verifying", tone: "brand", live: true, dot: "bg-brand animate-pulse" },
+  [GoalStatus.Accepting]: { label: "Acceptance", tone: "brand", live: true, dot: "bg-brand animate-pulse" },
   [GoalStatus.Reporting]: { label: "Reporting", tone: "info", live: true, dot: "bg-info animate-pulse" },
   [GoalStatus.Paused]: { label: "Paused", tone: "warning", dot: "bg-warning" },
   [GoalStatus.Done]: { label: "Done", tone: "success", dot: "bg-success" },
@@ -54,15 +56,23 @@ export const GOAL_STATUS_META: Record<GoalStatus, { label: string; tone: Tone; l
 
 /** The visible steps of a goal run, in order. */
 export const PHASES = [
+  { key: "discover", label: "Discover", ba: true },
   { key: "plan", label: "Plan" },
   { key: "review", label: "Review" },
   { key: "build", label: "Build" },
   { key: "security", label: "Security" },
   { key: "test", label: "Test" },
   { key: "verify", label: "Verify" },
+  { key: "accept", label: "Accept", ba: true },
   { key: "report", label: "Report" },
   { key: "done", label: "Done" },
 ] as const
+
+export type Phase = (typeof PHASES)[number]
+export type PhaseKey = Phase["key"]
+
+/** The steps a goal shows: Discover and Accept only when a business analyst is on it. */
+export const phasesFor = (goal: { ba?: boolean }): readonly Phase[] => PHASES.filter((p) => !("ba" in p) || goal.ba)
 
 export const AUTOSAVE_DELAY_MS = 600
 export const UNASSIGNED = "__none__"

@@ -6,7 +6,7 @@ import { GoalStatus, type Goal, type Task } from "@shared"
 import { cn } from "@/lib/utils"
 import { Input } from "@/components/ui/input"
 import { ToneBadge } from "@/components/kit/badge"
-import { GOAL_STATUS_META } from "../constants"
+import { GOAL_STATUS_META, phasesFor } from "../constants"
 import { phaseIndex } from "../lib/goal-phase"
 import { PhaseBar } from "./phase-stepper"
 
@@ -66,7 +66,7 @@ export function GoalList({
                   </ToneBadge>
                 </span>
                 <span className={cn("line-clamp-2 text-sm leading-snug", on && "font-medium")}>{g.title}</span>
-                <PhaseBar current={phaseIndex(g, tasksOf.get(g.id) ?? [])} waiting={WAITING.has(g.status)} />
+                <PhaseBar current={phaseIndex(g, tasksOf.get(g.id) ?? [])} phases={phasesFor(g)} waiting={WAITING.has(g.status)} />
               </button>
             </li>
           )

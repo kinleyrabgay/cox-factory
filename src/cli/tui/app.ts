@@ -2,7 +2,7 @@ import readline from 'node:readline';
 import { PassThrough } from 'node:stream';
 import open from 'open';
 import { AgentEventType, BotStatus, ClientMessageType, HostTool, ServerMessageKind } from '../../shared/enums.js';
-import type { Todo, AutomationSnapshot, Bot, BotMemory, ClientMessage, Goal, InboxView, MemorySuggestion, SecurityFinding, ServerMessage, Task } from '../../shared/types/index.js';
+import type { Todo, RequirementsPack, AutomationSnapshot, Bot, BotMemory, ClientMessage, Goal, InboxView, MemorySuggestion, SecurityFinding, ServerMessage, Task } from '../../shared/types/index.js';
 import type { CoxClient, CoxSocket } from '../factory/client.js';
 import { ansi, bigLogo, c, Canvas, clickable, fg, logoCells, scrollTo, setTheme, THEME, themeName, width } from './screen.js';
 import { initialTheme, loadPrefs, savePrefs } from './prefs.js';
@@ -381,7 +381,7 @@ export async function runTui(client: CoxClient): Promise<void> {
 
   // ── data ───────────────────────────────────────────────────────────────────
   async function refresh() {
-    const [bots, goals, tasks, inbox, automation, findings, todos] = await Promise.allSettled([
+    const [bots, goals, tasks, inbox, automation, findings, todos, requirements] = await Promise.allSettled([
       client.get<Bot[]>('/bots'),
       client.get<Goal[]>('/goals'),
       client.get<Task[]>('/tasks'),
@@ -389,6 +389,7 @@ export async function runTui(client: CoxClient): Promise<void> {
       client.get<AutomationSnapshot>('/automation'),
       client.get<SecurityFinding[] | { findings: SecurityFinding[] }>('/security/findings'),
       client.get<Todo[]>('/todos'),
+      client.get<RequirementsPack[]>('/requirements'),
     ]);
     const ok = <T>(r: PromiseSettledResult<T>) => (r.status === 'fulfilled' ? r.value : undefined);
     const f = ok(findings);
@@ -403,6 +404,7 @@ export async function runTui(client: CoxClient): Promise<void> {
       ...(f ? { findings: Array.isArray(f) ? f : (f.findings ?? []) } : {}),
       ...(memory ? { memory } : {}),
       ...(ok(todos) ? { todos: ok(todos)! } : {}),
+      ...(ok(requirements) ? { requirements: ok(requirements)! } : {}),
     };
     schedule();
   }

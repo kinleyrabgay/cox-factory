@@ -546,6 +546,7 @@ describe('a goal across repos', () => {
     const api = gitRepo('goal-api-', { 'src/server.ts': 'export const server = 1;\n' });
     const project = new Project(web);
     project.init();
+    project.bots.delete('business-analyst'); // the classic flow: no Discover/Accept
     project.config.update({ permissionMode: 'auto' });
     sh(web, 'add', '-A');
     sh(web, 'commit', '-q', '-m', 'cox');

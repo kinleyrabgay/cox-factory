@@ -17,6 +17,7 @@ const MEMBER_READ: readonly RegExp[] = [
   /^\/goals$/,
   /^\/goals\/[^/]+\/(changes|timeline|proof|proof\/files\/[^/]+)$/,
   /^\/goal-templates$/,
+  /^\/requirements(\/[^/]+)?$/,
   /^\/budgets$/,
   /^\/context\/(status|graph|index|files|file|find|asks|tour|docs|module\/[^/]+)$/,
   /^\/insights$/,

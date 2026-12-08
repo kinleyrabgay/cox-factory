@@ -18,8 +18,11 @@ export const FACTORY_SOURCE = 'cox-factory';
 const NOT_IN_COX = new Set(['cox-mode']);
 
 /** Which factory skills each role uses (matched on the bot's role, lowercased). */
+const ANALYST_ALIASES = new Set(['analyst', 'ba', 'business-analyst', 'business analyst']);
+
 export const ROLE_SKILLS: Record<string, string[]> = {
   lead: ['review', 'blueprint', 'triage', 'sentry-triage', 'teach-me'],
+  analyst: ['discover', 'user-stories', 'process-map', 'gap-analysis', 'acceptance', 'readback', 'triage', 'teach-me'],
   planner: ['readback', 'plan', 'investigate'],
   developer: ['build-slice', 'debug', 'babysit-pr'],
   qa: ['prove'],
@@ -134,7 +137,8 @@ export function syncFactorySkills(project: Project, opts: { force?: boolean; ass
     const st = readState(project);
     const library = new Set(project.library.list().map((s) => s.name));
     for (const bot of project.bots.list()) {
-      const wanted = (ROLE_SKILLS[bot.role.toLowerCase()] ?? []).filter((s) => library.has(s) && !st.assigned.includes(`${bot.id}:${s}`));
+      const role = bot.role.toLowerCase();
+      const wanted = (ROLE_SKILLS[ANALYST_ALIASES.has(role) ? 'analyst' : role] ?? []).filter((s) => library.has(s) && !st.assigned.includes(`${bot.id}:${s}`));
       if (!wanted.length) continue;
       const add = wanted.filter((s) => !bot.skills.includes(s));
       if (add.length) project.bots.update(bot.id, { skills: [...bot.skills, ...add] });

@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Business analyst mode.** A Business Analyst bot (`BA`, role `analyst`) joins the default team. It owns the requirements and never develops: Cox blocks shell commands and any write outside `.plan/` and `.cox/requirements/`.
+  - **Discover** before planning: problem, users, as-is/to-be flow, user stories with Given/When/Then criteria, business rules, open questions. They go into `brief.md` and the Planner plans against them.
+  - **Accept** after test and proof: the BA checks the result like the client would. A fail turns each gap into a bug task for the Developer and runs another round; a pass goes to the report. The verdict shows in the goal header.
+  - **`cox ba "<idea>"`**: requirements packs without a goal, in `.cox/requirements/` (shared through git), with `list`, `show`, `edit`, `goal` and `rm`. Also in the web Inbox (Requirements panel) and `cox ui` (Inbox, `b`).
+  - **cox-factory skills** `discover`, `user-stories`, `process-map`, `gap-analysis` and `acceptance`, and the `cox-analyst` agent. Discovery and Acceptance get their own per-phase model settings.
+  - Teams without an analyst keep the classic flow. Existing projects: `cox init` adds the Business Analyst without touching your bots.
+
 ### Fixed
 
 - **PR reviews use the base branch's rules.** `cox pr-review` replaces the checkout's `.cox/blueprint` with the base branch's copy and puts those rules in the prompt, so a PR that loosens a rule is not judged by its own change (that change is reviewed as a proposed rule edit). Before, the rules came from your local checkout, whichever branch it was on.

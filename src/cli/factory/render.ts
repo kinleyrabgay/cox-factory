@@ -4,12 +4,14 @@ import type { BudgetSummary, Goal, GoalChanges, InboxView, StampedEvent, Task } 
 /** Plain text for the terminal and for Claude Code. Colour is added by the caller, if at all. */
 
 export const STATUS_LABEL: Record<Goal['status'], string> = {
+  [GoalStatus.Discovering]: 'Gathering requirements (business analyst)',
   [GoalStatus.Planning]: 'Planning',
   [GoalStatus.AwaitingApproval]: 'Plan ready for review',
   [GoalStatus.Building]: 'Building',
   [GoalStatus.Securing]: 'Security review',
   [GoalStatus.Testing]: 'Testing',
   [GoalStatus.Verifying]: 'Verifying (proof of work)',
+  [GoalStatus.Accepting]: 'Acceptance check (business analyst)',
   [GoalStatus.Reporting]: 'Writing the report',
   [GoalStatus.Paused]: 'Paused',
   [GoalStatus.Done]: 'Done',

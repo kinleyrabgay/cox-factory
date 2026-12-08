@@ -19,6 +19,7 @@ import { applyContextStatus } from "@/features/context/lib/context-store"
 import { applyRoom } from "@/features/room/lib/room-store"
 import { contextPushInView } from "@/features/workspaces/lib/workspace-store"
 import { useTodoStore } from "@/features/todos/lib/todo-store"
+import { useRequirementsStore } from "@/features/requirements/lib/requirements-store"
 
 const set = useAppStore.setState
 
@@ -135,5 +136,7 @@ function applyState(ev: StateEvent) {
       return set((s) => ({ info: s.info ? { ...s.info, config: ev.config, model: ev.config.model } : s.info }))
     case StateType.Todos:
       return useTodoStore.getState().set(ev.todos)
+    case StateType.Requirements:
+      return useRequirementsStore.getState().set(ev.requirements)
   }
 }

@@ -76,8 +76,11 @@ export function renderBrief(goal: Goal): string {
   return [
     `# ${goal.id}: ${goal.title}`,
     readback || '_The readback appears here once the plan is written._',
+    goal.requirements?.trim() ? `## Requirements (business analyst)\n${goal.requirements.trim().replace(/^(#{1,5}) /gm, '#$1 ')}` : '',
     `## Original\n${goal.brief.trim()}`,
-  ].join('\n\n') + '\n';
+  ]
+    .filter(Boolean)
+    .join('\n\n') + '\n';
 }
 
 const taskBlock = (t: Task) =>

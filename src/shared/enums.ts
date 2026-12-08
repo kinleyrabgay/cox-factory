@@ -37,6 +37,8 @@ export type TaskKind = ValueOf<typeof TaskKind>;
 
 /** Lifecycle of a goal run: plan → human review → build → test → report. */
 export const GoalStatus = {
+  /** Business analyst gathering requirements (before planning; only when the team has an analyst). */
+  Discovering: 'discovering',
   Planning: 'planning',
   AwaitingApproval: 'awaiting_approval',
   Building: 'building',
@@ -45,6 +47,8 @@ export const GoalStatus = {
   Testing: 'testing',
   /** Proof of work: record the feature working and run quality checks (between Test and Report). */
   Verifying: 'verifying',
+  /** Business analyst checking the result against the requirements, like a client would (before the report). */
+  Accepting: 'accepting',
   Reporting: 'reporting',
   /** Waiting on the human (blocked task or question) or paused by them. */
   Paused: 'paused',
@@ -121,10 +125,12 @@ export type ActorType = ValueOf<typeof ActorType>;
 
 /** Workflow phases used for model selection and budgets. */
 export const WorkPhase = {
+  Discovery: 'discovery',
   Planning: 'planning',
   Build: 'build',
   Security: 'security',
   Testing: 'testing',
+  Acceptance: 'acceptance',
   Reporting: 'reporting',
   Chat: 'chat',
 } as const;
@@ -380,6 +386,8 @@ export const StateType = {
   Context: 'context',
   /** Your personal todos for this project. */
   Todos: 'todos',
+  /** Business-analyst requirements packs (written without a goal). */
+  Requirements: 'requirements',
 } as const;
 export type StateType = ValueOf<typeof StateType>;
 

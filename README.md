@@ -6,7 +6,7 @@
 
 **A local control room for your AI coding agents.**
 
-Run a team of bots (Team Lead, Planner, Developer, Security Auditor, QA, Reviewer) in any repository.<br>
+Run a team of bots (Team Lead, Business Analyst, Planner, Developer, Security Auditor, QA, Reviewer) in any repository.<br>
 Watch every tool call live, approve risky actions, hand GitHub cards and Sentry errors to the team,<br>
 and schedule work for later: wake up to a reviewed branch and a PR, not surprise edits.
 
@@ -171,11 +171,12 @@ The URL printed on start contains the session token (`?t=…`). If the browser d
 
 ### Team of bots
 
-`cox init` scaffolds six bots from [`templates/bots/`](templates/bots):
+`cox init` scaffolds seven bots from [`templates/bots/`](templates/bots):
 
 | Bot | Avatar | Default tools | Default skills | Reports to |
 |---|---|---|---|---|
 | **Team Lead** | 🧭 | Read, Grep, Glob | review, blueprint | — |
+| **Business Analyst** | BA | Read, Grep, Glob, WebSearch, WebFetch, Write, Edit, Browser | discover, user-stories, process-map, gap-analysis, acceptance, readback | Team Lead |
 | **Planner** | 🗺️ | Read, Grep, Glob, WebSearch, WebFetch | repo-explore, readback, plan | Team Lead |
 | **Developer** | 🛠️ | Read, Grep, Glob, Edit, Write, Bash, Browser | git-workflow, testing, build-slice, debug | Team Lead |
 | **Security Auditor** | 🛡️ | Read, Grep, Glob, Bash | security-pass | Team Lead |
@@ -210,7 +211,7 @@ The URL printed on start contains the session token (`?t=…`). If the browser d
 
 ### Goals: plan → review → build → security → test → verify → report
 
-A **goal** is a piece of work you hand to the team. The goal runner drives it through a fixed lifecycle: **plan → review → build → security → test → verify → report**.
+A **goal** is a piece of work you hand to the team. The goal runner drives it through a fixed lifecycle: **plan → review → build → security → test → verify → report**. With a [Business Analyst](#business-analyst-mode) on the team it becomes **discover → plan → … → verify → accept → report**.
 
 ```mermaid
 stateDiagram-v2
@@ -252,6 +253,16 @@ stateDiagram-v2
 | `done` / `failed` / `cancelled` | Final states. |
 
 After **2 fix rounds** with QA still failing, the runner stops and asks you to review the bug tasks.
+
+### Business analyst mode
+
+The **Business Analyst** owns *what* and *why*; the Planner owns *how*; the developers own the code. The BA **never develops**: no code edits, no shell, no builds, no commits. Cox enforces it in the approval gate (even with `COX_FACTORY=off`): it may only write markdown under `.plan/` and `.cox/requirements/`.
+
+- **Discover** (`discovering`, before planning): the BA turns the request into requirements: problem, users, as-is and to-be flow, user stories with Given/When/Then acceptance criteria, business rules with their source, out of scope, open questions. They go into the goal's `brief.md` and the Planner's prompt; you approve requirements and plan together.
+- **Accept** (`accepting`, after test and proof): the BA checks the result against the requirements like the client would, story by story, and ends with a verdict. **Pass** → report. **Fail** → each gap becomes a `bug` task for the Developer and the goal goes round again (up to the fix-round limit, then it asks you). The verdict shows in the goal header.
+- **Requirements without building.** `cox ba "customers want to export invoices"` writes a requirements pack to `.cox/requirements/R-1-….md` (shared through git) and builds nothing. `cox ba` lists packs; `show`, `edit` (`$EDITOR`), `goal <id>` (start a goal from it: planning starts from these requirements, Discover is skipped) and `rm`. The web Inbox has a **Requirements** panel, and `cox ui` shows them in the Inbox (`b` write one, `v` read, `E` edit, `G` start a goal, `X` delete).
+- **Skills:** `discover`, `user-stories` (INVEST, splitting), `process-map` (mermaid swimlanes), `gap-analysis` (MoSCoW) and `acceptance` (UAT), plus `readback`, `triage` and `teach-me`. Usable from the `/` menu in any chat with the BA.
+- **On or off:** BA mode is on when the team has a bot with role `analyst` (or `ba`, `business-analyst`). Remove the Business Analyst for the classic flow; on an older project, run `cox init` again to add it (it never overwrites your bots). Models for the Discovery and Acceptance phases can be set in Settings like the others.
 
 ### Blueprint, plan folder and intent (the built-in factory)
 
