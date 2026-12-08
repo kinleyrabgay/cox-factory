@@ -71,7 +71,7 @@ describe('parseDraft', () => {
   });
 });
 
-function harness(opts: { fork?: boolean; botAnswer?: string } = {}) {
+function harness(opts: { fork?: boolean; botAnswer?: string; pendingReview?: boolean; postFails?: string } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ar-review-'));
   const calls: { cmd: string; args: string[]; input?: string }[] = [];
   const exec: Exec = async (cmd, args, o) => {
@@ -84,6 +84,8 @@ function harness(opts: { fork?: boolean; botAnswer?: string } = {}) {
         stderr: '',
       };
     if (cmd === 'gh' && args[1] === 'diff') return { code: 0, stdout: DIFF, stderr: '' };
+    if (cmd === 'gh' && args.includes('--jq')) return { code: 0, stdout: opts.pendingReview ? '6083626464\n' : '', stderr: '' };
+    if (cmd === 'gh' && args.includes('--method') && opts.postFails) return { code: 1, stdout: opts.postFails, stderr: 'gh: Unprocessable Entity (HTTP 422)\n' };
     return { code: 0, stdout: '', stderr: '' };
   };
   const strict: (string | null)[] = [];
@@ -153,6 +155,22 @@ describe('PrReviewService', () => {
     expect(payload.comments.map((c) => c.body)).toEqual(['name c better', 'nit: check this']);
     await expect(h.svc.post(r.id, { event: 'COMMENT', by: 'Me' })).rejects.toThrow(/Already posted/);
     expect(h.audits.some((a) => a.startsWith('Posted a request changes review'))).toBe(true);
+  });
+
+  it('says so when the human already has an unsubmitted review on the PR, and posts nothing', async () => {
+    const h = harness({ pendingReview: true });
+    const r = await h.svc.start({ url: '#42', by: 'Me' });
+    await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
+    await expect(h.svc.post(r.id, { event: 'COMMENT', by: 'Me' })).rejects.toThrow(/unsubmitted review on acme\/web#42.*submit or discard it/);
+    expect(h.calls.some((c) => c.args.includes('--method'))).toBe(false);
+    expect(h.svc.get(r.id).state).toBe('ready');
+  });
+
+  it("shows GitHub's reason, not just the HTTP status", async () => {
+    const h = harness({ postFails: JSON.stringify({ message: 'Unprocessable Entity', errors: ['Line could not be resolved'] }) });
+    const r = await h.svc.start({ url: '#42', by: 'Me' });
+    await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
+    await expect(h.svc.post(r.id, { event: 'COMMENT', by: 'Me' })).rejects.toThrow('gh: Unprocessable Entity (HTTP 422) — Unprocessable Entity: Line could not be resolved');
   });
 
   it('marks interrupted reviews as failed on restart', async () => {

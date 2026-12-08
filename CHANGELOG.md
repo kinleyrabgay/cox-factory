@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Posting a PR review failed with a bare "Unprocessable Entity (HTTP 422)"** when you already had an unsubmitted review on that PR on GitHub (GitHub allows one at a time). Cox now checks first and tells you to submit or discard it, and any other GitHub error shows GitHub's own reason instead of just the status.
+
 ## [0.0.3] - 2026-12-08
 
 ### Added

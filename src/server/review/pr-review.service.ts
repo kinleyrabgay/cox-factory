@@ -79,7 +79,7 @@ export class PrReviewService {
 
   private async must(cmd: string, args: string[], cwd: string, input?: string) {
     const out = await this.exec(cmd, args, { cwd, ...(input !== undefined ? { input } : {}) });
-    if (out.code !== 0) throw new Error((out.stderr || out.stdout).trim().split('\n').slice(-3).join(' ') || `${cmd} ${args[0]} failed`);
+    if (out.code !== 0) throw new Error(ghError(out.stderr, out.stdout) || `${cmd} ${args[0]} failed`);
     return out.stdout;
   }
 
@@ -308,6 +308,13 @@ export class PrReviewService {
       body,
       comments: r.comments.map((c) => ({ path: c.path, line: c.line, side: c.side, body: c.severity === 'nit' ? `nit: ${c.body}` : c.body })),
     };
+    // GitHub allows one pending (unsubmitted) review per person per PR, and answers a second with a bare
+    // 422. A pending review is only visible to its author, so any PENDING one here is the human's own.
+    const pending = await this.exec('gh', ['api', `repos/${r.repo}/pulls/${r.number}/reviews`, '--paginate', '--jq', '.[] | select(.state=="PENDING") | .id'], { cwd: this.rootOf(r) });
+    if (pending.code === 0 && pending.stdout.trim())
+      throw new Error(
+        `You have an unsubmitted review on ${r.repo}#${r.number} on GitHub, and GitHub allows only one at a time. Open ${r.url}/files, then submit or discard it ("Finish your review"), and post again.`,
+      );
     await this.must('gh', ['api', '--method', 'POST', `repos/${r.repo}/pulls/${r.number}/reviews`, '--input', '-'], this.rootOf(r), JSON.stringify(payload));
     this.deps.audit({
       kind: AuditKind.GithubWrite,
@@ -430,3 +437,20 @@ const execCmd: Exec = (cmd, args, opts) =>
     if (opts.input !== undefined) child.stdin.end(opts.input);
     else child.stdin.end();
   });
+
+/**
+ * The reason a `gh` call failed. `gh api` prints only "Unprocessable Entity (HTTP 422)" on stderr and
+ * GitHub's explanation as JSON on stdout ({ message, errors }); keep both.
+ */
+export function ghError(stderr: string, stdout: string): string {
+  const head = (stderr || '').trim().split('\n').slice(-3).join(' ');
+  let detail = '';
+  try {
+    const j = JSON.parse(stdout) as { message?: string; errors?: (string | { message?: string; field?: string; code?: string })[] };
+    const errs = (j.errors ?? []).map((e) => (typeof e === 'string' ? e : (e.message ?? [e.field, e.code].filter(Boolean).join(' ')))).filter(Boolean);
+    detail = [j.message, errs.join('; ')].filter(Boolean).join(': ');
+  } catch {
+    if (!head) return (stdout || '').trim().split('\n').slice(-3).join(' ');
+  }
+  return [head, detail].filter(Boolean).join(' — ');
+}
