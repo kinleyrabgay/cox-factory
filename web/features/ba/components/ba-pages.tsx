@@ -1,6 +1,6 @@
 "use client"
 
-import { BookOpenIcon, FolderKanbanIcon, MessageSquareIcon } from "lucide-react"
+import { BookOpenIcon, MessageSquareIcon } from "lucide-react"
 import { useAppStore } from "@/lib/store/app-store"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -9,6 +9,7 @@ import { GithubBoard } from "@/features/github/components/github-board"
 import { RequirementsPanel } from "@/features/requirements/components/requirements-panel"
 import { SettingsPage } from "@/features/settings/components/settings-page"
 import { BaView, useBaStore } from "@/features/ba/lib/ba-route"
+import { BaProjectsPage } from "./ba-projects-page"
 
 function Placeholder({ icon: Icon, title, children }: { icon: React.ComponentType; title: string; children: React.ReactNode }) {
   return (
@@ -23,16 +24,6 @@ function Placeholder({ icon: Icon, title, children }: { icon: React.ComponentTyp
         </EmptyHeader>
       </Empty>
     </div>
-  )
-}
-
-function ProjectsPage() {
-  const info = useAppStore((s) => s.info)
-  return (
-    <Placeholder icon={FolderKanbanIcon} title={info?.name ?? "Projects"}>
-      This project is set up for business analysis. Adding projects by URL and switching between them is next; for now
-      link repos, boards and wikis in <code className="font-mono">.cox/blueprint/blueprint.yaml</code>.
-    </Placeholder>
   )
 }
 
@@ -70,7 +61,7 @@ function StoriesPage() {
 }
 
 const PAGES: Record<BaView, React.ComponentType> = {
-  [BaView.Projects]: ProjectsPage,
+  [BaView.Projects]: BaProjectsPage,
   [BaView.Stories]: StoriesPage,
   [BaView.Board]: GithubBoard,
   [BaView.Wiki]: WikiPage,

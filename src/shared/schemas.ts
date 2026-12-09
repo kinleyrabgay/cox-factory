@@ -279,6 +279,10 @@ export const ConfigSchema = z.object({
   version: z.literal(1).default(1),
   /** dev: the software team (the default). ba: business analysis only (stories, board, wiki; no code). Set at init. */
   mode: z.enum(['dev', 'ba']).default('dev'),
+  /** Business analysis: the GitHub repos, Projects boards and wikis this project works with. */
+  links: z
+    .object({ repos: z.array(z.string()).default([]), boards: z.array(z.string()).default([]), wikis: z.array(z.string()).default([]) })
+    .default({ repos: [], boards: [], wikis: [] }),
   provider: z.enum(values(ProviderId)).default(ProviderId.Claude),
   model: z.string().default(DEFAULT_MODEL),
   effort: z.enum(values(EffortLevel)).optional(),

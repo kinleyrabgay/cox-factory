@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BaView, baHash, isBaHash, parseBaHash } from '../web/features/ba/lib/ba-paths';
+import { BaView, baHash, isBaHash, parseBaHash } from '../web/features/ba/lib/ba-paths.js';
 
 describe('BA routes', () => {
   it('tells BA addresses from dev ones', () => {

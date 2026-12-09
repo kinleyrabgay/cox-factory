@@ -16,3 +16,26 @@ export interface ProjectInfo {
   /** team: `.cox/` is committed (runs/ ignored); private: excluded for you only. */
   sharing?: 'team' | 'private';
 }
+
+/** A GitHub link of a business-analysis project, classified. */
+export interface BaLink {
+  kind: 'repo' | 'board' | 'wiki';
+  /** Canonical URL. */
+  url: string;
+  label: string;
+}
+
+export type BaLinks = Config['links'];
+
+/** A business-analysis project as the BA UI lists it. */
+export interface BaProject {
+  name: string;
+  root: string;
+  addedAt: string;
+  /** False when the folder or its `.cox/` is gone. */
+  exists: boolean;
+  mode: ProjectMode | null;
+  links: BaLinks;
+  /** The project this server runs. */
+  current: boolean;
+}

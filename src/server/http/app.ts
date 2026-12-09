@@ -21,6 +21,8 @@ import { todoRoutes } from './routes/todos.routes.js';
 import { TodoStore } from '../../core/todos.js';
 import { alertRoutes } from './routes/alerts.routes.js';
 import { githubRoutes } from './routes/github.routes.js';
+import { baRoutes } from './routes/ba.routes.js';
+import { launchServer, liveUrl } from '../workspaces/launcher.js';
 import type { GithubProjectService } from '../integrations/github/github-project.service.js';
 import type { HandoffService } from '../integrations/github/handoff.service.js';
 import type { AlertService } from '../services/alerts/alert.service.js';
@@ -175,6 +177,14 @@ export function createApp(deps: AppDeps) {
   insightsRoutes(api, new InsightsService(deps.project, deps.ledger, deps.audit));
   alertRoutes(api, deps.alerts);
   githubRoutes(api, deps.github, deps.handoff, deps.project.root, deps.humanAudit);
+  baRoutes(api, {
+    project: deps.project,
+    audit: deps.humanAudit,
+    liveUrl,
+    launch: (root) => launchServer(root),
+    connectBoard: (url) => deps.github.connect(url),
+    boardConnected: () => deps.github.config() !== null,
+  });
   securityRoutes(api, deps.security, deps.goals, deps.humanName);
   uploadRoutes(api, deps.uploads);
   if (deps.context) contextRoutes(api, deps.workspace ? (repo) => deps.workspace!.context(repo) : deps.context, deps.humanAudit);

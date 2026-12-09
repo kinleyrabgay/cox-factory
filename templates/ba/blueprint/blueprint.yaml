@@ -4,11 +4,8 @@ version: 1
 kind: ba
 name: my-product
 
-# Where the work lives. Add links with `cox project link <url>` or in the UI (Projects).
-links:
-  repos: []        # GitHub repos stories become issues in, e.g. https://github.com/acme/web
-  boards: []       # GitHub Projects (v2) boards, e.g. https://github.com/orgs/acme/projects/3
-  wiki: []         # GitHub wikis, e.g. https://github.com/acme/web/wiki
+# GitHub repos, Projects boards and wikis are linked in the BA UI (Projects) or with
+# `cox ba link <url>`; they are saved in .cox/config.json (links).
 
 stories:
   # The heading and sections every story has, in this order.

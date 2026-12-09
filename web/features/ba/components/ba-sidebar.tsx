@@ -8,7 +8,6 @@ import {
   MessageSquareIcon,
   SettingsIcon,
 } from "lucide-react"
-import { useAppStore } from "@/lib/store/app-store"
 import {
   Sidebar,
   SidebarContent,
@@ -22,6 +21,7 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar"
 import { BaView, useBaStore } from "@/features/ba/lib/ba-route"
+import { BaProjectSwitcher } from "./ba-project-switcher"
 
 export const BA_NAV: { view: BaView; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }[] = [
   { view: BaView.Projects, label: "Projects", icon: FolderKanbanIcon, hint: "Your BA projects and their GitHub links" },
@@ -34,7 +34,6 @@ export const BA_NAV: { view: BaView; label: string; icon: React.ComponentType<{ 
 export function BaSidebar() {
   const view = useBaStore((s) => s.view)
   const go = useBaStore((s) => s.go)
-  const info = useAppStore((s) => s.info)
   const item = (v: BaView, label: string, Icon: React.ComponentType<{ className?: string }>, hint: string) => (
     <SidebarMenuItem key={v}>
       <SidebarMenuButton isActive={view === v} tooltip={hint} onClick={() => go(v)}>
@@ -45,9 +44,12 @@ export function BaSidebar() {
   )
   return (
     <Sidebar variant="inset" collapsible="icon">
-      <SidebarHeader className="gap-0.5 px-3 pt-3 pb-1 group-data-[collapsible=icon]:px-1">
-        <div className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">{info?.name ?? "Project"}</div>
-        <div className="text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">Business analysis</div>
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <BaProjectSwitcher />
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

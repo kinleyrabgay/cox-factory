@@ -14,7 +14,7 @@ function initBaDone(project: ReturnType<typeof currentProject>, created: string[
       '',
       'Next:',
       `  1. Describe the product in ${PROJECT_DIR}/blueprint/PRODUCT.md and the words you use in GLOSSARY.md.`,
-      `  2. Link your GitHub repos, Projects board and wiki in ${PROJECT_DIR}/blueprint/blueprint.yaml (links:).`,
+      '  2. Link your GitHub repos, Projects board and wiki: cox ba link <url>  (or in the UI, Projects)',
       '  3. cox start   (opens the BA view)',
     ].join('\n'),
   );
