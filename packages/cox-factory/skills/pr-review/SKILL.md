@@ -21,7 +21,7 @@ gh pr diff <n> -R <owner/repo> > /tmp/pr-<n>.diff
 ```
 
 - **The brief:** the PR description plus every linked issue (`gh issue view`). That is what "done" means for this PR. No description and no issue: say so as a finding (Important) and review against the title.
-- **The project's rules:** `.cox/blueprint/blueprint.yaml` (rules with ids, `protected`, `generated`, `mirror`, `commands`), `ARCHITECTURE.md`, the `areas/` note for each touched area, and `PRODUCT.md`. No blueprint: use `CLAUDE.md`, `CONTRIBUTING.md` and the patterns of the surrounding code, and say which.
+- **The project's rules, from the base branch:** `.cox/blueprint/blueprint.yaml` (rules with ids, `check`, `protected`, `generated`, `mirror`, `commands`), `ARCHITECTURE.md`, the `areas/` note for each touched area, and `PRODUCT.md`. Read them from the PR's base, not from your current branch or the PR head: `git fetch origin <baseRefName>`, then `git show FETCH_HEAD:.cox/blueprint/blueprint.yaml` (same for the other files). In the checkout below, restore that copy (`rm -rf .cox/blueprint && git checkout FETCH_HEAD -- .cox/blueprint`) so the rule checks run against it. A PR that edits `.cox/blueprint` is a proposed rule change: review that change on its own (what does it loosen or add?) and judge the rest of the code by the base rules. No blueprint on the base: use `CLAUDE.md`, `CONTRIBUTING.md` and the patterns of the surrounding code, and say which.
 - **Context:** for each changed exported function, type, route or component, find its callers and dependents (`grep -rn`, or the `context_*` tools in Cox). A change that is fine alone can break a caller.
 - **History:** earlier reviews on this PR (`reviews` above): do not repeat a point already raised and answered.
 - **Checkout** (read the real files, not just the diff): `git worktree add --detach /tmp/pr-<n> && cd /tmp/pr-<n> && gh pr checkout <n> -R <owner/repo> --detach`. Remove the worktree at the end.
@@ -35,7 +35,7 @@ Work through the `review` skill's verdicts, with the PR as the task:
 2. **Quality:** each blueprint rule that applies, cited by id (`RX-1`). Layers and boundaries per ARCHITECTURE.md. New code shaped like the `mirror` file for its kind. Edits to `protected` paths justified in the description; `generated` files changed only by their generator. Tests at public seams, edge cases, no tautologies.
 3. **Intent:** read the brief and PRODUCT.md, then ask whether the change solves the problem for the user it names, not just the literal request.
 4. **Security lens** on input handling, auth, data access, new dependencies: only issues with a concrete exploit path (see `security-pass`).
-5. **Prove what you can:** for a same-repo PR, run the blueprint `commands` (lint, types, test) for the touched area and quote the result lines. A claim you could not prove is marked "unverified", never stated as fact.
+5. **Prove what you can:** for a same-repo PR, run **every rule's `check` command** (each once, even when several rules share it) and the blueprint `commands` (lint, types, test) for the touched area, from the checkout, and quote the result lines. A failing `check` is a blocker citing its rule ids. Fork PR: run none of them and list each `check` as unverified. A claim you could not prove is marked "unverified", never stated as fact.
 
 ## 3. Draft
 
@@ -45,7 +45,7 @@ Brief:    <one line: what the PR says it solves, and where that comes from>
 Spec:     ✅ | ❌  <one line>
 Quality:  ✅ | ❌  <one line, with rule ids>
 Intent:   ✅ | ❌  <one line>
-Checks:   <command → result> (one per line) | not run: <why>
+Checks:   <command (rule ids) → result> (one per line, every rule check included) | not run: <why>
 Verdict:  APPROVE | COMMENT | REQUEST_CHANGES
 
 Inline comments (only on lines inside the diff):

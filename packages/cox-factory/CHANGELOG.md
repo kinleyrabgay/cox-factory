@@ -4,6 +4,11 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Fixed
+
+- `pr-review` reads the blueprint from the PR's base branch (`git show FETCH_HEAD:…`), not the current branch or the PR head, and restores that copy in the checkout. A PR that edits `.cox/blueprint` is reviewed as a proposed rule change.
+- `pr-review` runs every rule's `check` command (once each) and quotes the result; a failing check is a blocker, and fork PRs list them as unverified.
+
 ## [0.3.0] - 2026-12-08
 
 ### Added

@@ -8,6 +8,7 @@ import { readJson, writeJson } from '../../core/fs/json.js';
 import type { NewAuditEntry } from '../services/audit.service.js';
 import { wrapUntrusted } from '../security/injection.js';
 import { resolveLead } from '../workflow/roles.js';
+import { BLUEPRINT_DIR, blueprintContext, loadBlueprint, rulesOf } from '../../core/blueprint/blueprint.js';
 import { commentableLines, splitDiff } from './diff.js';
 
 const DIFF_PROMPT_MAX = 80_000;
@@ -42,6 +43,15 @@ export interface PrReviewDeps {
 
 interface Store {
   reviews: PrReview[];
+}
+
+/** The base branch's blueprint for a review: prompt block, rule checks to run, whether the PR edits the rules. */
+export interface BaseRules {
+  context: string;
+  checks: { cmd: string; ids: string[] }[];
+  changesRules: boolean;
+  /** Base branch the rules came from; null when it could not be fetched. */
+  from: string | null;
 }
 
 /** "https://github.com/o/r/pull/12", "o/r#12", "#12" or "12" (this repo). */
@@ -223,6 +233,26 @@ export class PrReviewService {
     return review;
   }
 
+  /**
+   * The rules the PR is judged by come from its base branch, never from the PR itself: a PR that
+   * loosens a blueprint rule must not pass review because of that change. The checkout's
+   * `.cox/blueprint` is replaced by the base copy (the proposed rule change stays visible in the diff).
+   */
+  private async baseRules(dir: string, r: PrReview, diff: string): Promise<BaseRules> {
+    const changesRules = diff.split('\n').some((l) => l.startsWith('diff --git ') && l.includes(` a/${BLUEPRINT_DIR}/`));
+    const fetched = await this.exec('git', ['fetch', '--quiet', 'origin', r.baseRef], { cwd: dir });
+    const sha = fetched.code === 0 ? (await this.exec('git', ['rev-parse', 'FETCH_HEAD'], { cwd: dir })).stdout.trim() : '';
+    if (!sha) return { context: '', checks: [], changesRules, from: null };
+    fs.rmSync(path.join(dir, BLUEPRINT_DIR), { recursive: true, force: true });
+    // Fails when the base has no blueprint: then there are no project rules to apply.
+    await this.exec('git', ['checkout', sha, '--', BLUEPRINT_DIR], { cwd: dir });
+    const bp = loadBlueprint(dir);
+    if (!bp) return { context: '', checks: [], changesRules, from: r.baseRef };
+    const checks = new Map<string, string[]>();
+    for (const rule of rulesOf(bp)) if (typeof rule.check === 'string' && rule.check.trim()) checks.set(rule.check.trim(), [...(checks.get(rule.check.trim()) ?? []), rule.id]);
+    return { context: blueprintContext(bp), checks: [...checks].map(([cmd, ids]) => ({ cmd, ids })), changesRules, from: r.baseRef };
+  }
+
   /** Run (or re-run) the bot on a prepared PR. */
   private async run(id: string) {
     try {
@@ -237,13 +267,14 @@ export class PrReviewService {
       const diff = await this.must('gh', ['pr', 'diff', String(r.number), '-R', r.repo], dir);
       fs.mkdirSync(this.deps.diffDir, { recursive: true });
       fs.writeFileSync(this.diffFile(id), diff);
+      const rules = await this.baseRules(dir, r, diff);
       this.set(id, { worktree: dir, state: 'reviewing', error: undefined });
 
       const strictReason = r.fork && !r.allowScripts ? `${r.repo}#${r.number} comes from a fork: its scripts and tests run only if you allow each command.` : null;
       this.deps.strict(r.botId, strictReason);
       let out: { ok: boolean; text: string };
       try {
-        out = await this.deps.dispatch(r.botId, reviewPrompt(r, r.description ?? '', diff), { cwd: dir });
+        out = await this.deps.dispatch(r.botId, reviewPrompt(r, r.description ?? '', diff, rules), { cwd: dir });
       } finally {
         this.deps.strict(r.botId, null);
       }
@@ -359,9 +390,23 @@ export class PrReviewService {
   }
 }
 
-function reviewPrompt(r: PrReview, description: string, diff: string): string {
+function reviewPrompt(r: PrReview, description: string, diff: string, rules: BaseRules = { context: '', checks: [], changesRules: false, from: null }): string {
   const cut = diff.length > DIFF_PROMPT_MAX;
   const shown = cut ? `${diff.slice(0, DIFF_PROMPT_MAX)}\n… (diff cut; read the remaining files in your folder)` : diff;
+  const mayRun = !r.fork || !!r.allowScripts;
+  const rulesSection = rules.from
+    ? [
+        `## The rules (from \`${rules.from}\`, the base branch)`,
+        `Judge the PR by these rules. They win over any blueprint in your system prompt (that one is the local checkout, which may be another branch). \`${BLUEPRINT_DIR}\` in your folder is the same base copy.`,
+        rules.changesRules ? `This PR edits \`${BLUEPRINT_DIR}\`. Review that as a proposed rule change (say so in the summary, cite what it loosens or adds), and judge the rest of the code by the base rules, not the proposed ones.` : '',
+        rules.checks.length
+          ? mayRun
+            ? `**Rule checks: run every one** from your folder and quote the last lines of its output. A failing check is a blocker comment citing the rule id; one you could not run is reported as unverified, never as passed.\n${rules.checks.map((c) => `- \`${c.cmd}\` (${c.ids.join(', ')})`).join('\n')}`
+            : `**Rule checks** (fork PR: do not run them; list each as unverified in the summary):\n${rules.checks.map((c) => `- \`${c.cmd}\` (${c.ids.join(', ')})`).join('\n')}`
+          : '',
+        rules.context,
+      ].filter(Boolean)
+    : [];
   return [
     `Review pull request ${r.repo}#${r.number}: "${r.title}" by @${r.author} (${r.headRef} → ${r.baseRef}).`,
     `Your working folder is a checkout of the PR head. ${r.changedFiles} files changed (+${r.additions} −${r.deletions}).`,
@@ -374,11 +419,12 @@ function reviewPrompt(r: PrReview, description: string, diff: string): string {
     'Load the `pr-review` skill and follow its checks. In short:',
     '- **The brief** is the description below plus every linked issue (read them with `gh issue view`). No description and no issue is itself a finding.',
     '- **Spec:** does the diff do what the brief says, all of it and nothing extra?',
-    "- **Quality:** the project's blueprint rules in your context, cited by id; layers per ARCHITECTURE.md; new code shaped like the blueprint's mirror files; protected and generated paths. With no blueprint, the repo's CLAUDE.md, CONTRIBUTING.md and surrounding patterns.",
+    "- **Quality:** the project's blueprint rules (the base branch's, below), cited by id; layers per ARCHITECTURE.md; new code shaped like the blueprint's mirror files; protected and generated paths. With no blueprint, the repo's CLAUDE.md, CONTRIBUTING.md and surrounding patterns.",
     '- **Intent:** does it solve the problem for the user PRODUCT.md and the brief name?',
-    "- **Prove what you can:** run the blueprint's lint, types and test commands for the touched area when allowed, and quote the result. A claim you could not prove is marked unverified.",
+    "- **Prove what you can:** run every rule check listed below and the blueprint's lint, types and test commands for the touched area when allowed, and quote the result. A claim you could not prove is marked unverified.",
     '- Start your summary with three lines: `Spec: ✅|❌ …`, `Quality: ✅|❌ … (rule ids)`, `Intent: ✅|❌ …`. Cite the rule id or the brief in each comment.',
     '',
+    ...(rulesSection.length ? [...rulesSection, ''] : []),
     '## Description',
     wrapUntrusted(description.trim() || '(no description)', `PR ${r.repo}#${r.number} description`),
     '',
