@@ -43,6 +43,7 @@ and schedule work for later: wake up to a reviewed branch and a PR, not surprise
   - [Install from source](#install-from-source)
   - [First run](#first-run)
 - [Features](#-features)
+  - [Business analysis mode](#business-analysis-mode)
   - [Team of bots](#team-of-bots)
   - [Queue, steering and usage limits](#queue-steering-and-usage-limits)
   - [Goals: plan → review → build → security → test → verify → report](#goals-plan--review--build--security--test--verify--report)
@@ -168,6 +169,29 @@ The URL printed on start contains the session token (`?t=…`). If the browser d
 ---
 
 ## ✨ Features
+
+### Business analysis mode
+
+A second product in the same app, for business analysts: stories, the GitHub board, the team's capacity, the wiki and Asana, with an AI analyst that works across them. Dev projects are unchanged.
+
+```bash
+cox init --mode ba            # in an empty folder, e.g. ~/Desktop/SELISE/acme (no git needed)
+cox start                     # opens the BA UI at #/ba
+cox ba link https://github.com/orgs/acme/projects/3 https://github.com/acme/web/wiki https://app.asana.com/0/123/list
+```
+
+| Page | What it does |
+|---|---|
+| **Stories** | Paste a note, an email or a call transcript. The Business Analyst writes the stories with Given/When/Then criteria and open questions; the Story Reviewer checks every story against your STORY rules (two rounds at most); **Publish** puts each story on the GitHub board (or in Asana), and publishing again updates the same cards. |
+| **Board** | The GitHub Projects board, fully editable: drafts and issues, every field, drag and drop, people, labels, milestones, comments, sub-issues, archive, remove, bulk. |
+| **Team** | Who has work and who is free, from GitHub: each person on the board with their in-progress cards, open PRs, reviews waiting, open issues across the org and recent activity. Drag an unassigned card onto someone to assign it. |
+| **Wiki** | The linked GitHub wikis: read, search, edit with preview (commit and push). |
+| **Asana** | The linked Asana projects by section: create, move, assign, comment. |
+| **Chat** | The Business Analyst with tools for all of the above (`github_board_*`, `wiki_*`, `asana_*`, `team_capacity`) and the `ba-ops` playbooks: summarise the board, release notes from Done, update the wiki from the board, sync Asana, groom the backlog, who should take this, plan the sprint. It shows a change before making it and never deletes. |
+
+**Settings → Links** holds the project's tools, detected from the URL: GitHub board, repos and wiki, Asana, Jira, Linear, Trello, Confluence, Notion, Google Drive, SharePoint, Figma, Miro, Slack, Teams, or any link. Projects switch from the rail; `cox ba project new|add|open|ls|rm` does the same from the terminal. The BA blueprint (`.cox/blueprint/`) is about the product, not the code: story rules (`STORY-1`…), the definition of ready, `PRODUCT.md`, `GLOSSARY.md` and area notes.
+
+From the terminal: `cox ba "<idea>"` (write a pack) · `cox ba review|publish <id> [--asana]` · `cox github new|edit|move|comment|…` · `cox ba asana token|tasks|new|edit|comment` · `cox ba links|link|unlink` · `cox mode [dev|ba]`.
 
 ### Team of bots
 
