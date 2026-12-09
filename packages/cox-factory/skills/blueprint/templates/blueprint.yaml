@@ -71,8 +71,7 @@ mirror:
   test: src/features/invoices/api/useInvoices.test.ts
 
 git:
-  base: main
-  branch: "cox/{slug}"
+  base: main          # the factory works on whatever branch you run it from; it never creates one
 commit:
   style: conventional              # conventional | free
   scopes: [ui, api, invoices, auth]

@@ -224,6 +224,17 @@ describe('plugin layout', () => {
     expect(lite).toContain('--rounds N');
     expect(read('skills/cox-mode/SKILL.md')).toContain('../cox-lite/SKILL.md');
   });
+  it('runs stay on the person’s branch and update an open PR', () => {
+    const mode = read('skills/cox-mode/SKILL.md');
+    expect(mode).toContain("## Branches are the person's");
+    expect(mode).toMatch(/Never create, switch, rename or delete branches or worktrees/);
+    expect(read('skills/cox-mode/worker.md')).toMatch(/Never\*\* create, switch or delete branches or worktrees/);
+    expect(read('skills/cox-mode/references/pr-body.md')).toContain("Don't open another one");
+    const lite = read('skills/cox-lite/SKILL.md');
+    expect(lite).toContain('cox-lite · follow-up on #<n>');
+    expect(lite).toContain('## Follow-up <n>');
+    for (const f of ['skills/blueprint/templates/blueprint.yaml', 'docs/blueprint.md']) expect(read(f), f).not.toContain('cox/{slug}');
+  });
   it('plans live in the .plan/ folder everywhere, with no leftovers of the old path', () => {
     const walk = (d: string): string[] => fs.readdirSync(path.join(PKG, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
     const files = walk('.').filter((f) => /\.(md|yml|json)$/.test(f) && !f.endsWith('CHANGELOG.md'));

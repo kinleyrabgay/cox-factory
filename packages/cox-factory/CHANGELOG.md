@@ -4,6 +4,16 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-09
+
+### Added
+
+- **Follow-ups in `/cox-lite`.** On a branch with an open PR, lite says `cox-lite · follow-up on #<n>`, reads the plan folder of the run that built it, appends a `## Follow-up <n>` section (new ACs and test cases) to that `plan.md`, runs `risk.mjs` and the review on the new diff only (with the original plan as context), and pushes to the same PR with a `## Follow-up` note in its description. No new flag.
+
+### Changed
+
+- **Branches are the person's.** `/cox-mode`, `/cox-lite` and every agent commit on the branch the run started on, and never create, switch or delete branches or worktrees; run parallel work in worktrees you make. On the base branch the run asks once before its first commit. A branch that already has an open PR gets that PR updated, never a second one. The blueprint's `git.branch` template is gone.
+
 ## [0.4.0] - 2026-12-09
 
 ### Added

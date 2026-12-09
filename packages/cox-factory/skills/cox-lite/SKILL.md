@@ -1,6 +1,6 @@
 ---
 name: cox-lite
-description: The short-cycle Cox factory for small, clear work - a modal and its wiring, a form field, a small endpoint, a contained feature or fix. Same blueprint, laws and evidence as /cox-mode, but the Lead plans and builds itself, there is one stop (a short plan) and one review at the end; security and adversary passes still run whenever risk.mjs asks. Use for /cox-lite, "cox lite", "lite mode", "short cycle", or when the person wants the factory's rules without the full pipeline. Flags - --go (no plan stop), --rounds N (review rounds, default 1).
+description: The short-cycle Cox factory for small, clear work - a modal and its wiring, a form field, a small endpoint, a contained feature or fix, or a follow-up fix to a branch whose PR is open (it detects that and updates the same PR). Same blueprint, laws and evidence as /cox-mode, but the Lead plans and builds itself, there is one stop (a short plan) and one review at the end; security and adversary passes still run whenever risk.mjs asks. Use for /cox-lite, "cox lite", "lite mode", "short cycle", or when the person wants the factory's rules without the full pipeline. Flags - --go (no plan stop), --rounds N (review rounds, default 1).
 argument-hint: '[--go] [--rounds N] [task, issue number/URL]'
 ---
 
@@ -23,7 +23,19 @@ Read them from the start of the request, then drop them from the task text.
 
 Do step 0 of `../cox-mode/SKILL.md` (blueprint, area docs for the paths you will touch, `CLAUDE.md`), and follow its laws (section 1): goal first, evidence before claims, smallest change, follow the blueprint, tests red before green, builder ≠ reviewer, rulings not stalls, every loop has a cap.
 
-## 1. Is it lite-sized?
+## 1. New work or a follow-up?
+
+Work happens on the branch you were started on: never create or switch branches (the person owns them; see "Branches are the person's" in `../cox-mode/SKILL.md`). Then look at that branch:
+
+- **Follow-up:** the branch is not the base, it has an open PR (`gh pr view --json number,url,title,body`), and usually a `.plan/<slug>/` folder from the run that built it (`git diff --name-only <base>...HEAD -- .plan/`). This is a fix or tweak to work already in review. Announce `cox-lite · follow-up on #<n> · plan .plan/<slug>/`, and:
+  - Read that `plan.md` (and `brief.md`, `decisions.md` if present) first: its goal, ACs and rulings are your context. No plan folder: the PR description is.
+  - The size check in step 2 is about **this** change, not the whole branch.
+  - The plan in step 3 is a `## Follow-up <n>` section **appended** to that `plan.md` (ACs `F<n>-AC1…`, test cases `F<n>-TC1…`); show only that section at the stop. Earlier ACs still hold: a follow-up must not break them.
+  - The base for the diff, `risk.mjs` and the review is the branch's `HEAD` when you start, so they cover only the follow-up. The reviewer also gets the original plan as context.
+  - Ship by pushing to that PR and updating it (step 8); never a second PR.
+- **New work:** anything else. On the base branch, ask once before the first commit: `You're on <base>. Commit here, or will you switch to a branch first? [recommended: switch]`.
+
+## 2. Is it lite-sized?
 
 Lite fits when **all** of these hold. Check them from the request and a quick read of the code (you read it yourself; no scout):
 
@@ -35,7 +47,7 @@ Lite fits when **all** of these hold. Check them from the request and a quick re
 
 If one fails, say which in one line and ask: `This is bigger than lite (<reason>). Switch to /cox-mode? [recommended: yes]`. With `--go`, switch without asking and say so. A defect with an unknown cause also goes to `/cox-mode` (bug-fix playbook): lite does not guess at causes.
 
-## 2. ⛔ Plan (one stop)
+## 3. ⛔ Plan (one stop)
 
 Write `.plan/<issue>-<slug>/plan.md` yourself, short (`.plan/<slug>/` with no issue). It is the only file in the folder besides `evidence/`:
 
@@ -69,13 +81,13 @@ cox-lite · <n> files · rounds <N> · plan .plan/<slug>/plan.md
 goal: <one sentence>
 ```
 
-## 3. Build (you)
+## 4. Build (you)
 
-1. Record the base: `git rev-parse HEAD` → write it in `plan.md` as `Base: <sha>`.
+1. Record the base: `git rev-parse HEAD` → write it in `plan.md` as `Base: <sha>` (for a follow-up, in its `## Follow-up <n>` section).
 2. For each AC: the failing test at the agreed seam first (save its output to `evidence/red.txt`), then the minimal code, following the blueprint's mirror files and rules (cite rule ids when a rule shapes a decision). Don't commit a red test on its own: pre-commit hooks reject it.
 3. Run **all** blueprint `commands` for the touched project in one shell call: `{ cmd1; cmd2; …; } > .plan/<slug>/evidence/checks.txt 2>&1`. Fix what fails in your files. A failure in a file you didn't touch is existing debt: note it in one line and move on.
 
-## 4. Risk (computed, not judged)
+## 5. Risk (computed, not judged)
 
 Run `node <cox-mode folder>/risk.mjs <base>` and save its output to `evidence/risk.json`. Trust its output; don't read its source.
 
@@ -85,11 +97,11 @@ Run `node <cox-mode folder>/risk.mjs <base>` and save its output to `evidence/ri
 
 Lite may **add** a pass; it never skips one `risk.mjs` asked for.
 
-## 5. Proof (UI changes only)
+## 6. Proof (UI changes only)
 
 If the change shows on screen and the blueprint has a UI `surface`: one capture round at its widths, in each theme the app ships, on the real app (or the stack's golden tests on mobile). Compare with the ACs and the design if there is one; fix what is plainly wrong (overflow, clipping, misalignment, missing state) once, capture again, save to `evidence/`. No multi-round polish loop: that is `/cox-mode ui`.
 
-## 6. Review (one reviewer)
+## 7. Review (one reviewer)
 
 `git diff <base> > .plan/<slug>/evidence/diff.patch`, then start **one** fresh `cox-reviewer`. Its brief, and nothing else from your context: `Read <cox-mode folder>/worker.md first. Method: <plugin>/skills/review/SKILL.md.` + the goal, the ACs and test cases, the rule ids in play, the mirror files, the diff file, and "final review: spec, quality and intent verdicts".
 
@@ -98,21 +110,21 @@ If the change shows on screen and the blueprint has a UI `surface`: one capture 
 - Rounds used up with something still open → park it under `## Rulings` with its reason, and list it in the reply.
 - Intent ❌ → one question to the person: change the plan or the build?
 
-## 7. Ship
+## 8. Ship
 
-One shell call: `git add` the change, its tests and `.plan/<slug>/`, and commit on a branch (never the base). Open the PR with the body from `../cox-mode/references/pr-body.md`; mark it `cox-lite`. Stop before merge. The stops after the plan are the same four as `/cox-mode` (section 4): destructive, security-sensitive, outside side effects, a broken plan.
+One shell call: `git add` the change, its tests and `.plan/<slug>/`, and commit on the current branch. Then follow "Where it lands" in `../cox-mode/references/pr-body.md`: no PR yet → open one (mark it `cox-lite`); a follow-up → push to the open PR and add its `## Follow-up` section. Stop before merge. The stops after the plan are the same four as `/cox-mode` (section 4): destructive, security-sensitive, outside side effects, a broken plan.
 
 ## Reply
 
 ```
 Goal:     <one sentence>
-Mode:     cox-lite · <files> files · <lines> lines · rounds <used>/<N>
+Mode:     cox-lite[ · follow-up on #<n>] · <files> files · <lines> lines · rounds <used>/<N>
 Tests:    <pass>/<total>
 Checks:   <commands> → <result>
 Risk:     security <yes/no> · adversary <yes/no> (<passes run>)
 Review:   spec ✅|❌ · quality ✅|❌ · intent ✅|❌ · <parked> parked
 Proof:    <what ran on which surface, or "no UI">
-PR:       <url> · waiting for your review and merge
+PR:       <url> (new | updated) · waiting for your review and merge
 ```
 
 Then rulings worth reading and open decisions, if any.

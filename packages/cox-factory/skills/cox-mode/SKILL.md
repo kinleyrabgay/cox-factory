@@ -81,11 +81,18 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 | Security | `cox-security` agent | exploitable findings in the diff only | when `risk.mjs` says `security`; findings → back to Build |
 | Interrogate | `cox-adversary` ×2–3 | only findings proven by a run | when `risk.mjs` says `adversary` (money, auth, data loss) or complexity is H |
 | Final review | `cox-reviewer` | whole-branch review with three verdicts: spec, quality and **intent** (does it solve what `brief.md` says?); one fix wave | intent ❌ → one question |
-| Ship | Lead | commits, PR (`references/pr-body.md`) | stop before merge |
+| Ship | Lead | commits on the current branch, PR or the open PR updated (`references/pr-body.md`) | stop before merge |
 
 **Risk is computed, not judged.** After the build, run `node <this folder>/risk.mjs <base>`. It reads the diff and the blueprint's `security_paths` / `high_risk_paths` and prints whether the change needs the security pass, the adversary pass, and whether it fits the bug-fix fast lane. Do what it says. A ruling may **add** a pass it did not ask for; it may never skip one it did. Put its output in `evidence/risk.json`.
 
 The two ⛔ gates are the only planned stops before code; a readback never adds a third. After approval, the run continues on rulings until the PR is open.
+
+## Branches are the person's
+
+Work on the branch the run started on. Never create, switch, rename or delete branches or worktrees: the person sets those up (parallel runs each get a worktree they made). Every commit lands on the current branch.
+
+- **On the base branch** (`git.base`, else `main`): before the first commit, ask once: `You're on <base>. Commit here, or will you switch to a branch first? [recommended: switch]`.
+- **The branch already has an open PR** (`gh pr view --json number,url`): push to it and update that PR; never open a second one.
 
 ## 4. The only four stops after approval
 

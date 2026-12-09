@@ -7,6 +7,13 @@
 3. Stage only this goal's files by path, plus its `.plan/<slug>/` folder (the PR carries its plan, decisions and evidence). Never stage `.plan/**/.agent-copy.md`, `.env*`, build output or coverage.
 4. Commit messages follow the blueprint's `commit` setting, else `type(scope): subject`. Never `--no-verify`; if a hook fails, fix the cause.
 
+## Where it lands
+
+Commit on the current branch; never create or switch branches (the person owns them). Then `gh pr view --json number,url,body` for this branch:
+
+- **No PR yet:** push the branch and open one with the body below.
+- **An open PR:** push to it. Don't open another one. Add or replace a `## Follow-up` section at the end of its body (`gh pr edit <n> --body-file <file>`, keeping the rest as it was): what changed, why, tests, and the plan folder section it came from.
+
 ## The PR
 
 If the repo has a PR template (`.github/PULL_REQUEST_TEMPLATE.md` or the blueprint's `pr.template`), fill it. Otherwise use this, 40 lines at most, empty headings dropped:

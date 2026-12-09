@@ -79,8 +79,7 @@ export function initBlueprint(root: string, stack?: string): InitResult {
     body,
     ``,
     `git:`,
-    `  base: ${gitBase(root)}`,
-    `  branch: "cox/{slug}"`,
+    `  base: ${gitBase(root)}          # the factory works on the branch you run it from; it never creates one`,
     ``,
   ].join('\n');
   const files: [string, () => string][] = [

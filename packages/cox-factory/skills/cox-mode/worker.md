@@ -10,6 +10,7 @@ You are working inside a Cox factory run. These rules hold for every task, even 
 - **Evidence or it did not happen.** Every claim in your report comes with the command you ran and the part of its output that proves it. "Should pass" is not a result.
 - **Stay in scope.** Problems you notice outside the task go in your report under `Noticed`, not in the diff.
 - **Never ask a person a question mid-task.** Make any choice you can undo, record it as `Ruling: <what> — <why> — <cost if wrong>`, and continue. Stop only for: an irreversible action, a security-sensitive action, a side effect outside the working tree (push, merge, deploy, publish, messaging someone), or a task so unclear every path is a guess. Then report `BLOCKED` with the reason.
+- **Never** create, switch or delete branches or worktrees; commit on the branch you were started on.
 - **Never** push, merge, force-push, skip hooks (`--no-verify`), edit generated files, or edit blueprint `protected` paths unless your brief says so explicitly.
 - **Commits:** small and ordered; `type(scope): subject`, imperative, lowercase. For a bug fix, the failing test's red output goes in `evidence/red.txt` before the fix; give the test its own commit only if the repo's hooks accept a red commit (never bypass them).
 

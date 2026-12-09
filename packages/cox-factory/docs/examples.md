@@ -127,6 +127,17 @@ Then builds in slices (test first), reviews every task, proves it on the bluepri
 
 Then the Lead builds it itself (test first), runs every blueprint check in one call, runs `risk.mjs` (security and adversary passes still run when it asks), takes one round of screenshots if it's UI, gets one independent review and opens the PR. `--rounds 2` allows a second review round on the fix.
 
+### Fixes after a feature
+
+You built a feature with `/cox-mode` and its PR is open. Stay on that branch:
+
+```
+/cox-lite the empty state shows before the data loads
+/cox-lite cancel should also clear the search box
+```
+
+Lite sees the open PR and says `cox-lite · follow-up on #930`. It reads that run's `plan.md`, appends a `## Follow-up 1` section with the new ACs and test cases, builds, reviews only the new diff (with the original plan as context) and pushes to the same PR with a `## Follow-up` note in its description. Earlier ACs must still pass.
+
 If the work turns out bigger than lite (a second area, a new data model, money or auth code), it says so and asks to switch to `/cox-mode`.
 
 ### A big or unclear idea
