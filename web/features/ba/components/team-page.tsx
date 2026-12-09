@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import {
   AlertCircleIcon,
+  LayoutGridIcon,
+  ListIcon,
   Loader2Icon,
   RefreshCwIcon,
   UsersIcon,
@@ -33,13 +35,14 @@ import { BaView, useBaStore } from "@/features/ba/lib/ba-route"
 import {
   loadCapacity,
   setCapacityFilter,
+  setTeamLayout,
   useCapacityStore,
   type LoadFilter,
 } from "@/features/ba/lib/capacity-store"
 import { useGithubBoard } from "@/features/github/hooks/use-github-board"
 import { editItem } from "@/features/github/lib/edit-actions"
 import { useGithubStore } from "@/features/github/lib/github-store"
-import { LOAD_LABEL, PersonCard } from "./person-card"
+import { LOAD_LABEL, PersonCard, PersonTile } from "./person-card"
 import { TeamSkeleton } from "./ba-skeletons"
 import { UnassignedList } from "./unassigned-list"
 
@@ -56,6 +59,7 @@ export function TeamPage() {
   const loading = useCapacityStore((s) => s.loading)
   const error = useCapacityStore((s) => s.error)
   const filter = useCapacityStore((s) => s.filter)
+  const layout = useCapacityStore((s) => s.layout)
   const board = useGithubStore((s) => s.board)
   const go = useBaStore((s) => s.go)
   const [pending, setPending] = useState<Pending | null>(null)
@@ -105,9 +109,10 @@ export function TeamPage() {
 
   return (
     <ErrorBoundary label="team">
-      <div className="absolute inset-0 overflow-y-auto">
-        <div className="mx-auto max-w-6xl px-6 py-8 pb-24">
-          <div className="flex flex-wrap items-start gap-3">
+      {/* Title and filters stay put; the people list and Unassigned scroll on their own. */}
+      <div className="absolute inset-0 flex flex-col">
+        <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-6 pt-8">
+          <div className="flex shrink-0 flex-wrap items-start gap-3">
             <div className="min-w-0 flex-1">
               <h1 className="text-lg font-semibold">Team</h1>
               <p className="text-[13px] text-muted-foreground">
@@ -145,7 +150,7 @@ export function TeamPage() {
           </div>
 
           {error && !data ? (
-            <Empty className="mt-10">
+            <Empty className="mt-10 shrink-0">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <AlertCircleIcon />
@@ -175,8 +180,9 @@ export function TeamPage() {
                   Refresh failed: {error}
                 </p>
               )}
+              <div className="mt-4 flex shrink-0 flex-wrap items-center gap-2">
               <div
-                className="mt-4 flex flex-wrap gap-1.5"
+                className="flex flex-1 flex-wrap gap-1.5"
                 role="group"
                 aria-label="Filter by load"
               >
@@ -193,11 +199,34 @@ export function TeamPage() {
                   </Button>
                 ))}
               </div>
-              <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+              <div className="flex rounded-lg border p-0.5" role="group" aria-label="Layout">
+                {([
+                  ["list", ListIcon, "List"],
+                  ["grid", LayoutGridIcon, "Grid"],
+                ] as const).map(([v, Icon, label]) => (
+                  <Button
+                    key={v}
+                    size="icon-xs"
+                    variant={layout === v ? "secondary" : "ghost"}
+                    aria-pressed={layout === v}
+                    aria-label={label}
+                    title={label}
+                    onClick={() => setTeamLayout(v)}
+                  >
+                    <Icon />
+                  </Button>
+                ))}
+              </div>
+              </div>
+              <div className="mt-4 min-h-0 flex-1 overflow-y-auto pb-6 max-lg:space-y-4 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-4 lg:overflow-hidden lg:pb-0">
+                <div className="min-h-0 lg:order-1 lg:overflow-y-auto lg:pb-6 [scrollbar-width:thin]">
                 <ul
                   className={cn(
-                    "divide-y overflow-hidden rounded-xl border bg-card lg:order-1",
-                    shown.length === 0 && "border-0 bg-transparent"
+                    "lg:order-1",
+                    layout === "grid"
+                      ? "grid content-start gap-3 sm:grid-cols-2 xl:grid-cols-3"
+                      : "divide-y overflow-hidden rounded-xl border bg-card",
+                    shown.length === 0 && "block border-0 bg-transparent"
                   )}
                 >
                   {shown.length === 0 && (
@@ -222,10 +251,15 @@ export function TeamPage() {
                     </li>
                   )}
                   {shown.map((p) => (
-                    <PersonCard key={p.login} person={p} onDropCard={request} partial={!!data?.partial} />
+                    layout === "grid" ? (
+                      <PersonTile key={p.login} person={p} onDropCard={request} partial={!!data?.partial} />
+                    ) : (
+                      <PersonCard key={p.login} person={p} onDropCard={request} partial={!!data?.partial} />
+                    )
                   ))}
                 </ul>
-                <div className="lg:order-2">
+                </div>
+                <div className="min-h-0 lg:order-2 lg:flex lg:flex-col lg:pb-6">
                   <UnassignedList
                     items={unassigned}
                     people={people}

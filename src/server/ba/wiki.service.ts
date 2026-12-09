@@ -46,6 +46,8 @@ const pageName = (file: string) => file.replace(/\.(md|markdown)$/i, '').replace
 export class WikiService {
   private readonly run: Run;
   private readonly synced = new Map<string, number>();
+  /** One pull or clone per wiki at a time; callers arriving meanwhile share it (two git pulls at once fail on the lock). */
+  private readonly inflight = new Map<string, Promise<void>>();
 
   constructor(private readonly deps: WikiDeps) {
     this.run = deps.run ?? defaultRun;
@@ -65,6 +67,14 @@ export class WikiService {
   /** Clone on first use, else pull (at most every 30 s unless forced). */
   async sync(id: string, { force = false } = {}): Promise<void> {
     const t = this.target(id);
+    const running = this.inflight.get(t.id);
+    if (running) return running;
+    const p = this.doSync(t, force).finally(() => this.inflight.delete(t.id));
+    this.inflight.set(t.id, p);
+    return p;
+  }
+
+  private async doSync(t: ReturnType<WikiService['target']>, force: boolean): Promise<void> {
     if (!fs.existsSync(path.join(t.dir, '.git'))) {
       fs.mkdirSync(this.deps.dir, { recursive: true });
       try {
@@ -110,9 +120,18 @@ export class WikiService {
       .sort((a, b) => (a.name === 'Home' ? -1 : b.name === 'Home' ? 1 : a.name.localeCompare(b.name)));
   }
 
+  /**
+   * The file for a page. An existing page is matched by its real file name, so pages created on
+   * GitHub with any characters (Unicode dashes, brackets…) open; only a new page's name is checked.
+   */
   private file(id: string, page: string): { t: ReturnType<WikiService['target']>; abs: string; file: string } {
     const t = this.target(id);
-    const name = page.replace(/\.(md|markdown)$/i, '').replace(/-/g, ' ');
+    const wanted = page.trim();
+    const existing = fs.existsSync(t.dir)
+      ? fs.readdirSync(t.dir).find((f) => /\.(md|markdown)$/i.test(f) && !f.startsWith('_') && (f === wanted || pageName(f) === wanted || pageName(f) === pageName(wanted)))
+      : undefined;
+    if (existing) return { t, abs: path.join(t.dir, existing), file: existing };
+    const name = wanted.replace(/\.(md|markdown)$/i, '').replace(/-/g, ' ');
     if (!PAGE.test(name)) throw new Error(`"${page}" is not a valid page name (letters, digits, spaces and . , ( ) ' & + - only).`);
     const file = pageFile(name);
     const abs = path.join(t.dir, file);

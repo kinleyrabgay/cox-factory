@@ -80,6 +80,124 @@ function Stat({
   )
 }
 
+/** Drop a board card on a person to assign them. */
+function useCardDrop(person: PersonCapacity, onDropCard: (person: PersonCapacity, itemId: string) => void) {
+  const [over, setOver] = useState(false)
+  const props = {
+    "data-person": person.login,
+    onDragOver: (e: React.DragEvent) => {
+      if (!e.dataTransfer.types.includes(CARD_MIME)) return
+      e.preventDefault()
+      setOver(true)
+    },
+    onDragLeave: () => setOver(false),
+    onDrop: (e: React.DragEvent) => {
+      setOver(false)
+      const id = e.dataTransfer.getData(CARD_MIME)
+      if (!id) return
+      e.preventDefault()
+      onDropCard(person, id)
+    },
+  }
+  return { over, props }
+}
+
+function LoadBadge({ person, partial }: { person: PersonCapacity; partial: boolean }) {
+  return partial ? (
+    <Skeleton className="h-5 w-16 rounded-full" />
+  ) : (
+    <ToneBadge tone={LOAD_TONE[person.load]} size="sm">
+      {LOAD_LABEL[person.load]}
+    </ToneBadge>
+  )
+}
+
+/** A tile line: the title first, then just "#123" (the full ref is in the tooltip). */
+function TileItem({ item }: { item: CapacityItem }) {
+  const num = /#\d+$/.exec(item.ref)?.[0]
+  const body = (
+    <>
+      <span className="min-w-0 flex-1 truncate">{item.title || item.ref}</span>
+      {num && <span className="shrink-0 font-mono text-[11px] text-muted-foreground">{num}</span>}
+    </>
+  )
+  const cls = "flex items-center gap-2 rounded-md px-1.5 py-1 text-[13px]"
+  return item.url ? (
+    <a href={item.url} target="_blank" rel="noreferrer" title={item.ref} className={cn(cls, "hover:bg-accent/50 hover:text-brand-ink")}>
+      {body}
+    </a>
+  ) : (
+    <span title={item.ref} className={cls}>{body}</span>
+  )
+}
+
+const STATS = (p: PersonCapacity) => [
+  { value: p.inProgress.length, label: "in progress", short: "doing", hint: "Cards in an active column on this board" },
+  { value: p.openPrs, label: "open PRs", short: "PRs", hint: "Open, non-draft pull requests they authored" },
+  { value: p.reviewRequests, label: "reviews", short: "reviews", hint: "Pull requests waiting on their review", warn: p.reviewRequests > 5 },
+  { value: p.assignedOpen, label: "issues", short: "issues", hint: "Open issues assigned to them across the org", warn: p.assignedOpen > 15 },
+  { value: p.activity14d, label: "active 14d", short: "14d", hint: "Issues and PRs they touched in the last 14 days" },
+]
+
+/** One person as a grid tile: who, load, the numbers, and what they are on. Also a drop target. */
+export function PersonTile({
+  person,
+  onDropCard,
+  partial = false,
+}: {
+  person: PersonCapacity
+  partial?: boolean
+  onDropCard: (person: PersonCapacity, itemId: string) => void
+}) {
+  const { over, props } = useCardDrop(person, onDropCard)
+  const idle = person.activity14d === 0
+  const on = [...person.inProgress, ...person.elsewhere]
+  return (
+    <li
+      {...props}
+      className={cn(
+        "flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 transition-colors",
+        over && "bg-brand/10 ring-2 ring-brand/40"
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <img src={person.avatarUrl} alt="" className="size-10 shrink-0 rounded-full bg-muted" />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-sm font-medium" title={person.name ?? person.login}>{person.name ?? person.login}</div>
+          <div className="truncate text-xs text-muted-foreground">
+            @{person.login}
+            {idle && " · quiet 14d"}
+          </div>
+        </div>
+        <LoadBadge person={person} partial={partial} />
+      </div>
+      <div className="grid grid-cols-5 gap-1 rounded-lg bg-surface/60 px-2 py-2">
+        {STATS(person).map((s) => (
+          <span key={s.label} title={s.hint} className={cn("flex min-w-0 flex-col items-center leading-tight", s.value === 0 && "opacity-45")}>
+            <span className={cn("text-sm font-medium tabular-nums", s.warn && "tone-text tone-warning")}>{s.value}</span>
+            <span className="truncate text-[10px] text-muted-foreground">{s.short}</span>
+          </span>
+        ))}
+      </div>
+      <div className="-mx-1.5 min-h-0 flex-1">
+        {on.length === 0 ? (
+          <p className="px-1.5 text-xs text-muted-foreground">{partial ? "Loading their open work…" : "Nothing open right now."}</p>
+        ) : (
+          <>
+            {on.slice(0, 3).map((i) => (
+              <TileItem key={i.ref} item={i} />
+            ))}
+            {on.length > 3 && <p className="px-1.5 text-xs text-muted-foreground">+{on.length - 3} more</p>}
+          </>
+        )}
+      </div>
+      {!partial && person.reasons.length > 0 && (
+        <p className="line-clamp-2 border-t pt-2 text-[11px] text-muted-foreground">{person.reasons.join(" · ")}</p>
+      )}
+    </li>
+  )
+}
+
 /** One person's workload as a compact row. Also a drop target: drop a card on it to assign them. */
 export function PersonCard({
   person,
@@ -91,28 +209,13 @@ export function PersonCard({
   partial?: boolean
   onDropCard: (person: PersonCapacity, itemId: string) => void
 }) {
-  const [over, setOver] = useState(false)
+  const { over, props } = useCardDrop(person, onDropCard)
   const [open, setOpen] = useState(false)
-  const accepts = (e: React.DragEvent) =>
-    e.dataTransfer.types.includes(CARD_MIME)
   const details = person.inProgress.length + person.elsewhere.length > 0
   const idle = person.activity14d === 0
   return (
     <li
-      data-person={person.login}
-      onDragOver={(e) => {
-        if (!accepts(e)) return
-        e.preventDefault()
-        setOver(true)
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        setOver(false)
-        const id = e.dataTransfer.getData(CARD_MIME)
-        if (!id) return
-        e.preventDefault()
-        onDropCard(person, id)
-      }}
+      {...props}
       className={cn(
         "transition-colors",
         over && "bg-brand/10 ring-2 ring-brand/40 ring-inset"
@@ -150,42 +253,12 @@ export function PersonCard({
           </span>
         </span>
         <span className="hidden items-center gap-1 md:flex">
-          <Stat
-            value={person.inProgress.length}
-            label="in progress"
-            hint="Cards in an active column on this board"
-          />
-          <Stat
-            value={person.openPrs}
-            label="open PRs"
-            hint="Open, non-draft pull requests they authored"
-          />
-          <Stat
-            value={person.reviewRequests}
-            label="reviews"
-            hint="Pull requests waiting on their review"
-            warn={person.reviewRequests > 5}
-          />
-          <Stat
-            value={person.assignedOpen}
-            label="issues"
-            hint="Open issues assigned to them across the org"
-            warn={person.assignedOpen > 15}
-          />
-          <Stat
-            value={person.activity14d}
-            label="active 14d"
-            hint="Issues and PRs they touched in the last 14 days"
-          />
+          {STATS(person).map((st) => (
+            <Stat key={st.label} {...st} />
+          ))}
         </span>
-        <span className="w-24 shrink-0 text-right">
-          {partial ? (
-            <Skeleton className="ml-auto h-5 w-16 rounded-full" />
-          ) : (
-            <ToneBadge tone={LOAD_TONE[person.load]} size="sm">
-              {LOAD_LABEL[person.load]}
-            </ToneBadge>
-          )}
+        <span className="flex w-24 shrink-0 justify-end">
+          <LoadBadge person={person} partial={partial} />
         </span>
         <ChevronDownIcon
           className={cn(

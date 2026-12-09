@@ -78,4 +78,17 @@ describe('wiki', () => {
     expect(await t('wiki_write').handler({ page: 'Glossary', text: '# Glossary' })).toMatch(/Created Glossary/);
     expect(audits).toEqual(['Created wiki page acme-web › Glossary']);
   });
+  it('opens pages whose GitHub file names use Unicode dashes or brackets', async () => {
+    const { svc, seed } = setup();
+    fs.writeFileSync(path.join(seed, 'AAM002\u2010-Role-Management.md'), '# Roles\n');
+    fs.writeFileSync(path.join(seed, 'AAM005-\u2010-User-Management-[Customer].md'), '# Users\n');
+    git(seed, 'add', '.');
+    git(seed, 'commit', '--quiet', '-m', 'more');
+    git(seed, 'push', '--quiet', 'origin', 'HEAD:master');
+    const [w] = await svc.list();
+    const odd = w!.pages.filter((p) => p.name.startsWith('AAM'));
+    expect(odd).toHaveLength(2);
+    for (const p of odd) expect((await svc.read('acme-web', p.name)).text).toMatch(/^# (Roles|Users)/);
+    await expect(svc.read('acme-web', '../etc/passwd')).rejects.toThrow(/not a valid page name/);
+  });
 });

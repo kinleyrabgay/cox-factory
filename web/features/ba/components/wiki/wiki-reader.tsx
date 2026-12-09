@@ -28,6 +28,7 @@ export function useWikiPage(wiki: string, page: string, nonce: number) {
   const [state, setState] = useState<{ key: string; page?: LoadedPage; error?: string }>({ key: "" })
   const key = `${wiki}/${page}/${nonce}`
   useEffect(() => {
+    if (!wiki || !page) return
     let live = true
     wikiApi
       .read(wiki, page)

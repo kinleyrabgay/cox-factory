@@ -71,7 +71,8 @@ function WikiBody() {
   }, [])
 
   // Which page is open: the URL's, else the first wiki's Home (or first page).
-  const info = wikis.find((w) => w.id === wantId) ?? (wantId ? undefined : wikis[0])
+  // With no page in the URL, open the first wiki that has pages (a linked wiki can be empty or failing).
+  const info = wikis.find((w) => w.id === wantId) ?? (wantId ? undefined : (wikis.find((w) => w.pages.length > 0) ?? wikis[0]))
   const fallback = info?.pages.find((p) => sameName(p.name, "Home")) ?? info?.pages[0]
   const page = creating ? creating.name : wantPage ?? fallback?.name
   const wikiId = creating ? creating.wiki : info?.id

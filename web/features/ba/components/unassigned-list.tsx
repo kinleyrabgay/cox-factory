@@ -13,14 +13,14 @@ import { LOAD_LABEL, LOAD_TONE } from "./person-card"
 /** Open board cards nobody is assigned to. Drag one onto a person, or use Assign…. */
 export function UnassignedList({ items, people, onAssign }: { items: GithubItem[]; people: PersonCapacity[]; onAssign: (person: PersonCapacity, itemId: string) => void }) {
   return (
-    <Card className="gap-0 py-0">
+    <Card className="min-h-0 gap-0 py-0 lg:max-h-full">
       <CardHeader className="border-b px-4 py-3">
         <CardTitle className="flex items-center gap-2 text-sm">
           Unassigned <span className="text-xs font-normal text-muted-foreground">{items.length}</span>
         </CardTitle>
         <p className="text-xs text-muted-foreground">Drag a card onto a person, or use Assign…</p>
       </CardHeader>
-      <CardContent className="max-h-[70vh] space-y-1.5 overflow-y-auto p-2">
+      <CardContent className="max-h-[70vh] min-h-0 space-y-1.5 overflow-y-auto p-2 lg:max-h-none lg:flex-1">
         {items.length === 0 && <p className="px-2 py-4 text-center text-[13px] text-muted-foreground">Every open card has an owner.</p>}
         {items.map((it) => (
           <div

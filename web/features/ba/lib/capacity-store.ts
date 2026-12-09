@@ -6,18 +6,25 @@ import { request } from "@/lib/api/client"
 import { readCache, writeCache } from "@/lib/swr-cache"
 
 export type LoadFilter = "all" | CapacityLoad
+export type TeamLayout = "list" | "grid"
 
 interface CapacityState {
   data: TeamCapacity | null
   loading: boolean
   error: string | null
   filter: LoadFilter
+  /** List rows or grid tiles; remembered in this browser. */
+  layout: TeamLayout
 }
 
 // Last capacity shown at once after a reload; refreshed in the background.
-export const useCapacityStore = create<CapacityState>(() => ({ data: readCache<TeamCapacity>("capacity"), loading: false, error: null, filter: "all" }))
+export const useCapacityStore = create<CapacityState>(() => ({ data: readCache<TeamCapacity>("capacity"), loading: false, error: null, filter: "all", layout: readCache<TeamLayout>("team.layout", Infinity) ?? "list" }))
 
 export const setCapacityFilter = (filter: LoadFilter) => useCapacityStore.setState({ filter })
+export const setTeamLayout = (layout: TeamLayout) => {
+  useCapacityStore.setState({ layout })
+  writeCache("team.layout", layout)
+}
 
 let followUp: ReturnType<typeof setTimeout> | undefined
 
