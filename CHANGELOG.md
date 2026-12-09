@@ -7,28 +7,83 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.0.4] - 2026-12-09
+
+> ## 🎉 Big release: Cox for business analysts (BA mode)
+>
+> Cox now has a **second product for business analysts**, in the same app and the same install. A BA project has an AI **Business Analyst** and a **Story Reviewer**. They turn notes into user stories that are reviewed and ready to publish. They work across the **GitHub Projects board**, the **wiki**, **Asana** and the **team's capacity**, and they never write code.
+>
+> ```bash
+> cox init --mode ba && cox start          # opens the BA UI at #/ba
+> cox ba link <board-url> <wiki-url> <asana-url>
+> ```
+>
+> Full guide: **[docs/BA-MODE.md](docs/BA-MODE.md)** covers setup, every page, a worked example, the AI tools, the architecture and troubleshooting. Dev projects are unchanged. Ships with **cox-factory 0.4.0**.
+
+### Added: BA mode
+
+- **BA projects.** `cox init --mode ba` / `cox start --mode ba` set up a project with its own `.cox/` for business analysis:
+  - two bots, the Business Analyst and the Story Reviewer;
+  - a story blueprint with `STORY-n` rules and a definition of ready, plus `PRODUCT.md` and `GLOSSARY.md`;
+  - only the BA skills.
+
+  No git is needed. `cox mode [dev|ba]` shows or switches a project's mode. The BA UI lives at `#/ba` in the same web app.
+- **Projects and links.**
+  - **Projects:** create, add, open and switch projects from the rail or with `cox ba project new|add|open|ls|rm`.
+  - **Links:** Settings → Links (or `cox ba link|unlink|links`) holds the project's tools, detected from the URL: GitHub board, repos and wiki (any repo's wiki), Asana, Jira, Linear, Trello, Confluence, Notion, Google Drive, SharePoint, Figma, Miro, Slack, Teams, or any URL. A link's URL can be edited in place.
+- **Stories.** Paste a note, an email or a transcript.
+  - **Writing and review:** the analyst writes a requirements pack. The Story Reviewer checks every story against your rules, INVEST and the request (two rounds at most), and the analyst fixes what it finds.
+  - **Publishing:** each story goes to the GitHub board (issue or draft) or into Asana, and publishing again updates the same cards (`cox ba publish|review|retry`).
+  - **While it writes:** you can watch progress live, and a failed pack has **Run again**.
+- **Board.** Full GitHub Projects editing for people, the CLI (`cox github new|edit|move|comment|convert|sub-issue|archive|rm|fields`) and the BA bots:
+  - drafts and issues, every field type (with shadcn date and time pickers), drag and drop, assignees, labels and milestones;
+  - comments with **@mentions** (repo people and everyone on the board), sub-issues, close and reopen, archive, remove, delete and bulk actions.
+- **Team: who has work and who is free.**
+  - **People and numbers:** the people are the board's assignees. Their numbers come from GitHub: in-progress cards on the board, plus open PRs, reviews waiting, open issues and activity in the last 14 days across the org.
+  - **Load:** each person gets a Free, Light, Busy or Overloaded label, with the reasons.
+  - **Views:** a **List** or **Grid** view.
+  - **Assigning:** drag an unassigned card onto a person. Busy people need a confirmation.
+- **Wiki.** The linked GitHub wikis: read, search across them, edit with a live preview (commit and push, with a rebase on conflict), and create and delete pages.
+- **Asana.** The linked projects' tasks by section. Create, move, assign, comment, set due dates and mark done from the UI, `cox ba asana token|tasks|new|edit|comment` and the bots. The token is stored locally only.
+- **AI across tools.**
+  - **Tools:** the Business Analyst gets `github_board_*`, `wiki_*`, `asana_*` and `team_capacity` (only for tools that are linked).
+  - **Playbooks:** the `ba-ops` skill covers board summaries, release notes from Done, updating the wiki from the board, syncing Asana, grooming, who should take a story, and sprint planning. The analyst shows a change before making it and never deletes.
+  - **In the UI:** quick actions sit above the chat box. Board cards can be **handed off** to the analyst with an action: *Update the wiki*, *Write stories*, *Groom*, *Summarise*, *Release notes*, or *Mirror in Asana*.
+- **Chat history.**
+  - **After a restart:** the last conversation is restored instead of an empty chat.
+  - **New chat** starts a fresh conversation.
+  - **History** lists earlier ones. Open them read-only, delete one or a selection, or clear all; deleting removes them from the run logs.
+- **Guide:** [docs/BA-MODE.md](docs/BA-MODE.md).
+
 ### Changed
 
 - **Plan folders are now `.plans/`** (was `.plan/`): every goal's brief, plan, decisions, review and evidence. Goals that already have a `.plan/` folder keep using it; new goals use `.plans/`.
-
-### Added
-
-- **Business analysis mode** (`cox init --mode ba` / `cox start --mode ba`): a second product in the same app for BAs, at `#/ba`, with its own `.cox/` (a Business Analyst and a Story Reviewer, a story blueprint with STORY rules, PRODUCT.md and GLOSSARY.md, only the BA skills; no git needed). The dev UI and dev projects are unchanged; `cox mode` shows or switches a project's mode.
-  - **Projects**: folders with a BA `.cox/`, created or added from the UI or `cox ba project new|add|open|ls|rm`, switched from the rail like the dev UI.
-  - **Links** (Settings → Links): the project's tools, detected from the URL: GitHub Projects board, repos and wiki, Asana, Jira, Linear, Trello, Confluence, Notion, Google Drive, SharePoint, Figma, Miro, Slack, Teams, or any link.
-  - **Stories**: the analyst writes a requirements pack, the Story Reviewer checks every story (two rounds at most), and each story is published as a card on the GitHub board or a task in Asana, updated rather than duplicated (`cox ba publish`).
-  - **Board**: full GitHub Projects editing for people, the CLI (`cox github new|edit|move|comment|convert|sub-issue|archive|rm|fields`) and the BA bots: drafts and issues, every field type, drag and drop, people, labels, milestone, comments, sub-issues, archive, remove, delete, bulk.
-  - **Team**: who has work and who is free, from GitHub (the board's people; their in-progress cards, open PRs, reviews waiting, open issues across the org, recent activity), with planning by drag and drop.
-  - **Wiki**: the linked GitHub wikis, read, searched and edited (commit and push) from the UI and by the bots.
-  - **Asana**: the linked projects' tasks by section; create, move, assign, comment, from the UI, `cox ba asana` and the bots.
-  - **AI across tools**: the BA bot has tools for the board, wiki, Asana and capacity and a `ba-ops` skill (board summaries, release notes, updating the wiki from the board, syncing Asana, grooming, sprint planning); it shows a change before making it and never deletes.
+- **The GitHub board loads open work only** by default (for example 181 cards instead of 1,444, about 3 s instead of 40 s). Board settings → *Show closed cards* loads everything.
+- **The board looks better** in both UIs:
+  - **Cards** lead with the title, then one quiet meta line (type, repo, number, priority and label dots), the due date (red when overdue) and avatars.
+  - **Columns** are full height with their own scrollbars.
+  - **The card inspector** has one header, grouped properties, compact dates and folded long code blocks. In the BA UI it floats over the board.
+- **Faster BA pages: cached, then refreshed.**
+  - **On reload:** Team, Wiki and Asana show their last data at once and refresh in the background.
+  - **Server caches:** Team (10 min), Asana projects (10 min) and tasks (2 min), and the wiki is listed from its local clone. **Refresh** always fetches fresh data.
+  - **Team's first load:** it answers at once with the board's people and fills in the org-wide numbers, running three GitHub searches at a time.
+- **Look and feel:**
+  - Checkboxes have a visible border.
+  - Skeleton loading states.
+  - No wallpaper band behind the sidebar.
+  - A centred, full-size logo when the sidebar is collapsed.
+  - A roomier project switcher.
 - A Business Analyst can still join a dev team (Discover and Accept steps), but no longer ships in the default dev team.
+- **cox-factory 0.4.0** ships inside Cox: the BA skills (`discover`, `user-stories`, `story-review`, `process-map`, `gap-analysis`, `acceptance`, `ba-ops`), a cheaper bug-fix fast lane, re-reviews scoped to the fix, and per-agent eval costs.
 
 ### Fixed
 
 - **PR reviews use the base branch's rules.** `cox pr-review` replaces the checkout's `.cox/blueprint` with the base branch's copy and puts those rules in the prompt, so a PR that loosens a rule is not judged by its own change (that change is reviewed as a proposed rule edit). Before, the rules came from your local checkout, whichever branch it was on.
 - **`cox pr-review` works with older gh (e.g. 2.69).** It asked for `closingIssuesReferences`, which older gh rejects, and showed only the tail of gh's field list ("title updatedAt url"). It now asks again without that field, and a gh "Unknown JSON field" error says which field and to upgrade gh.
 - **Rule checks are required in PR reviews.** Every blueprint rule's `check` command (e.g. `yarn check:arch` for ARCH-1/ARCH-2) is listed in the review prompt and must be run and quoted; a failing check is a blocker. Fork PRs list them as unverified instead.
+- **Wiki pages with any GitHub file name open.** Pages whose file names use Unicode dashes or brackets could not be opened or edited. Two pulls of one wiki at once no longer fail on the git lock.
+- **The BA chat fits the page.** The message box is always visible; New chat and History live in the panel header.
+- A clash of `--project` options in `cox ba asana tasks` crashed every `cox` command; it is now `--asana-project`.
 
 ## [0.0.3] - 2026-12-09
 
@@ -309,7 +364,8 @@ First internal build.
 - Run ledger, append-only audit log, usage tracking and alerts.
 - Server bound to `127.0.0.1` with a per-run access token.
 
-[Unreleased]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.3...HEAD
+[Unreleased]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.4...HEAD
+[0.0.4]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.3...v0.0.4
 [0.0.3]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.1...v0.0.2
 [0.0.1]: https://github.com/kinleyrabgay/coxswain/releases/tag/v0.0.1
