@@ -22,7 +22,7 @@ const ANALYST_ALIASES = new Set(['analyst', 'ba', 'business-analyst', 'business 
 
 export const ROLE_SKILLS: Record<string, string[]> = {
   lead: ['review', 'blueprint', 'triage', 'sentry-triage', 'teach-me'],
-  analyst: ['discover', 'user-stories', 'process-map', 'gap-analysis', 'acceptance', 'readback', 'triage', 'teach-me'],
+  analyst: ['discover', 'user-stories', 'process-map', 'gap-analysis', 'acceptance', 'readback', 'triage', 'teach-me', 'ba-ops'],
   planner: ['readback', 'plan', 'investigate'],
   developer: ['build-slice', 'debug', 'babysit-pr'],
   qa: ['prove'],

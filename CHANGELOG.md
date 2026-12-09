@@ -9,12 +9,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **Business analyst mode.** A Business Analyst bot (`BA`, role `analyst`) joins the default team. It owns the requirements and never develops: Cox blocks shell commands and any write outside `.plan/` and `.cox/requirements/`.
-  - **Discover** before planning: problem, users, as-is/to-be flow, user stories with Given/When/Then criteria, business rules, open questions. They go into `brief.md` and the Planner plans against them.
-  - **Accept** after test and proof: the BA checks the result like the client would. A fail turns each gap into a bug task for the Developer and runs another round; a pass goes to the report. The verdict shows in the goal header.
-  - **`cox ba "<idea>"`**: requirements packs without a goal, in `.cox/requirements/` (shared through git), with `list`, `show`, `edit`, `goal` and `rm`. Also in the web Inbox (Requirements panel) and `cox ui` (Inbox, `b`).
-  - **cox-factory skills** `discover`, `user-stories`, `process-map`, `gap-analysis` and `acceptance`, and the `cox-analyst` agent. Discovery and Acceptance get their own per-phase model settings.
-  - Teams without an analyst keep the classic flow. Existing projects: `cox init` adds the Business Analyst without touching your bots.
+- **Business analysis mode** (`cox init --mode ba` / `cox start --mode ba`): a second product in the same app for BAs, at `#/ba`, with its own `.cox/` (a Business Analyst and a Story Reviewer, a story blueprint with STORY rules, PRODUCT.md and GLOSSARY.md, only the BA skills; no git needed). The dev UI and dev projects are unchanged; `cox mode` shows or switches a project's mode.
+  - **Projects**: folders with a BA `.cox/`, created or added from the UI or `cox ba project new|add|open|ls|rm`, switched from the rail like the dev UI.
+  - **Links** (Settings → Links): the project's tools, detected from the URL: GitHub Projects board, repos and wiki, Asana, Jira, Linear, Trello, Confluence, Notion, Google Drive, SharePoint, Figma, Miro, Slack, Teams, or any link.
+  - **Stories**: the analyst writes a requirements pack, the Story Reviewer checks every story (two rounds at most), and each story is published as a card on the GitHub board or a task in Asana, updated rather than duplicated (`cox ba publish`).
+  - **Board**: full GitHub Projects editing for people, the CLI (`cox github new|edit|move|comment|convert|sub-issue|archive|rm|fields`) and the BA bots: drafts and issues, every field type, drag and drop, people, labels, milestone, comments, sub-issues, archive, remove, delete, bulk.
+  - **Team**: who has work and who is free, from GitHub (the board's people; their in-progress cards, open PRs, reviews waiting, open issues across the org, recent activity), with planning by drag and drop.
+  - **Wiki**: the linked GitHub wikis, read, searched and edited (commit and push) from the UI and by the bots.
+  - **Asana**: the linked projects' tasks by section; create, move, assign, comment, from the UI, `cox ba asana` and the bots.
+  - **AI across tools**: the BA bot has tools for the board, wiki, Asana and capacity and a `ba-ops` skill (board summaries, release notes, updating the wiki from the board, syncing Asana, grooming, sprint planning); it shows a change before making it and never deletes.
+- A Business Analyst can still join a dev team (Discover and Accept steps), but no longer ships in the default dev team.
 
 ### Fixed
 

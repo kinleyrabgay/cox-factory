@@ -12,6 +12,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ### Added
 
+- `story-review` (a ready / not-ready verdict per story against the project's STORY rules, INVEST and the request; never rewrites) and `ba-ops` (work across the GitHub board, wiki, Asana and team capacity: summaries, release notes, wiki updates, Asana sync, grooming, sprint planning).
 - Business analyst skills: `discover` (requirements pack), `user-stories` (INVEST, splitting), `process-map` (as-is/to-be mermaid swimlanes), `gap-analysis` (MoSCoW gaps) and `acceptance` (UAT with a pass/fail verdict), and the `cox-analyst` agent. Cox runs them as the Discover and Accept steps of a goal.
 - Evals split each run's cost by agent ("Where the money went" in the report, `agents` in `results.json`), read from `claude -p --output-format stream-json`. Runs that wait on background agents are summed correctly.
 - Evals save each run's raw event stream (`streams/<task>-<arm>-<run>.ndjson` in the results folder) for turn-by-turn profiling.
