@@ -179,7 +179,7 @@ export class PrReviewService {
 
     const viewArgs = (fields: string) => ['pr', 'view', String(ref.number), '-R', repo, '--json', fields];
     const cwd = workspaceRepo?.root ?? this.deps.root;
-    // closingIssuesReferences needs a newer gh (2.70+); older ones reject the whole call, so ask again without it.
+    // closingIssuesReferences needs a newer gh; older ones (e.g. 2.69) reject the whole call, so ask again without it.
     let metaRaw: string;
     const first = await this.exec('gh', viewArgs(`${PR_FIELDS},closingIssuesReferences`), { cwd });
     if (first.code === 0) metaRaw = first.stdout;
