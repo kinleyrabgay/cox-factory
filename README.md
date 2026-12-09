@@ -51,15 +51,20 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 | 🎯 **Intent kept to the end** | `.cox/blueprint/PRODUCT.md` says who your users are; readback shows a quick prototype when a picture settles a question; QA proves every "done looks like" outcome; the final review has an **intent** verdict that blocks work which passes every test but misses the point. |
 | 🗣️ **Readback** | Dump a rough idea in your own words. `/readback` repeats it back as a clear goal, the need behind it, what done looks like and the assumptions it made, and waits for your yes. `/cox:mode` does this by itself when your request is a raw dump. |
 | ⚡ **Two speeds** | `/cox:mode` runs the full pipeline for features, unclear tickets and risky code. `/cox:lite` is the short cycle for small, clear work (a modal and its wiring): one plan stop, the Lead builds, one review, and the security passes `risk.mjs` asks for still run. |
+| 🚪 **One entry point** | `/cox:mode <anything>`: a build goes to a playbook; a request for setup, tasks, Sentry, test cases, a regression run, a bug report, a UI audit, a PR review or teaching goes to that skill. |
 | 🧭 **11 playbooks** | bug-fix, feature, wayfinder, ui, refactor, perf, quick, triage, babysit, autonomous, investigate. Picked from your words. |
-| 📐 **Blueprint** | `.cox/blueprint/` holds your architecture, rules, commands and proof surfaces. `/blueprint init` drafts it from your repo. |
+| 📐 **Blueprint** | `.cox/blueprint/` holds your architecture, rules, commands and proof surfaces. `/cox:setup` drafts it from your repo, and **every skill loads it first**, even when you call one on its own. |
 | 🧩 **8 stack presets** | Angular, React, Next.js, React Native, Flutter, Node API, Python, generic. Sensible defaults before you write a blueprint. |
 | 🤖 **7 focused agents** | scout, planner, builder, reviewer, QA, security, adversary. Each gets only the context it needs. |
+| 📋 **Work from your tools** | `/cox:tasks` lists your GitHub board or issues and starts the one you pick; `/cox:sentry-triage` lists production errors and `/cox:sentry-fix` fixes one with a failing test first. Links live in `.cox/links.json`, never tokens. |
+| 🎨 **UI audit against Figma** | `/cox:ui-audit <figma link>` renders the built screen in a real browser at the frame's width and your breakpoints, compares it side by side, checks spacing, type, colour and tokens against Figma's own values, and reports each mismatch with the `file:line` to fix. |
 | 🔁 **Capped review loop** | Up to 3 fix rounds, then a stronger model for 2, then the finding is parked with a written reason. Reviews remember earlier rounds. |
-| 🧪 **Proof on real surfaces** | Browser at your breakpoints, emulator and golden tests, real HTTP calls or CLI runs, as your blueprint says. |
+| 🧪 **Proof on real surfaces** | A real browser (the plugin ships the Playwright MCP server) at your breakpoints, emulator and golden tests, real HTTP calls or CLI runs, as your blueprint says. QA skills for test cases, regression runs and bug reports. |
 | 📂 **Editable plan folder** | Each goal gets `.plans/<issue>-<slug>/` with `plan.md`, `decisions.md`, `review.md` and `evidence/`, committed with the PR. Edit `plan.md` any time: the factory picks up your changes before every step, and your edits win. |
 | 📒 **Rulings ledger** | Every decision the run makes on its own is written down with its reason and its cost if wrong. |
 | 🛡️ **Guard hook** | Parses every shell command the way bash would (quotes, `&&`, pipes, `$(…)`, `bash -c`, `sudo`, heredocs) and blocks `--no-verify`, every form of force-push, pushes to the base branch (a bare `git push` included), recursive deletes outside the repo, secrets read, written or committed by any command, key literals and edits to generated files. Asks before protected files. Zero dependencies. A seatbelt against mistakes, not a sandbox: it can't see inside a script the agent writes and then runs. |
+| 👥 **BA plugin, kept apart** | Business analysts install `cox-ba`: discovery, user stories, story review, process maps, gap analysis, acceptance and board/wiki/Asana work. It never mixes with the developer skills. |
+| ✅ **Checked, not hoped** | A validator checks both plugins on every PR (frontmatter, links, versions, that every skill loads the project's rules), plus hook tests and a private-string scan; `scripts/lint.mjs` checks your repo's `.cox/` in CI. |
 | 📏 **Evals** | `node scripts/eval.mjs` runs the same tasks through plain Claude Code and through `/cox:mode` and scores both against hidden acceptance tests. See [Evals](#-evals). |
 
 ## 📦 Install
@@ -261,16 +266,16 @@ How to write one, with Angular, Next.js, Flutter and Node examples: **[docs/blue
 
 ## 🧰 Role skills
 
-Each role's method is a skill, so there is one copy of it. The agents below load them, Cox gives them to its bots by role, and you can call them yourself.
+Each role's method is a skill, so there is one copy of it. The agents below load them, `/cox:mode` and `/cox:lite` use them, and you can call them yourself.
 
 | Skill | Method | Used by |
 |---|---|---|
-| `plan` | Brief → goal, ACs, test seams, phases, a test case for every AC | `cox-planner` · Cox Planner |
-| `build-slice` | Failing test at a seam → minimum code → blueprint commands, with evidence | `cox-builder` · Cox Developer |
-| `debug` | Reproduce, narrow with evidence, confirm the cause, then a failing test and the smallest fix | bug fixes · Cox Developer |
-| `review` | Spec, quality (rule ids) and intent verdicts, re-review first | `cox-reviewer` · Cox Lead and Reviewer |
-| `prove` | Checks and test cases on the real surfaces, intent check, evidence | `cox-qa` · Cox QA |
-| `security-pass` | Only exploitable issues the diff adds, each with an exploit path; checklists per stack (web, Node, Python, mobile) | `cox-security` · Cox Security Auditor |
+| `plan` | Brief → goal, ACs, test seams, phases, a test case for every AC | `cox-planner` |
+| `build-slice` | Failing test at a seam → minimum code → blueprint commands, with evidence | `cox-builder` (hidden from the `/` menu: an internal step) |
+| `debug` | Reproduce, narrow with evidence, confirm the cause, then a failing test and the smallest fix | bug fixes, `/cox:sentry-fix` |
+| `review` | Spec, quality (rule ids) and intent verdicts, re-review first | `cox-reviewer`, `/cox:lite` |
+| `prove` | Checks and test cases on the real surfaces, intent check, evidence | `cox-qa` |
+| `security-pass` | Only exploitable issues the diff adds, each with an exploit path; checklists per stack (web, Node, Python, mobile) | `cox-security` |
 
 ### QA skills
 
@@ -280,15 +285,17 @@ For testing work. None of them fix product code.
 |---|---|
 | `/test-cases` | Writes test cases from an issue, a story or a plan: every criterion covered, unhappy paths, boundaries and permissions, each with steps, data, expected result and surface. |
 | `/regression` | Finds what a change could break, runs the checks, walks the critical flows on the real surfaces, explores around the change, and reports pass, fail or risk per flow with evidence. |
+| `/ui-audit <figma link> [route]` | Audits a built screen against its Figma node: renders it at the frame's width and your breakpoints, in every designed state; compares side by side and checks spacing, typography, colours, radius and tokens against Figma's values, your design-system rules and accessibility. Reports each mismatch with severity, screenshots and the `file:line` to fix. Needs Figma's MCP server (or `FIGMA_TOKEN`). |
 | `/bug-report` | Reproduces a bug and writes a report a developer can act on without asking: steps, expected vs actual, evidence, severity, suspected area, fix criteria. Files an issue only when you say so. |
 
-The plugin ships the [Playwright MCP server](https://github.com/microsoft/playwright-mcp) (pinned in `.mcp.json`), so `/prove`, `/regression` and `/bug-report` can drive a real browser.
+The plugin ships the [Playwright MCP server](https://github.com/microsoft/playwright-mcp) (pinned in `.mcp.json`), so `/prove`, `/regression`, `/ui-audit` and `/bug-report` can drive a real browser. For `/ui-audit`, add Figma's MCP server once: `claude mcp add --transport http figma https://mcp.figma.com/mcp`.
 
 ### Skills for everyday work
 
 | Skill | What it does |
 |---|---|
 | `/pr-review <links…>` | Reviews pull requests against **your** blueprint rules (by id), `PRODUCT.md`, the PR's description and linked issues, and the code that depends on the change. Spec, quality and intent verdicts, inline comments, checks it ran. Posts nothing until you say so. |
+| `/setup` | Once per repo: checks the tools each person needs (git, `gh`, Sentry, Figma, the browser), drafts `.cox/blueprint/` and `.cox/links.json` from the repo, and writes after you confirm. `--check` only reports. |
 | `/tasks` | Lists development tasks from the GitHub board or issues in `.cox/links.json` (by status, label or `@me`) and starts the one you pick: build, prove, regression or test cases. Read-only until you pick. |
 | `/investigate` | Answers "how / why / where" about the codebase with `file:line`, history and something it ran. No edits. |
 | `/triage` | Turns bug reports and issues into deduped, verified tickets with repro, evidence and ACs. |
@@ -297,7 +304,7 @@ The plugin ships the [Playwright MCP server](https://github.com/microsoft/playwr
 | `/babysit-pr` | Drives your PRs to merge-ready: CI green, threads answered, up to date. Never merges unless told. |
 | `/teach-me` | Teaches any concept at your level, with examples from your own code, one step and one check at a time, until you can explain it back. |
 
-In Claude Code they are `/cox:plan`, `/cox:review` and so on (or the short names after a project install).
+In Claude Code they are `/cox:plan`, `/cox:ui-audit` and so on (`/plan`, `/ui-audit` after a project install).
 
 ## 🤖 Agents
 
@@ -333,31 +340,36 @@ Four starter tasks ship in `evals/tasks/` (a bug fix, a feature with an implied 
 | [Getting started](docs/getting-started.md) | Your first run, start to finish |
 | [Examples](docs/examples.md) | What to type for bugs, features, refactors, perf, PRs, triage, questions |
 | [Writing a blueprint](docs/blueprint.md) | Make the factory follow your architecture, for any stack |
+| [Testing](docs/testing.md) | What CI checks, and how skills are evaluated |
 | [Troubleshooting](docs/troubleshooting.md) | When something does not work |
+| [Scope](SCOPE.md) | What Cox will not do, and why |
+| [Releasing](RELEASING.md) | Versions, changelog, tags |
 
 ## 🗂️ Repository layout
 
 ```
 cox-factory/
-├── .claude-plugin/        plugin.json, marketplace.json, icon
-├── .mcp.json              Playwright MCP server (pinned) for browser checks
+├── .claude-plugin/        plugin.json (the cox plugin), marketplace.json (cox + cox-ba)
+├── .mcp.json              Playwright MCP server (pinned) for the browser checks
+├── .github/workflows/     check.yml (every PR) · release.yml (on a version tag)
 ├── skills/
-│   ├── mode/              SKILL.md, worker.md, playbooks/, references/, risk.mjs
-│   ├── lite/              SKILL.md: the short cycle, reusing mode's laws, risk.mjs and reviewer
-│   ├── readback/          SKILL.md
-│   ├── blueprint/         SKILL.md, templates/, stacks/
-│   ├── plan/ build-slice/ debug/ review/ prove/ security-pass/   role skills
-│   ├── pr-review/ investigate/ triage/ sentry-triage/ babysit-pr/ teach-me/ tasks/ sentry-fix/
-│   └── test-cases/ regression/ bug-report/                         QA skills
+│   ├── mode/              SKILL.md (the entry point), worker.md, playbooks/, references/, risk.mjs
+│   ├── lite/              the short cycle, reusing mode's laws, risk.mjs and reviewer
+│   ├── setup/ blueprint/  set up a repo · the blueprint (templates/, stacks/)
+│   ├── readback/ plan/ build-slice/ debug/ review/ prove/ security-pass/   role skills
+│   ├── tasks/ sentry-triage/ sentry-fix/ pr-review/ babysit-pr/ investigate/ triage/ teach-me/
+│   └── test-cases/ regression/ ui-audit/ bug-report/                     QA skills
 ├── agents/                the 7 agents
-├── ba/                    the cox-ba plugin (business analysts): its own skills, agent and README
-├── hooks/                 guard.mjs + hooks.json
-├── evals/                 tasks with hidden acceptance tests, scoring
+├── hooks/                 guard.mjs (PreToolUse) · session-start.mjs · hooks.json · README.md
+├── ba/                    the cox-ba plugin: its own skills, agent, README and CHANGELOG
 ├── scripts/
-│   ├── install.mjs        project or global install without the plugin system
-│   ├── eval.mjs           baseline vs factory comparison
-│   ├── lint.mjs           checks a repo's .cox/ without Claude (CI)
-│   └── scan-private.mjs   maintainers: no private strings before a push
+│   ├── validate-plugin.mjs  checks both plugins (CI)
+│   ├── lint.mjs             checks a repo's .cox/ without Claude (CI)
+│   ├── scan-private.mjs     no private strings before a push
+│   ├── eval.mjs             baseline vs factory comparison
+│   └── install.mjs          project or global install without the plugin system
+├── evals/                 tasks with hidden acceptance tests, scoring
+├── test/                  vitest: hooks, scripts, validator, evals
 └── docs/                  guides
 ```
 

@@ -160,9 +160,20 @@ Too big for one run, so it switches to `wayfinder`:
 /cox:mode build the customer detail page from figma node 12:345
 ```
 
-Finds the components and tokens to reuse, plans every state (loading, empty, error, long text), builds, then loops screenshot → compare → refine (up to 3 rounds) at every width or device in the blueprint, in every theme. The PR includes the screenshots.
+Finds the components and tokens to reuse, plans every state (loading, empty, error, long text), builds, then audits it against the frame with the `ui-audit` method and fixes what it finds (up to 3 rounds) at every width or device in the blueprint, in every theme. The PR includes the screenshots.
 
 ⛔ Approve the plan.
+
+### Check a built screen against Figma
+
+```
+/cox:ui-audit https://www.figma.com/design/AbC123/Orders?node-id=12-345 /orders
+/cox:ui-audit <figma link> /orders empty,loading,error
+```
+
+Reads the frame (picture, sizes, spacing, type, colours, tokens) through Figma's MCP server, opens `/orders` in the browser at the frame's width and every width in your blueprint, in each state, and compares: side by side, computed styles against Figma's values, your design-system rules (shared components, tokens), accessibility. You get a table of mismatches with severity, screenshots and the `file:line` to fix, and nothing is changed. Then `/cox:lite fix the UI audit findings in <evidence folder>`.
+
+Needs Figma's MCP server once: `claude mcp add --transport http figma https://mcp.figma.com/mcp`.
 
 ---
 

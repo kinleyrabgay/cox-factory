@@ -26,6 +26,7 @@ Run each and show one line per tool, ✅ or what to do:
 | git repo | `git rev-parse --show-toplevel` | run setup inside the repo |
 | GitHub CLI | `gh auth status` | `gh auth login`; boards also need `gh auth refresh -s project` |
 | Sentry (optional) | Sentry MCP tools connected, or `sentry-cli info`, or `SENTRY_AUTH_TOKEN` set (check only that it is set; never print it) | see `../mode/references/sentry.md` |
+| Figma (optional, for `/cox:ui-audit`) | Figma MCP tools connected (`get_screenshot`, `get_metadata`), or `FIGMA_TOKEN` set (check only that it is set) | `claude mcp add --transport http figma https://mcp.figma.com/mcp`, then sign in |
 | Browser for QA | the plugin's Playwright MCP tools respond (`browser_snapshot` on `about:blank`), or `npx -y playwright@1 --version` | first run: `npx -y playwright@1 install chromium` |
 | Node | `node --version` (18+) | only needed for the plugin's scripts and the browser |
 

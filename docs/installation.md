@@ -38,6 +38,15 @@ Restart Claude Code, then check it loaded:
 
 Plugin commands always carry the plugin name in front. That is how Claude Code keeps plugins from clashing. If you want the short names, use B.
 
+**Optional connections** (each person, once; skills tell you when one is missing):
+
+```bash
+claude mcp add --transport http figma https://mcp.figma.com/mcp   # /cox:ui-audit and the ui playbook read Figma nodes
+gh auth refresh -s project                                        # /cox:tasks reads GitHub Projects boards
+```
+
+Sentry: its MCP server, `sentry-cli login`, or `SENTRY_AUTH_TOKEN` in your shell. The browser for QA (Playwright) comes with the plugin. Run `/cox:setup --check` to see what is connected.
+
 **Update:**
 
 ```bash

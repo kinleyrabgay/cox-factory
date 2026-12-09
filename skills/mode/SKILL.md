@@ -44,6 +44,7 @@ These hold in every playbook, for you and for every agent you start.
 | "write test cases for" | `../test-cases/SKILL.md` |
 | "regression test", "smoke test the release", "what did this break" | `../regression/SKILL.md` |
 | "write a bug report", "report this bug" | `../bug-report/SKILL.md` |
+| "compare with Figma", "UI audit", "does it match the design" (a Figma link, work already built) | `../ui-audit/SKILL.md` |
 | "review this PR" with a link from someone else | `../pr-review/SKILL.md` |
 | "teach me", "explain … to me" | `../teach-me/SKILL.md` |
 

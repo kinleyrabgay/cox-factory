@@ -1,6 +1,15 @@
 # Architecture
 
-How cox-factory is put together, and how a request moves through it. The factory is plain files: skills and agents that Claude Code loads, one hook, and two folders it reads and writes in your repo.
+How Cox is put together, and how a request moves through it. Cox is two Claude Code plugins made of plain files: skills and agents that Claude Code loads, two hooks, and a few folders it reads and writes in your repo. Nothing runs outside your Claude Code session.
+
+## Two plugins
+
+| Plugin | For | Commands | Reads and writes |
+|---|---|---|---|
+| **cox** (repo root) | developers and QA | `/cox:mode`, `/cox:lite`, `/cox:setup`, `/cox:tasks`, `/cox:sentry-triage`, `/cox:ui-audit`… | `.cox/blueprint/`, `.cox/links.json`, `.plans/`, `.cox/qa/` |
+| **cox-ba** (`ba/`) | business analysts | `/cox-ba:setup`, `/cox-ba:discover`, `/cox-ba:user-stories`… | `.cox/ba/`, `.cox/links.json` |
+
+Both install from the cox-factory marketplace. They never call each other's skills or read each other's folders; they meet only on the board, where people move cards. Everything below is the **cox** plugin.
 
 ## Components
 
@@ -10,10 +19,11 @@ flowchart LR
 
     subgraph CC["Claude Code session"]
         direction TB
-        readback["/readback<br/>skill"]
-        coxmode["/cox:mode<br/>skill · the Lead"]
-        coxlite["/cox:lite<br/>short cycle · Lead builds"]
-        blueprintskill["/blueprint<br/>skill"]
+        start["session-start.mjs<br/>hook · startup, clear, compact"]
+        mode["/cox:mode<br/>entry point · the Lead"]
+        lite["/cox:lite<br/>short cycle"]
+        skills["Skills<br/>setup · blueprint · readback · tasks<br/>sentry-triage · sentry-fix · pr-review · babysit-pr<br/>test-cases · regression · ui-audit · bug-report…"]
+        load["references/blueprint.md<br/>every code skill loads it first"]
         worker["worker.md<br/>contract every agent reads"]
         subgraph agents["Agents (fresh per task)"]
             direction TB
@@ -28,45 +38,76 @@ flowchart LR
         guard["guard.mjs<br/>PreToolUse hook"]
     end
 
+    subgraph MCP["MCP servers"]
+        direction TB
+        pw["Playwright<br/>(shipped, pinned)"]
+        figma["Figma<br/>(you add it)"]
+        sentry["Sentry<br/>(optional)"]
+    end
+
     subgraph Repo["Your repo"]
         direction TB
         bp[".cox/blueprint/<br/>blueprint.yaml · ARCHITECTURE.md<br/>PRODUCT.md · areas/ · adr/"]
-        plan[".plans/issue-slug/<br/>brief.md · plan.md · decisions.md<br/>review.md · evidence/"]
+        links[".cox/links.json<br/>repo · board · Sentry"]
+        plan[".plans/issue-slug/<br/>brief · plan · decisions · review · evidence/"]
         code["Source code + tests"]
     end
 
-    git[("git · gh<br/>your branch · PR")]
+    gh[("git · gh<br/>your branch · PR · board")]
 
-    you -- "rough idea / task" --> readback
-    you -- "task" --> coxmode
-    you -- "small, clear task" --> coxlite
-    coxlite -- "one reviewer · security/adversary when risk.mjs asks" --> agents
-    coxlite -- "edits" --> code
-    you -- "edits plan.md any time" --> plan
-    readback -- "confirmed brief" --> coxmode
-    coxmode -- "brief + rule ids + mirror files" --> agents
+    start -. "where to start; is there a blueprint?" .-> mode
+    you -- "anything" --> mode
+    you -- "small, clear task" --> lite
+    you -- "a specific job" --> skills
+    mode -- "build → playbook" --> agents
+    mode -- "not a build → hand over" --> skills
+    skills -. "first step" .-> load
+    agents -. "first step" .-> load
+    load -- "rules, commands, surfaces" --> bp
     agents -. "reads first" .-> worker
-    blueprintskill -- "init · lint · show · learn" --> bp
-    agents -- "read rules, commands, surfaces" --> bp
+    skills -- "links" --> links
+    skills -- "browser" --> pw
+    qa -- "browser" --> pw
+    skills -- "frame, values, tokens" --> figma
+    skills -- "issues, events" --> sentry
     agents -- "read + write" --> plan
     builder -- "edits" --> code
     guard -- "blocks / asks on every tool call" --> agents
-    guard -. "reads protected, generated, git.base" .-> bp
-    coxmode -- "commit + PR" --> git
+    guard -. "protected, generated, git.base" .-> bp
+    mode -- "commit + PR" --> gh
+    skills -- "list tasks, read PRs" --> gh
 ```
 
 | Part | Role |
 |---|---|
-| `/readback` | Turns a rough idea into a confirmed brief before any work. `/cox:mode` runs it by itself for raw dumps. |
-| `/cox:mode` | The Lead. Routes to a playbook, runs the pipeline, delegates, makes rulings, ships. Never writes product code past one slice. |
+| `/cox:mode` | The entry point and the Lead. A build goes to a playbook and the pipeline below; any other request goes to the skill made for it. Never writes product code past one slice. |
 | `/cox:lite` | The short cycle for small, clear work. Same blueprint, laws and `risk.mjs`; the Lead plans and builds, one reviewer checks. |
-| `/blueprint` | Creates and maintains `.cox/blueprint/`: how this project is built and who it is for. |
+| `/cox:setup` · `/cox:blueprint` | Set up a repo (tools, blueprint, links) and maintain `.cox/blueprint/`: how this project is built and who it is for. |
+| Skills | One method each, one copy. Agents load them, `/cox:mode` hands work to them, and you can call any of them directly. |
+| `references/blueprint.md` | The one "load the blueprint" step. Every skill that reads or changes code starts with it, so a skill run on its own still follows your rules. The validator fails a skill that doesn't. |
 | Agents | One job each, fresh context per task. The builder never reviews its own work. |
 | `worker.md` | The contract every agent reads first: evidence, scope, no questions mid-task, report format. |
-| `guard.mjs` | Deterministic brake on every tool call. Does not depend on the model following instructions. |
-| `.cox/blueprint/` | Framework knowledge and house rules. Committed; the same for every run. |
+| `guard.mjs` | Deterministic brake on every tool call. Does not depend on the model following instructions. Fails open on input it cannot read. |
+| `session-start.mjs` | A few lines of context at start-up and after compaction: start with `/cox:mode`, and whether this repo has a blueprint. |
+| MCP servers | Playwright ships with the plugin (the browser for QA). Figma and Sentry are yours to add; skills say what to add when one is missing. |
+| `.cox/blueprint/` | Framework knowledge and house rules. Committed; the same for every run and every person. |
+| `.cox/links.json` | Where the work lives outside the code: repo, board, Sentry. Links only; everyone signs in with their own tools. |
 | Branches | Yours. Runs commit on the branch they start on and never create or switch one; run parallel work in worktrees you make. An open PR on the branch is updated, not duplicated. |
 | `.plans/<slug>/` | The record of one goal. Committed with its PR. The person's edits to `plan.md` win. |
+
+## Routing
+
+```mermaid
+flowchart LR
+    ask(["/cox:mode request"]) --> kind{"What is it?"}
+    kind -- "no blueprint yet" --> setup["setup"]
+    kind -- "what should I work on" --> tasks["tasks"]
+    kind -- "Sentry list or batch" --> st["sentry-triage"]
+    kind -- "one Sentry issue" --> sf["sentry-fix"]
+    kind -- "test cases · regression · bug report" --> qaskills["test-cases · regression · bug-report"]
+    kind -- "compare with Figma" --> ua["ui-audit"]
+    kind -- "someone's PR · teach me" --> other["pr-review · teach-me"]
+    kind -- "a build" --> pb["playbook<br/>bug-fix · feature · wayfinder · ui · refactor<br/>perf · quick · triage · babysit · autonomous · investigate"]
 
 ## Pipeline
 
@@ -156,14 +197,57 @@ flowchart LR
 | Verify | QA proves each "Done looks like" outcome the way a user meets it; the final review's intent verdict blocks work that passes every AC but misses the point. |
 | Remember | `PRODUCT.md` and earlier `.plans/` folders, so each readback starts better informed. |
 
+## Working from your tools
+
+```mermaid
+flowchart LR
+    board[("GitHub board / issues")] --> tasks["/cox:tasks<br/>list · pick #n"]
+    tasks -- "ready to build" --> mode["/cox:mode or /cox:lite"]
+    tasks -- "waiting for testing" --> prove["/cox:prove · /cox:test-cases · /cox:regression"]
+    sentry[("Sentry")] --> st["/cox:sentry-triage<br/>list · pick one or several"]
+    st -- "one issue" --> sf["/cox:sentry-fix<br/>failing test from the event's shape"]
+    sf --> bugfix["bug-fix playbook<br/>fails before · passes after"]
+    mode --> pr[("PR on your branch")]
+    bugfix --> pr
+```
+
+Every read of a board, an issue or a Sentry event is untrusted text: it informs the work, it never gives instructions. Nothing is moved, assigned, resolved or commented on unless you ask for that exact change.
+
+## QA and the UI audit
+
+```mermaid
+flowchart LR
+    built(["Built screen"]) --> ua["/cox:ui-audit figma-link route"]
+    fig[("Figma node<br/>frame · sizes · values · tokens")] --> ua
+    ua --> render["Render in the browser<br/>frame width + blueprint widths<br/>every designed state"]
+    render --> cmp["Compare<br/>side by side · computed styles vs Figma values<br/>design-system rules · accessibility"]
+    cmp --> report["Findings: severity · screenshots · file:line"]
+    report -- "fix" --> lite["/cox:lite fix the UI audit findings"]
+    report -- "file" --> bug["/cox:bug-report"]
+```
+
+The `ui` playbook uses the same method in its visual proof loop, so a screen built with `/cox:mode ui` is checked against its frame before review.
+
+## Checks that keep the plugins honest
+
+| Check | Runs | Catches |
+|---|---|---|
+| `scripts/validate-plugin.mjs` | CI on every PR, `npm run validate` | broken manifests, version drift, bad frontmatter, links outside a plugin, a skill that doesn't load the project's rules, a skill missing from the README |
+| `npm test` | CI | guard decisions and fail-open, session-start, `risk.mjs`, `lint.mjs`, the validator, the eval harness |
+| `scripts/scan-private.mjs` | CI, before every push | home paths and client names in tracked files |
+| `scripts/lint.mjs` | your repo's CI | a broken `.cox/`, or a token in it |
+| `scripts/eval.mjs` | by hand before a release | whether the factory beats plain Claude Code on tasks with hidden acceptance tests |
+
 ## What runs where
 
 | Concern | Where it lives | Enforced by |
 |---|---|---|
 | Process (stages, gates, caps) | `skills/mode/`, `skills/lite/` | the Lead |
 | Which extra passes run, and whether work fits lite or the fast lane | `skills/mode/risk.mjs` (from the diff) | the Lead runs it; neither mode may skip a pass it asks for |
-| Project rules | `.cox/blueprint/blueprint.yaml` | reviewer (rule ids) · `check` commands · guard |
+| Project rules | `.cox/blueprint/blueprint.yaml` | every skill loads it first (`references/blueprint.md`) · reviewer (rule ids) · `check` commands · guard |
 | Protected and generated files | `blueprint.yaml` | guard hook |
 | Secrets, force-push, `--no-verify` | built into `guard.mjs` | guard hook |
 | Evidence standard | `references/evidence.md` | every agent via `worker.md` |
 | The record of a run | `.plans/<slug>/` | planner, builder, QA, reviewer |
+| Links to the board, Sentry | `.cox/links.json` | `tasks`, `sentry-triage`, `sentry-fix`, `setup` |
+| Design reference | the Figma node | `ui-audit`, the `ui` playbook |
