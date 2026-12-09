@@ -41,7 +41,6 @@ function setup(scripts: Record<string, Script>) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-goal-'));
   const project = new Project(root);
   project.init();
-  project.bots.delete('business-analyst'); // the classic flow: no Discover/Accept
   // Make every tool call allowed without asking.
   project.config.update({ permissionMode: 'auto' });
   const hub = new Hub(project.paths.runs);

@@ -28,7 +28,11 @@ export const ROLE_SKILLS: Record<string, string[]> = {
   qa: ['prove'],
   reviewer: ['review', 'pr-review'],
   security: ['security-pass'],
+  'story-reviewer': ['story-review', 'user-stories', 'readback'],
 };
+
+/** The only factory skills a business-analysis project (`mode: ba`) installs: no build, debug or code review. */
+export const BA_SKILLS = [...new Set([...ROLE_SKILLS.analyst!, ...ROLE_SKILLS['story-reviewer']!])];
 
 /** The cox-factory skills folder: next to the built CLI (dist/factory/skills) or in the repo. */
 export function factorySkillsDir(): string | null {
@@ -121,7 +125,8 @@ export function syncFactorySkills(project: Project, opts: { force?: boolean; ass
   const src = factorySkillsDir();
   if (!src) return out;
   const version = factoryVersion();
-  for (const name of factorySkillNames()) {
+  const ba = project.config?.get().mode === 'ba';
+  for (const name of factorySkillNames().filter((n) => !ba || BA_SKILLS.includes(n))) {
     const dest = path.join(project.paths.skills, name);
     const packaged = parseFrontmatter(fs.readFileSync(path.join(src, name, 'SKILL.md'), 'utf8')).body;
     const state = stateOf(path.join(dest, 'SKILL.md'), packaged);

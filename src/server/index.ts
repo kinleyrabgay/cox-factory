@@ -64,9 +64,9 @@ import { GoalWatch, startedBuilding } from './intake/goal-watch.js';
 import { IntakeService } from './intake/intake.service.js';
 import { TeamsService } from './intake/teams/teams.service.js';
 import { PrReviewService } from './review/pr-review.service.js';
-import { analystGuard } from './safety/analyst-guard.js';
+import { analystGuard, ANALYST_WRITABLE, BA_PROJECT_WRITABLE } from './safety/analyst-guard.js';
 import { RequirementsService } from './requirements/requirements.service.js';
-import { isAnalystRole } from './workflow/roles.js';
+import { isBaRole } from './workflow/roles.js';
 import { AUTOPILOT_TEMPLATE, AutopilotService, type AutopilotGoals } from './autopilot/autopilot.service.js';
 import { designReference, FIGMA_TOKEN_SECRET } from './autopilot/design.js';
 import { loadProject, ProjectRegistry } from '../core/workspaces/index.js';
@@ -133,9 +133,11 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   permissions.useFactoryGuard((botId, tool, input) => {
     const wt = project.goals.get(hub.contextOf(botId)?.goalId ?? '')?.worktree;
     const cwd = wt && fs.existsSync(wt.path) ? wt.path : project.root;
-    // Business analysts never develop: enforced even with the factory layer off.
+    // Business analysts and story reviewers never develop: enforced even with the factory layer off.
+    // In a business-analysis project they also keep the product notes and the wiki.
     const bot = project.bots.get(botId);
-    const ba = bot && isAnalystRole(bot) ? analystGuard(tool, input, [cwd, project.root]) : null;
+    const writable = project.mode() === 'ba' ? BA_PROJECT_WRITABLE : ANALYST_WRITABLE;
+    const ba = bot && isBaRole(bot) ? analystGuard(tool, input, [cwd, project.root], writable) : null;
     if (ba) return ba;
     if (!factoryEnabled()) return null;
     return factoryGuard(tool, input, cwd, project.root);

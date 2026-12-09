@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { PROJECT_DIR } from '../shared/constants.js';
 import { SkillScope } from '../shared/enums.js';
-import type { Bot, ProjectInfo, Skill, SkillInput } from '../shared/types/index.js';
+import type { Bot, ProjectInfo, ProjectMode, Skill, SkillInput } from '../shared/types/index.js';
 import { copyTreeIfMissing, templatesDir } from './fs/templates.js';
 import { syncFactorySkills } from './blueprint/factory-skills.js';
 import { gitBranch } from './git.js';
@@ -18,6 +18,8 @@ import { MemoryRepository } from './repositories/memory.repository.js';
 import { GoalTemplateRepository } from './repositories/goal-template.repository.js';
 import { migrateBoard } from './migrations.js';
 import { makePrivate, removePrivate, sharingMode } from './sharing.js';
+
+const MODE_LABEL: Record<ProjectMode, string> = { dev: 'the dev team', ba: 'business analysis' };
 
 /**
  * Facade over a project's `.cox/` folder. Repositories own each kind of file;
@@ -70,9 +72,15 @@ export class Project {
    * `private`: keep the whole folder out of git for you only (`.git/info/exclude`) instead of
    * sharing it with the team (only `runs/` ignored in `.gitignore`).
    */
-  init(opts: { private?: boolean } = {}): string[] {
+  init(opts: { private?: boolean; mode?: ProjectMode } = {}): string[] {
+    const mode = opts.mode ?? (this.exists() ? this.mode() : 'dev');
+    if (this.exists() && this.mode() !== mode) {
+      throw new Error(`This folder's ${PROJECT_DIR}/ is set up for ${MODE_LABEL[this.mode()]}, not ${MODE_LABEL[mode]}. Use another folder, or switch it with \`cox mode ${mode}\`.`);
+    }
+    // Business analysis gets its own template (BA bots, a story blueprint); dev skips it.
     // Packs are installed on request (`cox pack add`), not copied into every project.
-    const created = copyTreeIfMissing(templatesDir(), this.paths.dir, [], ['packs']);
+    const created =
+      mode === 'ba' ? copyTreeIfMissing(path.join(templatesDir(), 'ba'), this.paths.dir) : copyTreeIfMissing(templatesDir(), this.paths.dir, [], ['packs', 'ba']);
     // The factory's skills (plan, build-slice, review, prove…), given to bots by role.
     const factory = syncFactorySkills(this);
     created.push(...[...factory.added, ...factory.updated].map((n) => path.join(this.paths.skills, n, 'SKILL.md')));
@@ -83,6 +91,24 @@ export class Project {
     fs.mkdirSync(this.paths.runs, { recursive: true });
     if (opts.private && makePrivate(this.root)) return created.map((p) => path.relative(this.root, p));
     this.ensureGitignore();
+    return created.map((p) => path.relative(this.root, p));
+  }
+
+  /** dev (the software team) or ba (business analysis: stories, board, wiki). */
+  mode(): ProjectMode {
+    return this.config.get().mode;
+  }
+
+  /**
+   * Switch the project's mode (team config) and add the files the new mode needs that are missing.
+   * Nothing is deleted: the other mode's bots and skills stay until you remove them.
+   */
+  setMode(mode: ProjectMode): string[] {
+    if (!this.exists()) return this.init({ mode });
+    this.config.update({ mode }, 'team');
+    const created = mode === 'ba' ? copyTreeIfMissing(path.join(templatesDir(), 'ba'), this.paths.dir) : copyTreeIfMissing(templatesDir(), this.paths.dir, [], ['packs', 'ba', 'config.json']);
+    const factory = syncFactorySkills(this);
+    created.push(...factory.added.map((n) => path.join(this.paths.skills, n, 'SKILL.md')));
     return created.map((p) => path.relative(this.root, p));
   }
 

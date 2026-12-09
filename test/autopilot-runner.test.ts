@@ -45,7 +45,6 @@ function setup(scripts: Record<string, Script>, verify?: ConstructorParameters<t
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-autopilot-'));
   const project = new Project(root);
   project.init();
-  project.bots.delete('business-analyst'); // the classic flow: no Discover/Accept
   project.config.update({ permissionMode: 'auto' });
   fs.mkdirSync(path.join(root, 'test'), { recursive: true });
   fs.writeFileSync(path.join(root, 'test', 'cart.test.ts'), '');

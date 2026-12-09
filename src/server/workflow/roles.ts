@@ -30,6 +30,8 @@ export function resolveSecurity(bots: Bot[]): Bot | undefined {
 /** Business analysts: role "analyst" / "ba" / "business-analyst" (or that bot id). They never write code. */
 const ANALYST = new Set(['analyst', 'ba', 'business-analyst', 'business analyst']);
 export const isAnalystRole = (bot: Bot) => ANALYST.has(bot.role.toLowerCase()) || ANALYST.has(bot.id);
+/** Bots that work on requirements and never develop: analysts and story reviewers (the analyst guard applies). */
+export const isBaRole = (bot: Bot) => isAnalystRole(bot) || bot.role.toLowerCase() === 'story-reviewer';
 
 /** The bot that runs Discover and Accept, if the team has one (business-analyst mode). */
 export function resolveAnalyst(bots: Bot[]): Bot | undefined {

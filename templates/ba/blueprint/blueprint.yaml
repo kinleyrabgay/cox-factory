@@ -1,0 +1,45 @@
+# Business-analysis blueprint: how this team writes stories. Cox's BA bots follow it and cite rule ids.
+# Edit freely; `cox blueprint lint` checks the shape.
+version: 1
+kind: ba
+name: my-product
+
+# Where the work lives. Add links with `cox project link <url>` or in the UI (Projects).
+links:
+  repos: []        # GitHub repos stories become issues in, e.g. https://github.com/acme/web
+  boards: []       # GitHub Projects (v2) boards, e.g. https://github.com/orgs/acme/projects/3
+  wiki: []         # GitHub wikis, e.g. https://github.com/acme/web/wiki
+
+stories:
+  # The heading and sections every story has, in this order.
+  template: [story, context, acceptance_criteria, unhappy_paths, business_rules, out_of_scope, open_questions]
+  acceptance_format: given-when-then
+  # Board status a story gets when it is published, and when it is ready for developers.
+  status:
+    draft: Backlog
+    ready: Ready
+  labels: [story]
+
+# Definition of ready: a story is published as Ready only when all of these hold.
+ready:
+  - Every acceptance criterion is Given/When/Then and checkable without reading code.
+  - Unhappy paths are covered (errors, empty states, permissions, limits).
+  - No open question blocks building it.
+  - It fits in one sprint; otherwise it is split.
+
+rules:
+  - id: STORY-1
+    level: block
+    rule: "Every acceptance criterion is Given/When/Then with an observable result a tester can check."
+  - id: STORY-2
+    level: block
+    rule: "A story names a specific user (a role or persona from PRODUCT.md), never 'the user' or 'the system'."
+  - id: STORY-3
+    level: block
+    rule: "Terms follow GLOSSARY.md; a new term is added there in the same change."
+  - id: STORY-4
+    level: warn
+    rule: "A story that touches money states the currency, rounding and what happens at zero and negative amounts."
+  - id: STORY-5
+    level: warn
+    rule: "No implementation detail in a story: no class names, endpoints, table names or UI component names."

@@ -277,6 +277,8 @@ export const BoardSchema = z.object({
 
 export const ConfigSchema = z.object({
   version: z.literal(1).default(1),
+  /** dev: the software team (the default). ba: business analysis only (stories, board, wiki; no code). Set at init. */
+  mode: z.enum(['dev', 'ba']).default('dev'),
   provider: z.enum(values(ProviderId)).default(ProviderId.Claude),
   model: z.string().default(DEFAULT_MODEL),
   effort: z.enum(values(EffortLevel)).optional(),

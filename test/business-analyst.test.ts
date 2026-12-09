@@ -16,7 +16,7 @@ import { parseAcceptance, requirementsOf } from '../src/server/workflow/prompts.
 import { factoryRules } from '../src/server/workflow/factory.js';
 import { analystGuard } from '../src/server/safety/analyst-guard.js';
 import { RequirementsService } from '../src/server/requirements/requirements.service.js';
-import { ROLE_SKILLS, factorySkillNames } from '../src/core/blueprint/factory-skills.js';
+import { BA_SKILLS, ROLE_SKILLS, factorySkillNames, syncFactorySkills } from '../src/core/blueprint/factory-skills.js';
 import { readPlanFolder } from '../src/core/blueprint/plan-folder.js';
 
 type Script = (req: RunRequest, call: (tool: string, args: Record<string, unknown>) => Promise<string>) => Promise<string>;
@@ -41,10 +41,20 @@ class FakeProvider implements Provider {
   }
 }
 
+/** A dev team with a Business Analyst added (Discover and Accept steps): the BA mode template's bot, reporting to the lead. */
+function addAnalyst(project: Project) {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'templates', 'ba', 'bots', '01-business-analyst', 'bot.md'), 'utf8');
+  const dir = path.join(project.paths.dir, 'bots', '02-business-analyst');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'bot.md'), src.replace('avatar: "BA"\n', 'avatar: "BA"\nreportsTo: team-lead\n'));
+  syncFactorySkills(project);
+}
+
 function setup(scripts: Record<string, Script>) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-ba-'));
   const project = new Project(root);
   project.init();
+  addAnalyst(project);
   project.config.update({ permissionMode: 'auto' });
   const hub = new Hub(project.paths.runs);
   const provider = new FakeProvider(scripts);
@@ -87,7 +97,7 @@ const REQUIREMENTS = [
 ].join('\n');
 
 describe('business analyst', () => {
-  it('ships in the default team with its role skills and the BA avatar', () => {
+  it('joins a dev team as an add-on with its role skills and the BA avatar', () => {
     const { project } = setup({});
     const ba = project.bots.get('business-analyst')!;
     expect(ba.role).toBe('analyst');

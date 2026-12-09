@@ -15,7 +15,7 @@ beforeEach(() => {
 
 describe('Project', () => {
   it('scaffolds default team, skills, plugin manifest and gitignore', () => {
-    expect(p.bots.list().map((b) => b.id)).toEqual(['team-lead', 'business-analyst', 'planner', 'developer', 'qa', 'reviewer', 'security-auditor']);
+    expect(p.bots.list().map((b) => b.id)).toEqual(['team-lead', 'planner', 'developer', 'qa', 'reviewer', 'security-auditor']);
     expect(p.library.list().map((s) => s.name)).toContain('git-workflow');
     expect(p.library.list()[0].scope).toBe(SkillScope.Library);
     expect(fs.existsSync(path.join(p.paths.dir, '.claude-plugin', 'plugin.json'))).toBe(true);

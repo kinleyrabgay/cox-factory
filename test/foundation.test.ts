@@ -48,7 +48,6 @@ function setup(provider: Provider = new ScriptedProvider()) {
   const root = tmp();
   const project = new Project(root);
   project.init();
-  project.bots.delete('business-analyst'); // the classic flow: no Discover/Accept
   project.config.update({ permissionMode: 'auto', model: 'project-model' });
   const hub = new Hub(project.paths.runs);
   const ledger = new LedgerService(project.paths.ledgerFile);
