@@ -110,6 +110,7 @@ export function reviewRoutes(api: Hono, reviews: PrReviewService, humanName: () 
     const b = await body<{ event?: PrReviewEvent }>(c);
     return respond(c, () => reviews.post(c.req.param('id'), { event: (b.event ?? 'COMMENT') as PrReviewEvent, by: humanName() }));
   });
+  api.delete('/review-clones', (c) => respond(c, () => reviews.cleanupClones()));
   api.post('/reviews/:id/cleanup', (c) => respond(c, () => reviews.cleanup(c.req.param('id'))));
   api.delete('/reviews/:id', (c) => respond(c, () => reviews.remove(c.req.param('id'))));
 }

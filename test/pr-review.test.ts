@@ -71,11 +71,18 @@ describe('parseDraft', () => {
   });
 });
 
-function harness(opts: { oldGh?: boolean; fork?: boolean; botAnswer?: string; pendingReview?: boolean; postFails?: string; baseBlueprint?: string; diff?: string } = {}) {
+function harness(opts: { oldGh?: boolean; fork?: boolean; botAnswer?: string; pendingReview?: boolean; postFails?: string; baseBlueprint?: string; diff?: string; defaultBranch?: string; cloneFails?: string } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ar-review-'));
   const calls: { cmd: string; args: string[]; input?: string }[] = [];
   const exec: Exec = async (cmd, args, o) => {
     calls.push({ cmd, args, ...(o.input !== undefined ? { input: o.input } : {}) });
+    if (cmd === 'git' && args[0] === 'worktree' && args[1] === 'add') fs.mkdirSync(args[3]!, { recursive: true });
+    if (cmd === 'git' && args[0] === 'worktree' && args[1] === 'remove') fs.rmSync(args[3]!, { recursive: true, force: true });
+    if (cmd === 'gh' && args[0] === 'repo' && args[1] === 'clone') {
+      if (!opts.cloneFails) fs.mkdirSync(path.join(args[3]!, '.git'), { recursive: true });
+      return opts.cloneFails ? { code: 1, stdout: '', stderr: `${opts.cloneFails}\n` } : { code: 0, stdout: '', stderr: '' };
+    }
+    if (cmd === 'gh' && args[0] === 'repo' && args[1] === 'view') return { code: 0, stdout: `${opts.defaultBranch ?? 'main'}\n`, stderr: '' };
     if (cmd === 'git' && args[0] === 'remote') return { code: 0, stdout: 'git@github.com:acme/web.git\n', stderr: '' };
     if (cmd === 'gh' && args[1] === 'view' && opts.oldGh && args.at(-1)!.includes('closingIssuesReferences'))
       return { code: 1, stdout: '', stderr: 'Unknown JSON field: "closingIssuesReferences"\nAvailable fields:\n  additions\n  title\n  updatedAt\n  url\n' };
@@ -144,7 +151,7 @@ describe('PrReviewService', () => {
     expect(h.audits.some((a) => a.includes('Allowed running scripts'))).toBe(true);
   });
 
-  it('judges the PR by the base branch rules and makes their checks required', async () => {
+  it('judges the PR by the default branch rules and makes their checks required', async () => {
     const yaml = 'rules:\n  - id: ARCH-1\n    level: block\n    rule: Components inject facades only.\n    check: yarn check:arch\n  - id: ARCH-2\n    level: block\n    rule: No HttpClient in components.\n    check: yarn check:arch\n';
     const diff = `${DIFF}diff --git a/.cox/blueprint/blueprint.yaml b/.cox/blueprint/blueprint.yaml\n--- a/.cox/blueprint/blueprint.yaml\n+++ b/.cox/blueprint/blueprint.yaml\n@@ -1 +1 @@\n-rules: []\n+rules: [x]\n`;
     const h = harness({ baseBlueprint: yaml, diff });
@@ -153,11 +160,28 @@ describe('PrReviewService', () => {
     const fetch = h.calls.find((c) => c.cmd === 'git' && c.args[0] === 'fetch');
     expect(fetch?.args).toEqual(['fetch', '--quiet', 'origin', 'main']);
     expect(h.calls.some((c) => c.cmd === 'git' && c.args.join(' ') === `checkout base123 -- ${path.join('.cox', 'blueprint')}`)).toBe(true);
-    expect(h.prompt()).toContain('## The rules (from `main`, the base branch)');
+    expect(h.prompt()).toContain("## The rules (from `main`, the repo's default branch)");
     expect(h.prompt()).toContain('ARCH-1 [block] Components inject facades only.');
     expect(h.prompt()).toContain('- `yarn check:arch` (ARCH-1, ARCH-2)');
     expect(h.prompt()).toContain('run every one');
     expect(h.prompt()).toContain('This PR edits');
+  });
+
+  it('takes the rules from the default branch even when the PR targets another branch', async () => {
+    const h = harness({ defaultBranch: 'trunk', baseBlueprint: 'rules:\n  - { id: R-1, level: block, rule: x, check: npm run lint }\n' });
+    const r = await h.svc.start({ url: '#42', by: 'Me' });
+    await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
+    const fetch = h.calls.find((c) => c.cmd === 'git' && c.args[0] === 'fetch');
+    expect(fetch?.args).toEqual(['fetch', '--quiet', 'origin', 'trunk']);
+    expect(h.prompt()).toContain("## The rules (from `trunk`, the repo's default branch)");
+  });
+
+  it('falls back to the PR base when the default branch is unknown', async () => {
+    const h = harness({ defaultBranch: '', baseBlueprint: 'rules:\n  - { id: R-1, level: block, rule: x, check: npm run lint }\n' });
+    const r = await h.svc.start({ url: '#42', by: 'Me' });
+    await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
+    expect(h.calls.find((c) => c.cmd === 'git' && c.args[0] === 'fetch')?.args).toEqual(['fetch', '--quiet', 'origin', 'main']);
+    expect(h.prompt()).toContain('## The rules (from `main`, the base branch)');
   });
 
   it('lists rule checks as unverified on a fork instead of running them', async () => {
@@ -172,13 +196,63 @@ describe('PrReviewService', () => {
     const h = harness({ oldGh: true });
     const r = await h.svc.start({ url: '#42', by: 'Me' });
     await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
-    expect(h.calls.filter((c) => c.cmd === 'gh' && c.args[1] === 'view')).toHaveLength(2);
+    expect(h.calls.filter((c) => c.cmd === 'gh' && c.args[0] === 'pr' && c.args[1] === 'view')).toHaveLength(2);
     expect(ghError('Unknown JSON field: "foo"\nAvailable fields:\n  title\n  updatedAt\n  url\n', '')).toBe('Unknown JSON field: "foo" (your gh is too old for it: upgrade gh)');
   });
 
-  it('refuses PRs from other repos', async () => {
+  it('reviews a PR from another repo in a cached clone, by that repo’s own rules, with scripts locked', async () => {
+    const h = harness({ defaultBranch: 'trunk', baseBlueprint: 'rules:\n  - { id: R-1, level: block, rule: x, check: npm run lint }\n' });
+    const r = await h.svc.start({ url: 'https://github.com/other/repo/pull/42', by: 'Me' });
+    const clone = path.join(h.dir, 'wt', 'clones', 'other__repo');
+    expect(r).toMatchObject({ repo: 'other/repo', externalClone: clone, rulesBranch: 'trunk', allowScripts: false });
+    expect(r.notice).toContain("Cox reviews it in a cached clone of other/repo");
+    expect(r.notice).toContain("other/repo's own blueprint rules from its default branch `trunk`");
+    await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
+    const cloneCall = h.calls.find((c) => c.cmd === 'gh' && c.args[0] === 'repo' && c.args[1] === 'clone');
+    expect(cloneCall?.args).toEqual(['repo', 'clone', 'other/repo', clone, '--', '--filter=blob:none', '--quiet']);
+    expect(h.calls.find((c) => c.cmd === 'git' && c.args[0] === 'worktree' && c.args[1] === 'add')?.args[3]).toBe(path.join(h.dir, 'wt', 'pr-other__repo-42'));
+    expect(h.calls.find((c) => c.cmd === 'git' && c.args[0] === 'fetch')?.args).toEqual(['fetch', '--quiet', 'origin', 'trunk']);
+    expect(h.strict[0]).toMatch(/another repo/);
+    expect(h.prompt()).toContain('is in other/repo, not this project');
+    expect(h.prompt()).toContain('PR in another repo: do not run them');
+    expect(h.prompt()).toContain("don't use them here");
+  });
+
+  it('removes the PR checkout once posted, keeps the clone, and deletes clones on request', async () => {
     const h = harness();
-    await expect(h.svc.start({ url: 'https://github.com/other/repo/pull/1', by: 'Me' })).rejects.toThrow(/other\/repo/);
+    const r = await h.svc.start({ url: 'other/repo#42', by: 'Me' });
+    await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
+    const wt = h.svc.get(r.id).worktree!;
+    expect(fs.existsSync(wt)).toBe(true);
+    await h.svc.post(r.id, { event: 'COMMENT', by: 'Me' });
+    expect(fs.existsSync(wt)).toBe(false);
+    expect(h.svc.get(r.id).worktree).toBeUndefined();
+    expect(fs.existsSync(r.externalClone!)).toBe(true);
+    const res = await h.svc.cleanupClones();
+    expect(res.removed).toEqual(['other/repo']);
+    expect(fs.existsSync(r.externalClone!)).toBe(false);
+    // A re-review clones it again.
+    h.svc.rerun(r.id, { by: 'Me' });
+    await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
+    expect(fs.existsSync(r.externalClone!)).toBe(true);
+    expect(h.calls.filter((c) => c.cmd === 'gh' && c.args[1] === 'clone')).toHaveLength(2);
+  });
+
+  it('keeps a clone a running review uses', async () => {
+    const h = harness();
+    const r = await h.svc.start({ url: 'other/repo#42', by: 'Me' });
+    await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
+    h.svc.rerun(r.id, { by: 'Me' });
+    const res = await h.svc.cleanupClones();
+    expect(res).toMatchObject({ removed: [], kept: ['other/repo'] });
+    await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
+  });
+
+  it('reports a clone it could not make', async () => {
+    const h = harness({ cloneFails: 'GraphQL: Could not resolve to a Repository' });
+    const r = await h.svc.start({ url: 'other/repo#42', by: 'Me' });
+    await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('failed'));
+    expect(h.svc.get(r.id).error).toContain("Couldn't clone other/repo");
   });
 
   it('validates edits and posts only on request, with the human as author', async () => {

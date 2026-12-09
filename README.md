@@ -527,7 +527,7 @@ Work arrives where your team already is ([spec](docs/specs/intake.md)):
 
 - **Microsoft Teams** without an Azure bot: an outgoing webhook brings messages in (HMAC-verified, allow-listed people, replay-protected, rate-limited, checked for prompt injection); a Workflows webhook posts Adaptive Cards for plan ready, progress, PR and done/failed. Approvals are typed commands, audited with the approver's name. Setup wizard in Settings.
 - **Linear** and **Jira Cloud** pages list issues with filters; hand them to a bot like GitHub cards. Status sync is opt-in, "issue moved to state" can trigger automation, and PRs say `Fixes KEY`.
-- **PR review from a link:** paste a PR URL in the web UI or run `cox pr-review`. It's checked out in its own worktree, and the Reviewer drafts a verdict, a summary and line comments against your blueprint rules, `PRODUCT.md` and the PR's own brief. Nothing reaches GitHub until you post it. Fork PRs make every shell command ask.
+- **PR review from a link:** paste a PR URL in the web UI or run `cox pr-review`. It's checked out in its own worktree, and the Reviewer drafts a verdict, a summary and line comments against your blueprint rules, `PRODUCT.md` and the PR's own brief. Nothing reaches GitHub until you post it. Fork PRs make every shell command ask. Rules always come from the repo's default branch (usually `main`), whatever branch the PR targets. A PR in another repo (not this project or its workspace) is reviewed in a cached clone of that repo, by that repo's own blueprint, with every shell command asking until you run `cox review rerun <id> --allow-scripts`. Posting a review removes its PR checkout; the clone is kept so the next review of that repo starts fast, and `cox review cleanup --clones` deletes the clones.
 
 #### PR review in the terminal
 
@@ -573,6 +573,7 @@ Change the `event:` line, rewrite any text, delete a finding's block to drop it,
 | `cox pr-review <prs…>` | Review one or more PRs, then post / edit / skip each |
 | `cox pr-review <prs…> --post` | No questions: post each review when it's ready (CI, schedules) |
 | `cox pr-review <prs…> --post --event comment` | Same, but always as a plain comment |
+| `cox review cleanup --clones` | Delete the cached clones of other repos' PRs (cloned again when needed) |
 | `cox review list` | Every review and its state |
 | `cox review show <id>` | Read a review again (`--diff` adds the diff) |
 | `cox review edit <id>` | Edit the whole draft in `$EDITOR`; flags (`--drop 2`, `--add path:line:text`, `--event …`) for scripts |

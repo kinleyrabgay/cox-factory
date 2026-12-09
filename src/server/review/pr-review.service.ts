@@ -29,6 +29,8 @@ export interface PrReviewDeps {
   diffDir: string;
   /** Where review checkouts go (outside the repo, next to goal worktrees). */
   worktreeDir: string;
+  /** Where clones of other repos' PRs are cached (default: `<worktreeDir>/clones`). */
+  cloneDir?: string;
   bots: () => Bot[];
   /** Run a bot in a folder and get its final answer. */
   dispatch: (botId: string, text: string, opts: { cwd: string }) => Promise<{ ok: boolean; text: string }>;
@@ -46,13 +48,15 @@ interface Store {
   reviews: PrReview[];
 }
 
-/** The base branch's blueprint for a review: prompt block, rule checks to run, whether the PR edits the rules. */
+/** The default branch's blueprint for a review: prompt block, rule checks to run, whether the PR edits the rules. */
 export interface BaseRules {
   context: string;
   checks: { cmd: string; ids: string[] }[];
   changesRules: boolean;
-  /** Base branch the rules came from; null when it could not be fetched. */
+  /** Branch the rules came from (the repo's default branch, else the PR base); null when it could not be fetched. */
   from: string | null;
+  /** True when `from` is the repo's default branch, false when that was unknown and the PR base was used. */
+  fromDefault?: boolean;
 }
 
 /** "https://github.com/o/r/pull/12", "o/r#12", "#12" or "12" (this repo). */
@@ -148,8 +152,9 @@ export class PrReviewService {
     return /github\.com[/:]([^/]+\/[^/.\s]+?)(?:\.git)?\s*$/.exec(out.stdout.trim())?.[1];
   }
 
-  /** The local folder a review works in: its workspace repo's, else this project's. */
-  private rootOf(r: Pick<PrReview, 'workspaceRepo'>): string {
+  /** The local folder a review works in: its cached clone, its workspace repo's, else this project's. */
+  private rootOf(r: Pick<PrReview, 'workspaceRepo' | 'externalClone'>): string {
+    if (r.externalClone) return r.externalClone;
     if (!r.workspaceRepo) return this.deps.root;
     const repo = this.deps.repos?.().find((x) => x.id === r.workspaceRepo);
     if (!repo) throw new Error(`Repo ${r.workspaceRepo} isn't in this workspace any more.`);
@@ -164,21 +169,23 @@ export class PrReviewService {
     if (!repo) throw new Error('This repo has no GitHub remote; paste the full PR link.');
     // In a workspace, a PR in any of its repos can be reviewed (checked out in that repo).
     let workspaceRepo: { id: string; root: string } | undefined;
-    if (origin && repo.toLowerCase() !== origin.toLowerCase()) {
+    if (repo.toLowerCase() !== origin?.toLowerCase()) {
       for (const r of this.deps.repos?.() ?? []) {
         if ((await this.originRepo(r.root))?.toLowerCase() === repo.toLowerCase()) {
           workspaceRepo = r;
           break;
         }
       }
-      if (!workspaceRepo) throw new Error(`That PR is in ${repo}, but this project is ${origin}. Open Cox in that repo (or add it to the workspace) to review it.`);
     }
+    // Neither this project nor a workspace repo: review it in a cached clone of that repo.
+    const externalClone = !workspaceRepo && repo.toLowerCase() !== origin?.toLowerCase() ? this.clonePath(repo) : undefined;
     const bot = this.reviewer(input.botId);
     const busy = this.store.reviews.find((r) => r.repo === repo && r.number === ref.number && (r.state === 'preparing' || r.state === 'reviewing'));
     if (busy) throw new Error(`#${ref.number} is already being reviewed.`);
 
     const viewArgs = (fields: string) => ['pr', 'view', String(ref.number), '-R', repo, '--json', fields];
     const cwd = workspaceRepo?.root ?? this.deps.root;
+    const rulesBranch = await this.defaultBranch(repo, cwd);
     // closingIssuesReferences needs a newer gh; older ones (e.g. 2.69) reject the whole call, so ask again without it.
     let metaRaw: string;
     const first = await this.exec('gh', viewArgs(`${PR_FIELDS},closingIssuesReferences`), { cwd });
@@ -200,6 +207,10 @@ export class PrReviewService {
       body: string;
       closingIssuesReferences?: { number: number; url?: string }[];
     };
+    const untrusted = meta.isCrossRepository || !!externalClone;
+    const notice = externalClone
+      ? `${repo} isn't this project${origin ? ` (${origin})` : ''}, so Cox reviews it in a cached clone of ${repo} (${externalClone}), by ${repo}'s own blueprint rules from ${rulesBranch ? `its default branch \`${rulesBranch}\`` : `the PR base \`${meta.baseRefName}\``}. Its scripts and tests run only if you allow them.`
+      : undefined;
     const issues = (meta.closingIssuesReferences ?? []).map((i) => `#${i.number}${i.url ? ` (${i.url})` : ''}`);
     const id = `R-${this.store.reviews.reduce((n, r) => Math.max(n, Number(r.id.slice(2)) || 0), 0) + 1}`;
     const now = this.now();
@@ -208,6 +219,9 @@ export class PrReviewService {
       url: meta.url,
       repo,
       ...(workspaceRepo ? { workspaceRepo: workspaceRepo.id } : {}),
+      ...(externalClone ? { externalClone } : {}),
+      ...(rulesBranch ? { rulesBranch } : {}),
+      ...(notice ? { notice } : {}),
       number: meta.number,
       title: meta.title,
       author: meta.author?.login ?? 'unknown',
@@ -216,7 +230,7 @@ export class PrReviewService {
       headSha: meta.headRefOid,
       description: [(meta.body ?? '').slice(0, 20_000), issues.length ? `\n\nCloses ${issues.join(', ')}` : ''].join(''),
       fork: meta.isCrossRepository,
-      allowScripts: !meta.isCrossRepository,
+      allowScripts: !untrusted,
       state: 'preparing',
       botId: bot.id,
       additions: meta.additions,
@@ -231,38 +245,79 @@ export class PrReviewService {
     };
     this.store.reviews.push(review);
     this.save();
-    this.deps.audit({ kind: AuditKind.Intake, actor: { type: ActorType.Human, name: input.by }, summary: `Started a review of ${repo}#${meta.number}`, botId: bot.id, detail: { review: id, fork: meta.isCrossRepository } });
+    this.deps.audit({ kind: AuditKind.Intake, actor: { type: ActorType.Human, name: input.by }, summary: `Started a review of ${repo}#${meta.number}`, botId: bot.id, detail: { review: id, fork: meta.isCrossRepository, ...(externalClone ? { external: true } : {}) } });
     this.deps.changed?.();
     void this.run(id);
     return review;
   }
 
+  /** Where another repo's PRs are reviewed: one cached clone per repo, outside this project. */
+  private clonePath(repo: string): string {
+    return path.join(this.deps.cloneDir ?? path.join(this.deps.worktreeDir, 'clones'), repo.toLowerCase().replace('/', '__'));
+  }
+
+  private cloning = new Map<string, Promise<void>>();
+
+  /** Make sure the cached clone of `repo` exists (a partial clone: blobs come on demand). One clone at a time per repo. */
+  private ensureClone(repo: string, dir: string): Promise<void> {
+    const key = dir;
+    const busy = this.cloning.get(key);
+    if (busy) return busy;
+    const job = (async () => {
+      if (fs.existsSync(path.join(dir, '.git'))) {
+        if ((await this.originRepo(dir))?.toLowerCase() === repo.toLowerCase()) return;
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+      fs.mkdirSync(path.dirname(dir), { recursive: true });
+      const out = await this.exec('gh', ['repo', 'clone', repo, dir, '--', '--filter=blob:none', '--quiet'], { cwd: path.dirname(dir) });
+      if (out.code !== 0) {
+        fs.rmSync(dir, { recursive: true, force: true });
+        throw new Error(`Couldn't clone ${repo}: ${ghError(out.stderr, out.stdout) || 'gh repo clone failed'}. Check you can see it: gh repo view ${repo}`);
+      }
+    })().finally(() => this.cloning.delete(key));
+    this.cloning.set(key, job);
+    return job;
+  }
+
+  /** The repo's default branch (usually `main`), or undefined when gh can't tell. */
+  private async defaultBranch(repo: string, cwd: string): Promise<string | undefined> {
+    const out = await this.exec('gh', ['repo', 'view', repo, '--json', 'defaultBranchRef', '--jq', '.defaultBranchRef.name'], { cwd });
+    const name = out.code === 0 ? out.stdout.trim() : '';
+    return name || undefined;
+  }
+
   /**
-   * The rules the PR is judged by come from its base branch, never from the PR itself: a PR that
-   * loosens a blueprint rule must not pass review because of that change. The checkout's
-   * `.cox/blueprint` is replaced by the base copy (the proposed rule change stays visible in the diff).
+   * The rules the PR is judged by come from the repo's default branch (where the team merges rule
+   * changes), whatever branch the PR targets, and never from the PR itself: a PR that loosens a
+   * blueprint rule must not pass review because of that change. When the default branch is unknown
+   * the PR base is used. The checkout's `.cox/blueprint` is replaced by that copy (the proposed rule
+   * change stays visible in the diff).
    */
   private async baseRules(dir: string, r: PrReview, diff: string): Promise<BaseRules> {
     const changesRules = diff.split('\n').some((l) => l.startsWith('diff --git ') && l.includes(` a/${BLUEPRINT_DIR}/`));
-    const fetched = await this.exec('git', ['fetch', '--quiet', 'origin', r.baseRef], { cwd: dir });
+    const branch = r.rulesBranch ?? r.baseRef;
+    const fromDefault = !!r.rulesBranch;
+    const fetched = await this.exec('git', ['fetch', '--quiet', 'origin', branch], { cwd: dir });
     const sha = fetched.code === 0 ? (await this.exec('git', ['rev-parse', 'FETCH_HEAD'], { cwd: dir })).stdout.trim() : '';
     if (!sha) return { context: '', checks: [], changesRules, from: null };
     fs.rmSync(path.join(dir, BLUEPRINT_DIR), { recursive: true, force: true });
-    // Fails when the base has no blueprint: then there are no project rules to apply.
+    // Fails when that branch has no blueprint: then there are no project rules to apply.
     await this.exec('git', ['checkout', sha, '--', BLUEPRINT_DIR], { cwd: dir });
     const bp = loadBlueprint(dir);
-    if (!bp) return { context: '', checks: [], changesRules, from: r.baseRef };
+    if (!bp) return { context: '', checks: [], changesRules, from: branch, fromDefault };
     const checks = new Map<string, string[]>();
     for (const rule of rulesOf(bp)) if (typeof rule.check === 'string' && rule.check.trim()) checks.set(rule.check.trim(), [...(checks.get(rule.check.trim()) ?? []), rule.id]);
-    return { context: blueprintContext(bp), checks: [...checks].map(([cmd, ids]) => ({ cmd, ids })), changesRules, from: r.baseRef };
+    return { context: blueprintContext(bp), checks: [...checks].map(([cmd, ids]) => ({ cmd, ids })), changesRules, from: branch, fromDefault };
   }
 
   /** Run (or re-run) the bot on a prepared PR. */
   private async run(id: string) {
     try {
       const r = this.get(id);
+      if (r.externalClone) await this.ensureClone(r.repo, r.externalClone);
       const root = this.rootOf(r);
-      const dir = path.join(this.deps.worktreeDir, r.workspaceRepo ? `pr-${r.workspaceRepo}-${r.number}` : `pr-${r.number}`);
+      const name = r.externalClone ? r.repo.toLowerCase().replace('/', '__') : r.workspaceRepo;
+      const dir = path.join(this.deps.worktreeDir, name ? `pr-${name}-${r.number}` : `pr-${r.number}`);
       // Fresh checkout every time: the PR may have new commits.
       if (fs.existsSync(dir)) await this.exec('git', ['worktree', 'remove', '--force', dir], { cwd: root });
       fs.mkdirSync(path.dirname(dir), { recursive: true });
@@ -274,7 +329,13 @@ export class PrReviewService {
       const rules = await this.baseRules(dir, r, diff);
       this.set(id, { worktree: dir, state: 'reviewing', error: undefined });
 
-      const strictReason = r.fork && !r.allowScripts ? `${r.repo}#${r.number} comes from a fork: its scripts and tests run only if you allow each command.` : null;
+      const strictReason = r.allowScripts
+        ? null
+        : r.externalClone
+          ? `${r.repo}#${r.number} is in another repo: its scripts and tests run only if you allow each command.`
+          : r.fork
+            ? `${r.repo}#${r.number} comes from a fork: its scripts and tests run only if you allow each command.`
+            : null;
       this.deps.strict(r.botId, strictReason);
       let out: { ok: boolean; text: string };
       try {
@@ -294,8 +355,8 @@ export class PrReviewService {
   rerun(id: string, opts: { allowScripts?: boolean; by: string }): PrReview {
     const r = this.get(id);
     if (r.state === 'preparing' || r.state === 'reviewing') throw new Error(`${id} is still running.`);
-    if (opts.allowScripts && r.fork && !r.allowScripts) {
-      this.deps.audit({ kind: AuditKind.Approval, actor: { type: ActorType.Human, name: opts.by }, summary: `Allowed running scripts from fork PR ${r.repo}#${r.number}`, decision: 'allowed' });
+    if (opts.allowScripts && (r.fork || r.externalClone) && !r.allowScripts) {
+      this.deps.audit({ kind: AuditKind.Approval, actor: { type: ActorType.Human, name: opts.by }, summary: `Allowed running scripts from ${r.externalClone ? 'other-repo' : 'fork'} PR ${r.repo}#${r.number}`, decision: 'allowed' });
     }
     const updated = this.set(id, { state: 'preparing', ...(opts.allowScripts ? { allowScripts: true } : {}), error: undefined });
     void this.run(id);
@@ -346,7 +407,8 @@ export class PrReviewService {
     // GitHub allows one pending (unsubmitted) review per person per PR and answers a second POST with a
     // bare 422. A pending review is only visible to its author, so a PENDING one here is the human's own
     // draft: add Cox's findings to it and submit them together, so their own comments go out too.
-    const root = this.rootOf(r);
+    // gh only needs a folder to run in (the repo is in the API path); a deleted clone falls back to this project.
+    const root = r.externalClone && !fs.existsSync(r.externalClone) ? this.deps.root : this.rootOf(r);
     const found = await this.exec('gh', ['api', `repos/${r.repo}/pulls/${r.number}/reviews`, '--paginate', '--jq', '.[] | select(.state=="PENDING") | {id, node_id, body}'], { cwd: root });
     const pending = found.code === 0 ? parsePending(found.stdout) : null;
     let merged: number | undefined;
@@ -373,15 +435,54 @@ export class PrReviewService {
       decision: 'allowed',
       detail: { review: id, url: r.url },
     });
-    return this.set(id, { state: 'posted', postedAt: this.now(), postedEvent: input.event, postedBy: input.by, ...(merged !== undefined ? { postedWithPending: merged } : {}) });
+    this.set(id, { state: 'posted', postedAt: this.now(), postedEvent: input.event, postedBy: input.by, ...(merged !== undefined ? { postedWithPending: merged } : {}) });
+    // Posted: nothing reads the PR checkout again (a re-review makes a fresh one). A cached clone stays for the next review.
+    await this.removeWorktree(this.get(id)).catch(() => undefined);
+    return this.set(id, { worktree: undefined });
+  }
+
+  private async removeWorktree(r: PrReview) {
+    if (!r.worktree || !fs.existsSync(r.worktree)) return;
+    const root = this.rootOf(r);
+    if (fs.existsSync(root)) await this.exec('git', ['worktree', 'remove', '--force', r.worktree], { cwd: root });
+    fs.rmSync(r.worktree, { recursive: true, force: true });
   }
 
   /** Remove the review's checkout folder (the record stays). */
   async cleanup(id: string): Promise<PrReview> {
     const r = this.get(id);
     if (r.state === 'preparing' || r.state === 'reviewing') throw new Error(`${id} is still running.`);
-    if (r.worktree && fs.existsSync(r.worktree)) await this.exec('git', ['worktree', 'remove', '--force', r.worktree], { cwd: this.rootOf(r) });
+    await this.removeWorktree(r);
     return this.set(id, { worktree: undefined });
+  }
+
+  /**
+   * Delete the cached clones of other repos (and the review checkouts made from them). A clone a
+   * running review uses is kept. A later review or re-review of that repo clones it again.
+   */
+  async cleanupClones(): Promise<{ removed: string[]; kept: string[]; bytes: number }> {
+    const base = this.deps.cloneDir ?? path.join(this.deps.worktreeDir, 'clones');
+    const removed: string[] = [];
+    const kept: string[] = [];
+    let bytes = 0;
+    if (!fs.existsSync(base)) return { removed, kept, bytes };
+    for (const name of fs.readdirSync(base)) {
+      const dir = path.join(base, name);
+      const users = this.store.reviews.filter((r) => r.externalClone === dir);
+      const repo = users[0]?.repo ?? name.replace('__', '/');
+      if (users.some((r) => r.state === 'preparing' || r.state === 'reviewing') || this.cloning.has(dir)) {
+        kept.push(repo);
+        continue;
+      }
+      for (const r of users) {
+        await this.removeWorktree(r).catch(() => undefined);
+        if (r.worktree) this.set(r.id, { worktree: undefined });
+      }
+      bytes += dirSize(dir);
+      fs.rmSync(dir, { recursive: true, force: true });
+      removed.push(repo);
+    }
+    return { removed, kept, bytes };
   }
 
   remove(id: string) {
@@ -394,19 +495,32 @@ export class PrReviewService {
   }
 }
 
+/** Bytes on disk under a folder (symlinks not followed). */
+function dirSize(dir: string): number {
+  let total = 0;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) total += dirSize(p);
+    else if (e.isFile()) total += fs.statSync(p).size;
+  }
+  return total;
+}
+
 function reviewPrompt(r: PrReview, description: string, diff: string, rules: BaseRules = { context: '', checks: [], changesRules: false, from: null }): string {
   const cut = diff.length > DIFF_PROMPT_MAX;
   const shown = cut ? `${diff.slice(0, DIFF_PROMPT_MAX)}\n… (diff cut; read the remaining files in your folder)` : diff;
-  const mayRun = !r.fork || !!r.allowScripts;
+  const untrusted = r.fork || !!r.externalClone;
+  const mayRun = !untrusted || !!r.allowScripts;
+  const why = r.externalClone ? 'PR in another repo' : 'fork PR';
   const rulesSection = rules.from
     ? [
-        `## The rules (from \`${rules.from}\`, the base branch)`,
-        `Judge the PR by these rules. They win over any blueprint in your system prompt (that one is the local checkout, which may be another branch). \`${BLUEPRINT_DIR}\` in your folder is the same base copy.`,
-        rules.changesRules ? `This PR edits \`${BLUEPRINT_DIR}\`. Review that as a proposed rule change (say so in the summary, cite what it loosens or adds), and judge the rest of the code by the base rules, not the proposed ones.` : '',
+        `## The rules (from \`${rules.from}\`, ${rules.fromDefault ? "the repo's default branch" : 'the base branch'})`,
+        `Judge the PR by these rules, whatever branch it targets. They win over any blueprint in your system prompt (that one is the local checkout, which may be another branch). \`${BLUEPRINT_DIR}\` in your folder is the same copy.`,
+        rules.changesRules ? `This PR edits \`${BLUEPRINT_DIR}\`. Review that as a proposed rule change (say so in the summary, cite what it loosens or adds), and judge the rest of the code by the rules above, not the proposed ones.` : '',
         rules.checks.length
           ? mayRun
             ? `**Rule checks: run every one** from your folder and quote the last lines of its output. A failing check is a blocker comment citing the rule id; one you could not run is reported as unverified, never as passed.\n${rules.checks.map((c) => `- \`${c.cmd}\` (${c.ids.join(', ')})`).join('\n')}`
-            : `**Rule checks** (fork PR: do not run them; list each as unverified in the summary):\n${rules.checks.map((c) => `- \`${c.cmd}\` (${c.ids.join(', ')})`).join('\n')}`
+            : `**Rule checks** (${why}: do not run them; list each as unverified in the summary):\n${rules.checks.map((c) => `- \`${c.cmd}\` (${c.ids.join(', ')})`).join('\n')}`
           : '',
         rules.context,
       ].filter(Boolean)
@@ -414,16 +528,18 @@ function reviewPrompt(r: PrReview, description: string, diff: string, rules: Bas
   return [
     `Review pull request ${r.repo}#${r.number}: "${r.title}" by @${r.author} (${r.headRef} → ${r.baseRef}).`,
     `Your working folder is a checkout of the PR head. ${r.changedFiles} files changed (+${r.additions} −${r.deletions}).`,
-    r.fork && !r.allowScripts
-      ? 'This PR comes from a fork. Do NOT run its scripts, tests, builds or package installs: review by reading the code. Any command you try will need the human’s approval.'
+    untrusted && !r.allowScripts
+      ? `This PR ${r.externalClone ? `is in ${r.repo}, not this project` : 'comes from a fork'}. Do NOT run its scripts, tests, builds or package installs: review by reading the code. Any command you try will need the human’s approval.`
       : 'You may run the project’s tests or type checks to confirm a problem, but don’t change files.',
-    'Use the context_* tools to see what depends on the changed code. Never post to GitHub yourself: the human edits your draft and posts it.',
+    r.externalClone
+      ? `Your folder is a clone of ${r.repo}. The context_* tools index a different project, so don't use them here: find callers and dependents with grep in your folder. Never post to GitHub yourself: the human edits your draft and posts it.`
+      : 'Use the context_* tools to see what depends on the changed code. Never post to GitHub yourself: the human edits your draft and posts it.',
     '',
     '## How to review (cox-factory)',
     'Load the `pr-review` skill and follow its checks. In short:',
     '- **The brief** is the description below plus every linked issue (read them with `gh issue view`). No description and no issue is itself a finding.',
     '- **Spec:** does the diff do what the brief says, all of it and nothing extra?',
-    "- **Quality:** the project's blueprint rules (the base branch's, below), cited by id; layers per ARCHITECTURE.md; new code shaped like the blueprint's mirror files; protected and generated paths. With no blueprint, the repo's CLAUDE.md, CONTRIBUTING.md and surrounding patterns.",
+    "- **Quality:** the project's blueprint rules (the default branch's, below), cited by id; layers per ARCHITECTURE.md; new code shaped like the blueprint's mirror files; protected and generated paths. With no blueprint, the repo's CLAUDE.md, CONTRIBUTING.md and surrounding patterns.",
     '- **Intent:** does it solve the problem for the user PRODUCT.md and the brief name?',
     "- **Prove what you can:** run every rule check listed below and the blueprint's lint, types and test commands for the touched area when allowed, and quote the result. A claim you could not prove is marked unverified.",
     '- Start your summary with three lines: `Spec: ✅|❌ …`, `Quality: ✅|❌ … (rule ids)`, `Intent: ✅|❌ …`. Cite the rule id or the brief in each comment.',

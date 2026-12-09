@@ -191,6 +191,15 @@ export interface PrReview {
   description?: string;
   /** Workspaces: the local repo the PR belongs to, when it isn't the primary one. */
   workspaceRepo?: string;
+  /**
+   * A PR in a repo that is neither this project nor in its workspace: it is reviewed in a cached
+   * clone at this path, by that repo's own rules, and its commands run only after the human allows them.
+   */
+  externalClone?: string;
+  /** Branch the rules are read from: the PR repo's default branch (unset when unknown: the PR base). */
+  rulesBranch?: string;
+  /** One-line note for the human when the review starts (e.g. why a cached clone is used). */
+  notice?: string;
   /** Opened from a fork: commands from it run only after the human allows them. */
   fork: boolean;
   /** The human allowed running the PR's scripts and tests. */

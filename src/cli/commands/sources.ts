@@ -589,6 +589,10 @@ const PR_REVIEW_HELP = `
 Examples:
   cox pr-review https://github.com/acme/app/pull/993   review, then answer: [y]es post / [e]dit / [N]o
   cox pr-review #993 #994                              PR numbers work inside the clone
+  cox pr-review other-org/api#12                       a PR in another repo: reviewed in a cached clone,
+                                                       by that repo's own blueprint (its default branch);
+                                                       its scripts run only after cox review rerun <id> --allow-scripts
+  cox review cleanup --clones                          delete those cached clones (posting already removes a PR's checkout)
   cox pr-review <pr> --post                            no questions: post each review when ready
   cox pr-review <pr> --post --event comment            ... always as a plain comment
   cox review list                                      every review and its state
@@ -640,7 +644,11 @@ export function registerPrReview(program: Command) {
       for (const pr of prs) {
         const url = prUrl(pr, /^#?\d+$/.test(pr.trim()) ? originRepo() : null);
         started.push(await client.post<PrReview>('/reviews', { url, ...(o.bot ? { botId: o.bot } : {}) }));
-        if (!o.json) console.error(`  ${started.at(-1)!.id} reviewing ${started.at(-1)!.repo}#${started.at(-1)!.number}…`);
+        const s = started.at(-1)!;
+        if (!o.json) {
+          if (s.notice) console.error(`  ℹ ${s.notice}`);
+          console.error(`  ${s.id} reviewing ${s.repo}#${s.number}…`);
+        }
       }
       if (o.wait === false) return print(o, started, () => started.map((r) => `✔ ${r.id} started for ${r.repo}#${r.number}. Read it: cox review show ${r.id}`).join('\n'));
       const done: PrReviewDetail[] = [];
@@ -712,7 +720,7 @@ export function registerReview(program: Command) {
     run(async (pr: string, o: Common & { bot?: string }) => {
       const url = prUrl(pr, /^#?\d+$/.test(pr.trim()) ? originRepo() : null);
       const rev = await (await connect(o)).post<PrReview>('/reviews', { url, ...(o.bot ? { botId: o.bot } : {}) });
-      print(o, rev, () => `✔ Review ${rev.id} started for ${rev.repo}#${rev.number}. It posts nothing.\n  Read it when ready: cox review show ${rev.id}`);
+      print(o, rev, () => `${rev.notice ? `ℹ ${rev.notice}\n` : ''}✔ Review ${rev.id} started for ${rev.repo}#${rev.number}. It posts nothing.\n  Read it when ready: cox review show ${rev.id}`);
     }),
   );
 
@@ -753,7 +761,7 @@ export function registerReview(program: Command) {
     }),
   );
 
-  common(r.command('rerun <id>').description('run the review again').option('--allow-scripts', "let the PR's own scripts and tests run (needed for forks you trust)")).action(
+  common(r.command('rerun <id>').description('run the review again').option('--allow-scripts', "let the PR's own scripts and tests run (needed for forks and other repos' PRs you trust)")).action(
     run(async (id: string, o: Common & { allowScripts?: boolean }) => {
       const client = await connect(o);
       const rev = await reviewOf(client, id);
@@ -782,9 +790,27 @@ export function registerReview(program: Command) {
     }),
   );
 
-  common(r.command('cleanup <id>').description("remove the review's working copy of the PR (keeps the review)")).action(
-    run(async (id: string, o: Common) => {
+  common(
+    r
+      .command('cleanup [id]')
+      .description("remove a review's working copy of the PR (keeps the review); posting does this by itself")
+      .option('--clones', "delete the cached clones of other repos' PRs (cloned again when needed)"),
+  ).action(
+    run(async (id: string | undefined, o: Common & { clones?: boolean }) => {
       const client = await connect(o);
+      if (o.clones) {
+        const res = await client.del<{ removed: string[]; kept: string[]; bytes: number }>('/review-clones');
+        const mb = (res.bytes / 1024 / 1024).toFixed(1);
+        return print(o, res, () =>
+          [
+            res.removed.length ? `✔ Deleted ${res.removed.length} clone(s), ${mb} MB: ${res.removed.join(', ')}` : '✔ No cached clones to delete.',
+            res.kept.length ? `  Kept (a review is running): ${res.kept.join(', ')}` : '',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        );
+      }
+      if (!id) throw new Error('Name a review (cox review cleanup R-1) or pass --clones.');
       const rev = await reviewOf(client, id);
       await client.post(`/reviews/${enc(rev.id)}/cleanup`);
       print(o, { ok: true }, () => `✔ Cleaned up ${rev.id}.`);
