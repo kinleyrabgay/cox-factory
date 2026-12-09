@@ -12,6 +12,7 @@ import {
   PlusIcon,
   SettingsIcon,
   SunIcon,
+  UsersIcon,
 } from "lucide-react"
 import { BotStatus } from "@shared"
 import { STATUS_META, isBusy } from "@/lib/constants"
@@ -42,6 +43,7 @@ import { BA_SECTION_GROUPS } from "@/features/settings/lib/constants"
 export const BA_NAV: { view: BaView; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }[] = [
   { view: BaView.Stories, label: "Stories", icon: FileTextIcon, hint: "Write and refine stories with the Business Analyst" },
   { view: BaView.Board, label: "Board", icon: KanbanSquareIcon, hint: "The GitHub Projects board" },
+  { view: BaView.Team, label: "Team", icon: UsersIcon, hint: "Who has work and who is free" },
   { view: BaView.Wiki, label: "Wiki", icon: BookOpenIcon, hint: "The GitHub wiki of your repos" },
   { view: BaView.Chat, label: "Chat", icon: MessageSquareIcon, hint: "Talk to the Business Analyst" },
 ]

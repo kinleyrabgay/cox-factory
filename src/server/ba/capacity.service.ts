@@ -34,7 +34,7 @@ export function loadOf(p: Pick<PersonCapacity, 'assignedOpen' | 'inProgress' | '
   if (p.openPrs) reasons.push(`${p.openPrs} open PR${p.openPrs === 1 ? '' : 's'}`);
   if (p.reviewRequests) reasons.push(`${p.reviewRequests} review${p.reviewRequests === 1 ? '' : 's'} waiting`);
   reasons.push(`${p.assignedOpen} open issue${p.assignedOpen === 1 ? '' : 's'} assigned across the org`);
-  if (p.activity14d === 0 && p.assignedOpen > 0) reasons.push('no activity in 14 days (away?)');
+  if (p.activity14d === 0) reasons.push(p.assignedOpen > 0 ? 'no activity in 14 days (away?)' : 'no activity in 14 days (inactive, or away?)');
   let load: CapacityLoad;
   // Active work (in-progress cards, open PRs) weighs most; old issues left assigned only count in bulk.
   if (p.assignedOpen === 0 && active === 0) load = 'free';

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { ClipboardListIcon, Loader2Icon, PencilIcon, RocketIcon, SparklesIcon, Trash2Icon } from "lucide-react"
+import { ClipboardListIcon, ListChecksIcon, Loader2Icon, PencilIcon, RocketIcon, SendIcon, SparklesIcon, Trash2Icon } from "lucide-react"
 import type { RequirementsPack, RequirementsPackDetail } from "@shared"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -113,8 +113,29 @@ export function RequirementsPanel({ title = "Requirements", subtitle = "Business
 
 const STATE: Record<RequirementsPack["state"], { label: string; cls: string }> = {
   writing: { label: "Writing…", cls: "text-brand-ink" },
+  reviewing: { label: "In review…", cls: "text-brand-ink" },
+  revising: { label: "Revising…", cls: "text-brand-ink" },
   ready: { label: "Ready", cls: "text-muted-foreground" },
   failed: { label: "Failed", cls: "tone-danger tone-text" },
+}
+
+const BUSY = new Set<RequirementsPack["state"]>(["writing", "reviewing", "revising"])
+const BUSY_TEXT: Partial<Record<RequirementsPack["state"], string>> = {
+  writing: "The business analyst is reading the request…",
+  reviewing: "The Story Reviewer is checking the stories…",
+  revising: "The business analyst is fixing what the reviewer found…",
+}
+
+/** The Story Reviewer's last report, folded. */
+function ReviewReport({ review }: { review: NonNullable<RequirementsPack["review"]> }) {
+  return (
+    <details className="mb-4 rounded-lg border bg-surface px-3 py-2 text-sm">
+      <summary className="cursor-pointer select-none">
+        Story review, round {review.round}: <span className={review.verdict === "ready" ? "tone-success tone-text" : "tone-warning tone-text"}>{review.verdict}</span>
+      </summary>
+      <pre className="mt-2 font-mono text-xs whitespace-pre-wrap text-muted-foreground">{review.report}</pre>
+    </details>
+  )
 }
 
 function PackRow({ pack: p, onOpen }: { pack: RequirementsPack; onOpen: () => void }) {
@@ -125,8 +146,10 @@ function PackRow({ pack: p, onOpen }: { pack: RequirementsPack; onOpen: () => vo
         <span className="min-w-0 flex-1 truncate text-sm">{p.title}</span>
         {p.goalId && <span className="shrink-0 text-xs text-muted-foreground">→ {p.goalId}</span>}
         <span className={cn("flex shrink-0 items-center gap-1 text-xs", STATE[p.state].cls)}>
-          {p.state === "writing" && <Loader2Icon className="size-3 animate-spin" aria-hidden />}
+          {BUSY.has(p.state) && <Loader2Icon className="size-3 animate-spin" aria-hidden />}
           {STATE[p.state].label}
+          {p.state === "ready" && p.review && <span className={p.review.verdict === "ready" ? "tone-success tone-text" : "tone-warning tone-text"}>· {p.review.verdict}</span>}
+          {p.published?.length ? <span>· {p.published.length} on board</span> : null}
         </span>
       </button>
     </li>
@@ -162,6 +185,8 @@ function PackSheet({ id, onClose, readOnly }: { id: string; onClose: () => void;
   }
 
   const ready = pack?.state === "ready"
+  // Business analysis has no dev team to start a goal; its stories go to the board instead.
+  const ba = useAppStore((s) => s.info?.config.mode === "ba")
   return (
     <Sheet open onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="right" className="gap-0 data-[side=right]:sm:max-w-[720px]">
@@ -170,9 +195,10 @@ function PackSheet({ id, onClose, readOnly }: { id: string; onClose: () => void;
           <SheetDescription>{pack ? `${pack.file}${pack.goalId ? ` · goal ${pack.goalId}` : ""}` : "Loading…"}</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          {!pack ? null : pack.state === "writing" ? (
+          {pack?.review && pack.state === "ready" && !editing && <ReviewReport review={pack.review} />}
+          {!pack ? null : BUSY.has(pack.state) ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2Icon className="size-4 animate-spin" /> The business analyst is reading the request and the code…
+              <Loader2Icon className="size-4 animate-spin" /> {BUSY_TEXT[pack.state]}
             </p>
           ) : pack.state === "failed" ? (
             <p className="text-sm tone-danger tone-text">{pack.error}</p>
@@ -197,7 +223,29 @@ function PackSheet({ id, onClose, readOnly }: { id: string; onClose: () => void;
               </>
             ) : (
               <>
-                {ready && !pack.goalId && (
+                {ready && ba && (
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    onClick={() =>
+                      void act(async () => {
+                        const out = await requirementsApi.publish(pack.id)
+                        const bad = out.results.filter((r) => !r.ok)
+                        if (bad.length) bad.forEach((r) => toast.error(`${r.story}: ${r.error}`))
+                        const good = out.results.filter((r) => r.ok)
+                        if (good.length) toast.success(`On the board: ${good.map((r) => `${r.story} → ${r.ref}${r.updated ? " (updated)" : ""}`).join(", ")}`)
+                      })
+                    }
+                  >
+                    <SendIcon data-icon="inline-start" /> {pack.published?.length ? "Update on board" : "Publish to board"}
+                  </Button>
+                )}
+                {ready && ba && (
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => void act(async () => setPack(await requirementsApi.review(pack.id)), "Reviewed")}>
+                    <ListChecksIcon data-icon="inline-start" /> Review again
+                  </Button>
+                )}
+                {ready && !pack.goalId && !ba && (
                   <Button
                     size="sm"
                     disabled={busy}
@@ -225,7 +273,7 @@ function PackSheet({ id, onClose, readOnly }: { id: string; onClose: () => void;
                     <PencilIcon data-icon="inline-start" /> Edit
                   </Button>
                 )}
-                {pack.state !== "writing" && (
+                {!BUSY.has(pack.state) && (
                   <Button size="sm" variant="ghost" className="ml-auto" disabled={busy} onClick={() => void act(() => requirementsApi.remove(pack.id), `${pack.id} deleted`).then(onClose)}>
                     <Trash2Icon data-icon="inline-start" /> Delete
                   </Button>

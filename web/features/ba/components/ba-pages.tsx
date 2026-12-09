@@ -12,6 +12,7 @@ import { BaBoardPage } from "./ba-board-page"
 import { RequirementsPanel } from "@/features/requirements/components/requirements-panel"
 import { SettingsPage } from "@/features/settings/components/settings-page"
 import { BaView, useBaStore } from "@/features/ba/lib/ba-route"
+import { TeamPage } from "./team-page"
 import { BaProjectsPage } from "./ba-projects-page"
 
 function Placeholder({ icon: Icon, title, children }: { icon: React.ComponentType; title: string; children: React.ReactNode }) {
@@ -72,6 +73,7 @@ const PAGES: Record<BaView, React.ComponentType> = {
   [BaView.Projects]: BaProjectsPage,
   [BaView.Stories]: StoriesPage,
   [BaView.Board]: BaBoardPage,
+  [BaView.Team]: TeamPage,
   [BaView.Wiki]: WikiPage,
   [BaView.Chat]: ChatPage,
   [BaView.Settings]: BaSettingsPage,
