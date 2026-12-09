@@ -24,7 +24,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ARMS, claudeArgs, parseClaudeJson, parseNumstat, renderReport, scopeCheck, scoreRun } from '../evals/lib.mjs';
+import { ARMS, claudeArgs, costBreakdown, parseClaudeJson, parseNumstat, renderReport, scopeCheck, scoreRun } from '../evals/lib.mjs';
 
 const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -185,7 +185,7 @@ function runOne(task, arm, run, o) {
   const check = hiddenCheck(task, work, base);
   const score = scoreRun({ checkPassed: check.passed, checks: check.checks, claude, diff, scope: scopeCheck(diff.files, task), task });
   console.log(`${score.passed ? 'pass' : 'FAIL'} · hidden ${check.passed ? '✓' : '✗'}${score.failedChecks.length ? ` · failed: ${score.failedChecks.join(', ')}` : ''} · $${score.costUsd.toFixed(2)} · ${score.minutes} min`);
-  const log = { task: task.id, arm, run, score, files: diff.files, claudeExit: r.status, check: check.output.slice(-4000), work: o.keep ? work : undefined };
+  const log = { task: task.id, arm, run, score, agents: costBreakdown(r.stdout, score.costUsd), files: diff.files, claudeExit: r.status, check: check.output.slice(-4000), work: o.keep ? work : undefined };
   if (!o.keep) cleanup(work);
   return log;
 }

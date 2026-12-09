@@ -4,6 +4,11 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- Evals split each run's cost by agent ("Where the money went" in the report, `agents` in `results.json`), read from `claude -p --output-format stream-json`. Runs that wait on background agents are summed correctly.
+- `scripts/publish.mjs` (maintainers): syncs the package from Cox to the standalone repo in one step: committed files only, history kept, removed files removed, a scan that refuses to publish home paths or any string in `~/.config/cox-factory/deny`, then commit, tag `v<plugin version>` and push with `--push`. Dry run by default.
+
 ### Fixed
 
 - `pr-review` reads the blueprint from the PR's base branch (`git show FETCH_HEAD:…`), not the current branch or the PR head, and restores that copy in the checkout. A PR that edits `.cox/blueprint` is reviewed as a proposed rule change.

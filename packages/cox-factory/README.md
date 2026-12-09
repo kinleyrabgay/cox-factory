@@ -275,6 +275,8 @@ node scripts/eval.mjs --check-fixtures          # free: every task fails at the 
 node scripts/eval.mjs --runs 3 --model sonnet   # the comparison: pass rate, forbidden edits, scope creep, cost, time
 ```
 
+The report also splits each run's cost by agent (main, scout, reviewer, adversary…), so you can see which step a change made cheaper or dearer.
+
 Four starter tasks ship in `evals/tasks/` (a bug fix, a feature with an implied requirement, a raw-dump request with a file nobody may touch, and a download route with a path-traversal trap). Add your own from real tickets, or point a task at a commit of a real repository. Run it before and after you change a skill: a prompt change that doesn't move the numbers isn't an improvement. Details: **[evals/README.md](evals/README.md)**.
 
 ## 📚 Documentation
@@ -304,7 +306,8 @@ cox-factory/
 ├── evals/                 tasks with hidden acceptance tests, scoring
 ├── scripts/
 │   ├── install.mjs        project or global install without the plugin system
-│   └── eval.mjs           baseline vs factory comparison
+│   ├── eval.mjs           baseline vs factory comparison
+│   └── publish.mjs        maintainers: sync this package from Cox to the standalone repo
 └── docs/                  guides
 ```
 

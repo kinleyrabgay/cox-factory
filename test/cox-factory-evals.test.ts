@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildPrompt, claudeArgs, codeLines, parseClaudeJson, parseNumstat, renderReport, scopeCheck, scoreRun, summarize, UNATTENDED } from '../packages/cox-factory/evals/lib.mjs';
+import { buildPrompt, claudeArgs, codeLines, costBreakdown, parseClaudeJson, parseNumstat, renderReport, scopeCheck, scoreRun, summarize, UNATTENDED } from '../packages/cox-factory/evals/lib.mjs';
 import { checkFixtures, loadTasks } from '../packages/cox-factory/scripts/eval.mjs';
 
 const PKG = path.resolve(__dirname, '../packages/cox-factory');
@@ -29,6 +29,25 @@ describe('eval scoring', () => {
     expect(parseClaudeJson(JSON.stringify([{ type: 'system' }, JSON.parse(one)]))).toMatchObject({ costUsd: 1.25 });
     expect(parseClaudeJson(JSON.stringify({ subtype: 'error_max_budget_usd', total_cost_usd: 5 }))).toMatchObject({ ok: false, costUsd: 5 });
     expect(parseClaudeJson('')).toMatchObject({ ok: false, costUsd: 0 });
+  });
+  it('reads stream-json runs and splits the cost by agent', () => {
+    const ev = (o: object) => JSON.stringify(o);
+    const usage = (input: number, output: number) => ({ input_tokens: input, output_tokens: output, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 });
+    const out = [
+      ev({ type: 'system', subtype: 'init' }),
+      ev({ type: 'assistant', parent_tool_use_id: null, message: { id: 'm1', model: 'claude-opus-5-5', usage: usage(1000, 100), content: [{ type: 'tool_use', name: 'Agent', id: 't1', input: { subagent_type: 'cox-reviewer', description: 'review round 1' } }] } }),
+      ev({ type: 'assistant', parent_tool_use_id: 't1', message: { id: 'm2', model: 'claude-opus-5-5', usage: usage(3000, 300), content: [] } }),
+      ev({ type: 'assistant', parent_tool_use_id: 't1', message: { id: 'm2', model: 'claude-opus-5-5', usage: usage(3000, 300), content: [] } }),
+      ev({ type: 'result', subtype: 'success', total_cost_usd: 0.4, duration_ms: 1000, num_turns: 2 }),
+      ev({ type: 'result', subtype: 'success', total_cost_usd: 0.42, duration_ms: 500, num_turns: 1 }),
+    ].join('\n');
+    expect(claudeArgs({ id: 't', prompt: 'x' } as never, 'baseline', { pluginDir: '/p' })).toEqual(expect.arrayContaining(['--output-format', 'stream-json', '--verbose']));
+    expect(parseClaudeJson(out)).toMatchObject({ ok: true, costUsd: 0.42, turns: 3 });
+    const parts = costBreakdown(out, 0.42);
+    expect(parts.map((p) => p.agent)).toEqual(['cox-reviewer: review round 1', 'main']);
+    expect(parts[0]!.turns).toBe(1);
+    expect(parts[0]!.usd + parts[1]!.usd).toBeCloseTo(0.42, 1);
+    expect(renderReport([{ task: 't', arm: 'factory', run: 1, score: { passed: true, checkPassed: true, forbidden: 0, outOfScope: 0, costUsd: 0.42, minutes: 1, diffLines: 3 }, agents: parts }] as never)).toContain('## Where the money went');
   });
   it('counts diff lines and flags scope creep and forbidden edits', () => {
     const diff = parseNumstat('3\t1\tsrc/week.js\n10\t0\ttest/week.test.js\n2\t2\tsrc/legacy.js\n5\t0\tREADME.md\n1\t0\t.plan/x/plan.md\n-\t-\tlogo.png');

@@ -8,6 +8,7 @@ export const UNATTENDED: string;
 export function buildPrompt(task: EvalTask, arm: string): string;
 export function claudeArgs(task: EvalTask, arm: string, o: { pluginDir: string; model?: string; budgetUsd?: number; extra?: string[] }): string[];
 export function parseClaudeJson(stdout: string): ClaudeRun;
+export function costBreakdown(stdout: string, totalUsd: number): { agent: string; usd: number; turns: number }[];
 export function parseNumstat(out: string): { files: string[]; lines: number; perFile: Record<string, number> };
 export function codeLines(diff: { files: string[]; lines: number; perFile?: Record<string, number> }, task?: EvalTask): number;
 export function scopeCheck(files: string[], task: EvalTask): { outOfScope: string[]; forbidden: string[] };
