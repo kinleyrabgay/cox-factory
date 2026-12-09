@@ -118,7 +118,7 @@ function AddFolderDialog({ open, onOpenChange, onDone }: { open: boolean; onOpen
           <DialogTitle>Add an existing folder</DialogTitle>
           <DialogDescription>A folder with a BA .cox/, or one without .cox/ (it gets set up for business analysis).</DialogDescription>
         </DialogHeader>
-        <Input value={root} onChange={(e) => setRoot(e.target.value)} placeholder="~/Desktop/SELISE/acme" className="font-mono text-xs" autoFocus />
+        <Input value={root} onChange={(e) => setRoot(e.target.value)} placeholder="~/Desktop/clients/acme" className="font-mono text-xs" autoFocus />
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel

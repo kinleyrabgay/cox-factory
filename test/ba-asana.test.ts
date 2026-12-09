@@ -15,11 +15,11 @@ function fake(opts: { token?: string; bad?: boolean } = {}) {
     const ok = (data: unknown, extra: Record<string, unknown> = {}) => ({ ok: true, status: 200, json: async () => ({ data, ...extra }) });
     if (opts.bad) return { ok: false, status: 401, json: async () => ({ errors: [{ message: 'Not Authorized' }] }) };
     const p = u.pathname.replace('/api/1.0', '');
-    if (p === '/users/me') return ok({ name: 'Rabgay', workspaces: [{ name: 'SELISE' }] });
+    if (p === '/users/me') return ok({ name: 'Dana', workspaces: [{ name: 'Acme' }] });
     if (p === '/projects/111') return ok({ name: 'Portal', permalink_url: 'https://app.asana.com/0/111/list', workspace: { gid: 'W1' } });
     if (p === '/projects/111/sections') return ok([{ gid: 'S1', name: 'To do' }, { gid: 'S2', name: 'Doing' }]);
     if (p === '/projects/111/tasks') return ok([task('T1', 'Export invoices'), task('T2', 'Login', 'Doing')], { next_page: null });
-    if (p === '/workspaces/W1/users') return ok([{ gid: 'U9', name: 'Sonam', email: 'sonam@selise.ch' }]);
+    if (p === '/workspaces/W1/users') return ok([{ gid: 'U9', name: 'Sonam', email: 'sonam@acme.test' }]);
     if (p === '/tasks' && init.method === 'POST') return ok(task('T3', 'New'));
     if (p.startsWith('/tasks/T') && p.endsWith('/stories') && init.method !== 'POST') return ok([{ type: 'comment', text: 'hi', created_by: { name: 'PM' }, created_at: '2026-12-01' }, { type: 'system', text: 'moved' }]);
     if (p.startsWith('/tasks/')) return ok({ ...task(p.split('/')[2]!, 'Export invoices', 'Doing'), notes: 'As finance…' });
@@ -38,7 +38,7 @@ describe('Asana', () => {
 
   it('checks a token before keeping it, and explains a refused one', async () => {
     const h = fake();
-    expect(await h.svc.connect(' tok ')).toEqual({ name: 'Rabgay', workspaces: ['SELISE'] });
+    expect(await h.svc.connect(' tok ')).toEqual({ name: 'Dana', workspaces: ['Acme'] });
     expect(h.token()).toBe('tok');
     expect(h.reqs[0]!.auth).toBe('Bearer tok');
     await expect(fake({ bad: true }).svc.connect('x')).rejects.toThrow(/refused the token.*my-apps/);
@@ -60,7 +60,7 @@ describe('Asana', () => {
 
   it('creates in a section with an assignee by email, moves, and comments', async () => {
     const h = fake({ token: 't' });
-    await h.svc.create({ name: 'New', notes: 'n', section: 'doing', assignee: 'sonam@selise.ch', dueOn: '2026-12-31' });
+    await h.svc.create({ name: 'New', notes: 'n', section: 'doing', assignee: 'sonam@acme.test', dueOn: '2026-12-31' });
     expect(h.reqs.find((r) => r.method === 'POST' && r.path.startsWith('/tasks?'))!.body).toEqual({ name: 'New', notes: 'n', projects: ['111'], assignee: 'U9', due_on: '2026-12-31' });
     expect(h.reqs.find((r) => r.path === '/sections/S2/addTask')!.body).toEqual({ task: 'T3' });
     await h.svc.update('T1', { section: 'To do', completed: true, assignee: null });
