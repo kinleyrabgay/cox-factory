@@ -35,7 +35,7 @@ flowchart LR
         code["Source code + tests"]
     end
 
-    git[("git · gh<br/>branch · PR")]
+    git[("git · gh<br/>your branch · PR")]
 
     you -- "rough idea / task" --> readback
     you -- "task" --> coxmode
@@ -65,6 +65,7 @@ flowchart LR
 | `worker.md` | The contract every agent reads first: evidence, scope, no questions mid-task, report format. |
 | `guard.mjs` | Deterministic brake on every tool call. Does not depend on the model following instructions. |
 | `.cox/blueprint/` | Framework knowledge and house rules. Committed; the same for every run. |
+| Branches | Yours. Runs commit on the branch they start on and never create or switch one; run parallel work in worktrees you make. An open PR on the branch is updated, not duplicated. |
 | `.plan/<slug>/` | The record of one goal. Committed with its PR. The person's edits to `plan.md` win. |
 
 ## Pipeline

@@ -12,7 +12,7 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757.svg)](docs/installation.md)
-[![Version](https://img.shields.io/badge/version-0.4.0-0e9a9a.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.4.1-0e9a9a.svg)](CHANGELOG.md)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Stacks](https://img.shields.io/badge/stacks-Angular%20%7C%20React%20%7C%20Next.js%20%7C%20Flutter%20%7C%20Node%20%7C%20Python-555.svg)](docs/blueprint.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -151,6 +151,10 @@ Not every task needs a planner, a builder per task and three review rounds. `/co
 /cox-lite --go --rounds 2 #912          # no plan stop, up to 2 review rounds
 /cox-mode lite add a tooltip to the price column   # same thing, from /cox-mode
 ```
+
+**Follow-ups.** After a `/cox-mode` feature, fixes go through `/cox-lite` on the same branch. When the branch has an open PR, lite says `cox-lite · follow-up on #930`, reads that run's plan, appends a `## Follow-up` section to it, reviews only the new diff and pushes to the same PR.
+
+**Your branches.** Both modes work on the branch you run them from and never create or switch one. For parallel work, make a worktree per task (`git worktree add ../app-912 -b feat/912`) and run the factory in each.
 
 Lite checks its own size before it starts: more than one area, a new data model or API contract, or money, auth or data-loss code, and it asks to switch to `/cox-mode`. After the build, `risk.mjs` reports `lite: false` when the diff outgrew it.
 

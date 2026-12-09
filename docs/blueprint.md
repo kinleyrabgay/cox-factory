@@ -56,7 +56,7 @@ mirror:               # one good, current example per kind of work; agents copy 
   hook: src/features/invoices/api/useInvoices.ts
   test: src/features/invoices/api/useInvoices.test.ts
 
-git:    { base: main, branch: "cox/{slug}" }
+git:    { base: main }   # runs work on your current branch; the factory never creates one
 commit: { style: conventional, scopes: [ui, api, invoices] }
 pr:     { template: .github/PULL_REQUEST_TEMPLATE.md, draft: false }
 tracker: github
