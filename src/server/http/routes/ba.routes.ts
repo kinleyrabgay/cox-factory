@@ -104,8 +104,8 @@ export function baRoutes(app: Hono, deps: BaRouteDeps) {
   });
 
   app.patch('/ba/links', async (c) => {
-    const { url, label, kind } = await body<{ url?: string; label?: string; kind?: LinkKind }>(c);
-    return respond(c, () => ({ links: editLink(deps.project, String(url ?? ''), { ...(label !== undefined ? { label } : {}), ...(kind ? { kind } : {}) }) }));
+    const { url, label, kind, newUrl } = await body<{ url?: string; label?: string; kind?: LinkKind; newUrl?: string }>(c);
+    return respond(c, () => ({ links: editLink(deps.project, String(url ?? ''), { ...(label !== undefined ? { label } : {}), ...(kind ? { kind } : {}), ...(newUrl ? { url: newUrl } : {}) }) }));
   });
 
   app.post('/ba/links/remove', async (c) => {

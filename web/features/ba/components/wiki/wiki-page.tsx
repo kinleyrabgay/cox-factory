@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { BookOpenIcon } from "lucide-react"
 import { WikiSkeleton } from "../ba-skeletons"
+import { LinkWikiForm } from "./link-wiki-form"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -98,9 +99,9 @@ function WikiBody() {
       <Notice
         icon={BookOpenIcon}
         title="No wiki linked yet"
-        action={<Button size="sm" onClick={() => go(BaView.Settings)}>Open Settings → Links</Button>}
+        action={<LinkWikiForm />}
       >
-        Link a repo&apos;s GitHub wiki to read, search and edit it here. Add its URL, shaped like https://github.com/&lt;owner&gt;/&lt;repo&gt;/wiki, in Settings → Links.
+        Paste the GitHub wiki of any repo (it doesn&apos;t have to be this project&apos;s) to read, search and edit it here. You can link several; they are also listed in Settings → Links.
       </Notice>
     )
 

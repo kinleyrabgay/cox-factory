@@ -14,7 +14,7 @@ export const baApi = {
   links: () => request<{ links: BaLink[] }>("GET", "/ba/links"),
   link: (url: string, kind?: LinkKind) =>
     request<{ links: BaLink[]; added: BaLink[]; boardError?: string }>("POST", "/ba/links", { url, ...(kind ? { kind } : {}) }),
-  editLink: (url: string, change: { label?: string; kind?: LinkKind }) => request<{ links: BaLink[] }>("PATCH", "/ba/links", { url, ...change }),
+  editLink: (url: string, change: { label?: string; kind?: LinkKind; newUrl?: string }) => request<{ links: BaLink[] }>("PATCH", "/ba/links", { url, ...change }),
   unlink: (url: string) => request<{ links: BaLink[] }>("POST", "/ba/links/remove", { url }),
 }
 

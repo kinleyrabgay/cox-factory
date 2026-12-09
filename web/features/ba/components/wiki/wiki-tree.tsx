@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import { LinkWikiForm } from "./link-wiki-form"
 import { toast } from "sonner"
 import { FileTextIcon, Loader2Icon, PlusIcon, RefreshCwIcon, SearchIcon, XIcon } from "lucide-react"
 import type { WikiInfo } from "@shared"
@@ -61,6 +62,7 @@ export function WikiTree({
 }) {
   const syncing = useWikiStore((s) => s.syncing)
   const [filter, setFilter] = useState("")
+  const [linking, setLinking] = useState(false)
   const [q, setQ] = useState("")
   const { hits, busy } = useSearch(q)
   const searching = q.trim().length >= 2
@@ -107,6 +109,13 @@ export function WikiTree({
         <Button size="sm" className="w-full" onClick={onNew}>
           <PlusIcon /> New page
         </Button>
+        {linking ? (
+          <LinkWikiForm compact onDone={() => setLinking(false)} />
+        ) : (
+          <button type="button" onClick={() => setLinking(true)} className="w-full rounded-md px-1 py-0.5 text-left text-xs text-muted-foreground hover:text-foreground">
+            + Link another wiki
+          </button>
+        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-2">

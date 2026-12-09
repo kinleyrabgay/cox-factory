@@ -105,12 +105,22 @@ export function addLinks(project: Project, input: (string | { url: string; kind?
   return { links, added };
 }
 
-/** Rename a link or change its kind. */
-export function editLink(project: Project, url: string, change: { label?: string; kind?: LinkKind }): BaLink[] {
+/** Rename a link, change its kind, or point it at another URL (re-checked; must not duplicate another link). */
+export function editLink(project: Project, url: string, change: { label?: string; kind?: LinkKind; url?: string }): BaLink[] {
   const links = linksOf(project);
   const i = links.findIndex((l) => l.url === url);
   if (i < 0) throw new Error(`No link ${url}`);
-  links[i] = { ...links[i]!, ...(change.label?.trim() ? { label: change.label.trim().slice(0, 80) } : {}), ...(change.kind && change.kind in LINK_KINDS ? { kind: change.kind } : {}) };
+  let next: BaLink = { ...links[i]! };
+  if (change.url !== undefined && change.url.trim() !== url) {
+    const moved = classifyLink(change.url, change.kind && change.kind in LINK_KINDS ? { kind: change.kind } : {});
+    if (links.some((l, k) => k !== i && l.url === moved.url)) throw new Error('That URL is already linked.');
+    // Keep a name the person chose; a generated one follows the new URL.
+    const custom = next.label !== classifyLink(next.url, { kind: next.kind }).label;
+    next = { ...moved, ...(custom ? { label: next.label } : {}) };
+  }
+  if (change.label?.trim()) next.label = change.label.trim().slice(0, 80);
+  if (change.kind && change.kind in LINK_KINDS) next.kind = change.kind;
+  links[i] = next;
   project.config.update({ links }, 'team');
   return links;
 }

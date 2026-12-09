@@ -53,7 +53,12 @@ describe('BA links', () => {
     expect(out.added[2]!.label).toBe('Checkout flow');
     expect(JSON.parse(fs.readFileSync(path.join(p.paths.dir, 'config.json'), 'utf8')).links).toHaveLength(3);
     expect(editLink(p, 'https://app.asana.com/0/12/list', { label: 'Sprint board' }).find((l) => l.kind === 'asana')!.label).toBe('Sprint board');
-    expect(removeLink(p, 'https://github.com/acme/web').map((l) => l.kind)).toEqual(['asana', 'figma']);
+    // Point a link at another URL: re-checked, the chosen name kept, no duplicates.
+    const moved = editLink(p, 'https://app.asana.com/0/12/list', { url: 'https://app.asana.com/0/99/board' });
+    expect(moved.find((l) => l.kind === 'asana')).toMatchObject({ url: 'https://app.asana.com/0/99/board', label: 'Sprint board' });
+    expect(() => editLink(p, 'https://app.asana.com/0/99/board', { url: 'https://figma.com/file/x' })).toThrow(/already linked/);
+    expect(editLink(p, 'https://github.com/acme/web', { url: 'https://github.com/acme/api.git' }).find((l) => l.kind === 'github-repo')).toMatchObject({ url: 'https://github.com/acme/api', label: 'acme/api' });
+    expect(removeLink(p, 'https://github.com/acme/api').map((l) => l.kind)).toEqual(['asana', 'figma']);
   });
 });
 

@@ -60,11 +60,12 @@ const err = (e: unknown) => toast.error((e as Error).message)
 function EditLink({ link }: { link: BaLink }) {
   const [label, setLabel] = useState(link.label)
   const [kind, setKind] = useState<LinkKind>(link.kind)
+  const [url, setUrl] = useState(link.url)
   const [busy, setBusy] = useState(false)
   const save = async () => {
     setBusy(true)
     try {
-      await baApi.editLink(link.url, { label, kind })
+      await baApi.editLink(link.url, { label, kind, ...(url.trim() !== link.url ? { newUrl: url.trim() } : {}) })
       toast.success("Saved")
     } catch (e) {
       err(e)
@@ -93,9 +94,15 @@ function EditLink({ link }: { link: BaLink }) {
           </SelectContent>
         </Select>
       </div>
-      <p className="font-mono text-xs break-all text-muted-foreground">{link.url}</p>
+      <div className="space-y-1.5">
+        <Label htmlFor="link-url">URL</Label>
+        <Input id="link-url" value={url} onChange={(e) => setUrl(e.target.value)} className="font-mono text-xs" spellCheck={false} />
+        <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+          <ExternalLinkIcon className="size-3" /> Open
+        </a>
+      </div>
       <div className="flex gap-2">
-        <Button onClick={() => void save()} disabled={busy || !label.trim()}>
+        <Button onClick={() => void save()} disabled={busy || !label.trim() || !url.trim()}>
           {busy && <Loader2Icon className="animate-spin" />} Save
         </Button>
         <Button variant="ghost" className="tone-danger tone-text ml-auto" onClick={() => baApi.unlink(link.url).catch(err)}>
