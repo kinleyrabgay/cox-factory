@@ -109,7 +109,7 @@ export function AsanaBoard({
             size="icon-sm"
             aria-label="Refresh"
             disabled={loading}
-            onClick={() => void useAsanaStore.getState().refresh()}
+            onClick={() => void useAsanaStore.getState().refresh(true)}
           >
             {loading ? (
               <Loader2Icon className="animate-spin" />

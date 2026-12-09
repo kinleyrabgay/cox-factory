@@ -45,6 +45,10 @@ function toTask(t: Raw, projectGid?: string): AsanaTask {
 export class AsanaService {
   private readonly fetch: Fetch;
   private readonly users = new Map<string, string>();
+  /** Short-lived caches: Asana is slow to list, and pages are opened often. Writes clear the tasks cache. */
+  private projectsCache: { at: number; value: AsanaProject[] } | null = null;
+  private readonly tasksCache = new Map<string, { at: number; value: AsanaTask[] }>();
+  private nowMs = () => Date.now();
 
   constructor(private readonly deps: AsanaDeps) {
     this.fetch = deps.fetch ?? ((url, init) => globalThis.fetch(url, init) as ReturnType<Fetch>);
@@ -81,7 +85,8 @@ export class AsanaService {
   }
 
   /** The linked projects with their sections. */
-  async projects(): Promise<AsanaProject[]> {
+  async projects({ fresh = false } = {}): Promise<AsanaProject[]> {
+    if (!fresh && this.projectsCache && this.nowMs() - this.projectsCache.at < 10 * 60_000) return this.projectsCache.value;
     const out: AsanaProject[] = [];
     for (const url of this.deps.urls()) {
       const gid = asanaProjectGid(url);
@@ -94,6 +99,7 @@ export class AsanaService {
         out.push({ gid, name: url, url, sections: [], error: (err as Error).message });
       }
     }
+    if (out.every((p) => !p.error)) this.projectsCache = { at: this.nowMs(), value: out };
     return out;
   }
 
@@ -109,8 +115,11 @@ export class AsanaService {
   }
 
   /** Open tasks (or all with `completed`), paged through. */
-  async tasks(projectGid?: string, opts: { completed?: boolean } = {}): Promise<AsanaTask[]> {
+  async tasks(projectGid?: string, opts: { completed?: boolean; fresh?: boolean } = {}): Promise<AsanaTask[]> {
     const gid = this.project(projectGid);
+    const key = `${gid}:${opts.completed ? 'all' : 'open'}`;
+    const hit = this.tasksCache.get(key);
+    if (!opts.fresh && hit && this.nowMs() - hit.at < 2 * 60_000) return hit.value;
     const out: AsanaTask[] = [];
     let offset: string | undefined;
     for (let page = 0; page < 10; page++) {
@@ -124,6 +133,7 @@ export class AsanaService {
       offset = json.next_page?.offset;
       if (!offset) break;
     }
+    this.tasksCache.set(key, { at: this.nowMs(), value: out });
     return out;
   }
 
@@ -160,6 +170,7 @@ export class AsanaService {
   }
 
   async create(input: { name: string; notes?: string; project?: string; section?: string; assignee?: string; dueOn?: string }): Promise<AsanaTask> {
+    this.tasksCache.clear();
     const gid = this.project(input.project);
     if (!input.name?.trim()) throw new Error('A task needs a name.');
     const t = await this.call<Raw>('POST', `/tasks?opt_fields=${TASK_FIELDS}`, {
@@ -174,6 +185,7 @@ export class AsanaService {
   }
 
   async update(gid: string, change: { name?: string; notes?: string; completed?: boolean; dueOn?: string | null; assignee?: string | null; section?: string; project?: string }): Promise<AsanaTask> {
+    this.tasksCache.clear();
     const projectGid = this.project(change.project);
     const data: Raw = {};
     if (change.name !== undefined) data.name = change.name;
@@ -187,11 +199,13 @@ export class AsanaService {
   }
 
   async comment(gid: string, text: string): Promise<void> {
+    this.tasksCache.clear();
     if (!text.trim()) throw new Error('The comment is empty.');
     await this.call('POST', `/tasks/${gid}/stories`, { text });
   }
 
   async remove(gid: string): Promise<void> {
+    this.tasksCache.clear();
     await this.call('DELETE', `/tasks/${gid}`);
   }
 }

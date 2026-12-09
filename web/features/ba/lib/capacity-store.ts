@@ -3,6 +3,7 @@
 import { create } from "zustand"
 import type { CapacityLoad, TeamCapacity } from "@shared"
 import { request } from "@/lib/api/client"
+import { readCache, writeCache } from "@/lib/swr-cache"
 
 export type LoadFilter = "all" | CapacityLoad
 
@@ -13,7 +14,8 @@ interface CapacityState {
   filter: LoadFilter
 }
 
-export const useCapacityStore = create<CapacityState>(() => ({ data: null, loading: false, error: null, filter: "all" }))
+// Last capacity shown at once after a reload; refreshed in the background.
+export const useCapacityStore = create<CapacityState>(() => ({ data: readCache<TeamCapacity>("capacity"), loading: false, error: null, filter: "all" }))
 
 export const setCapacityFilter = (filter: LoadFilter) => useCapacityStore.setState({ filter })
 
@@ -24,6 +26,7 @@ export async function loadCapacity(refresh = false) {
   try {
     const data = await request<TeamCapacity>("GET", `/ba/capacity${refresh ? "?refresh=1" : ""}`)
     useCapacityStore.setState({ data, loading: false })
+    writeCache("capacity", data)
   } catch (e) {
     useCapacityStore.setState({ error: (e as Error).message, loading: false })
   }

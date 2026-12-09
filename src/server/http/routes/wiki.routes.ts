@@ -6,7 +6,7 @@ import { body, respond } from '../respond.js';
 
 /** The linked GitHub wikis: pages, read, write (commit and push), delete, search. */
 export function wikiRoutes(app: Hono, wiki: WikiService, audit: HumanAudit) {
-  app.get('/ba/wiki', (c) => respond(c, () => wiki.list()));
+  app.get('/ba/wiki', (c) => respond(c, () => wiki.list({ fresh: c.req.query('fresh') === '1' })));
   app.get('/ba/wiki/search', (c) => respond(c, () => wiki.search(c.req.query('q') ?? '')));
   app.post('/ba/wiki/:id/sync', (c) =>
     respond(c, async () => {

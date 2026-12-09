@@ -78,12 +78,20 @@ export class WikiService {
     this.synced.set(t.id, this.now());
   }
 
-  async list(): Promise<WikiInfo[]> {
+  /**
+   * The linked wikis and their pages. A wiki already cloned answers from the local copy at once and
+   * pulls in the background when its copy is older than a couple of minutes (stale-while-revalidate);
+   * only the first clone, or `fresh`, waits for GitHub.
+   */
+  async list({ fresh = false } = {}): Promise<WikiInfo[]> {
     const out: WikiInfo[] = [];
     for (const url of this.deps.urls()) {
       const id = wikiId(url);
       try {
-        await this.sync(id);
+        const cloned = fs.existsSync(path.join(this.target(id).dir, '.git'));
+        if (cloned && !fresh) {
+          if (this.now() - (this.synced.get(id) ?? 0) > 120_000) void this.sync(id, { force: true }).catch(() => {});
+        } else await this.sync(id, { force: fresh });
         out.push({ id, url, pages: this.pages(id), syncedAt: new Date(this.synced.get(id) ?? this.now()).toISOString() });
       } catch (err) {
         out.push({ id, url, pages: [], error: (err as Error).message });

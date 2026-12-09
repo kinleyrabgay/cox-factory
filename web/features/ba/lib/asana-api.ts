@@ -1,5 +1,6 @@
 "use client"
 
+import { readCache, writeCache } from "@/lib/swr-cache"
 import { create } from "zustand"
 import type { AsanaProject, AsanaStatus, AsanaTask, AsanaTaskDetail } from "@shared"
 import { request } from "@/lib/api/client"
@@ -28,8 +29,11 @@ export interface TaskChange {
 export const asanaApi = {
   status: () => request<AsanaStatus>("GET", "/ba/asana"),
   connect: (token: string) => request<{ name: string; email?: string; workspaces: unknown[] }>("PUT", "/ba/asana/token", { token }),
-  projects: () => request<AsanaProject[]>("GET", "/ba/asana/projects"),
-  tasks: (project: string, completed: boolean) => request<AsanaTask[]>("GET", `/ba/asana/projects/${enc(project)}/tasks${completed ? "?completed=1" : ""}`),
+  projects: (fresh = false) => request<AsanaProject[]>("GET", `/ba/asana/projects${fresh ? "?fresh=1" : ""}`),
+  tasks: (project: string, completed: boolean, fresh = false) => {
+    const q = new URLSearchParams({ ...(completed ? { completed: "1" } : {}), ...(fresh ? { fresh: "1" } : {}) }).toString()
+    return request<AsanaTask[]>("GET", `/ba/asana/projects/${enc(project)}/tasks${q ? `?${q}` : ""}`)
+  },
   task: (gid: string) => request<AsanaTaskDetail>("GET", `/ba/asana/tasks/${enc(gid)}`),
   create: (input: NewTask) => request<AsanaTask>("POST", "/ba/asana/tasks", input),
   update: (gid: string, change: TaskChange) => request<AsanaTask>("PATCH", `/ba/asana/tasks/${enc(gid)}`, change),
@@ -68,7 +72,8 @@ interface AsanaState {
   loading: boolean
   error: string | null
   loadStatus(): Promise<void>
-  refresh(): Promise<void>
+  /** Re-read; `fresh` skips the server's short cache (the Refresh button). */
+  refresh(fresh?: boolean): Promise<void>
   setActive(gid: string): Promise<void>
   setShowCompleted(v: boolean): Promise<void>
   /** Replace one task in the board (after an edit). */
@@ -77,13 +82,17 @@ interface AsanaState {
   add(task: AsanaTask): void
 }
 
-const loadTasks = async (project: string, completed: boolean) => asanaApi.tasks(project, completed)
+const loadTasks = async (project: string, completed: boolean, fresh = false) => asanaApi.tasks(project, completed, fresh)
+
+/** The last board shown, at once after a reload; refreshed in the background. */
+type AsanaSnapshot = { projects: AsanaProject[]; active: string | null; tasks: AsanaTask[] }
+const snapshot = readCache<AsanaSnapshot>("asana")
 
 export const useAsanaStore = create<AsanaState>((set, get) => ({
   status: null,
-  projects: [],
-  active: null,
-  tasks: [],
+  projects: snapshot?.projects ?? [],
+  active: snapshot?.active ?? null,
+  tasks: snapshot?.tasks ?? [],
   showCompleted: false,
   loading: false,
   error: null,
@@ -96,14 +105,15 @@ export const useAsanaStore = create<AsanaState>((set, get) => ({
       set({ error: (e as Error).message })
     }
   },
-  async refresh() {
+  async refresh(fresh = false) {
     set({ loading: true, error: null })
     try {
-      const projects = await asanaApi.projects()
+      const projects = await asanaApi.projects(fresh)
       const cur = get().active
       const active = cur && projects.some((p) => p.gid === cur) ? cur : (projects.find((p) => !p.error)?.gid ?? projects[0]?.gid ?? null)
-      const tasks = active ? await loadTasks(active, get().showCompleted) : []
+      const tasks = active ? await loadTasks(active, get().showCompleted, fresh) : []
       set({ projects, active, tasks, loading: false })
+      if (!get().showCompleted) writeCache<AsanaSnapshot>("asana", { projects, active, tasks })
     } catch (e) {
       set({ loading: false, error: (e as Error).message })
     }

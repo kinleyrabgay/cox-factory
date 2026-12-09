@@ -15,8 +15,8 @@ export function asanaRoutes(app: Hono, asana: AsanaService, audit: HumanAudit) {
       return me;
     });
   });
-  app.get('/ba/asana/projects', (c) => respond(c, () => asana.projects()));
-  app.get('/ba/asana/projects/:gid/tasks', (c) => respond(c, () => asana.tasks(c.req.param('gid'), { completed: c.req.query('completed') === '1' })));
+  app.get('/ba/asana/projects', (c) => respond(c, () => asana.projects({ fresh: c.req.query('fresh') === '1' })));
+  app.get('/ba/asana/projects/:gid/tasks', (c) => respond(c, () => asana.tasks(c.req.param('gid'), { completed: c.req.query('completed') === '1', fresh: c.req.query('fresh') === '1' })));
   app.get('/ba/asana/tasks/:gid', (c) => respond(c, () => asana.task(c.req.param('gid'))));
   app.post('/ba/asana/tasks', async (c) => {
     const input = await body<{ name?: string; notes?: string; project?: string; section?: string; assignee?: string; dueOn?: string }>(c);

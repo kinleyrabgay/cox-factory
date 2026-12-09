@@ -1,5 +1,6 @@
 "use client"
 
+import { readCache, writeCache } from "@/lib/swr-cache"
 import { create } from "zustand"
 import type { WikiInfo, WikiPage } from "@shared"
 import { request } from "@/lib/api/client"
@@ -15,7 +16,7 @@ const enc = encodeURIComponent
 const pagePath = (wiki: string, page: string) => `/ba/wiki/${enc(wiki)}/pages/${enc(page)}`
 
 export const wikiApi = {
-  list: () => request<WikiInfo[]>("GET", "/ba/wiki"),
+  list: (fresh = false) => request<WikiInfo[]>("GET", `/ba/wiki${fresh ? "?fresh=1" : ""}`),
   sync: (wiki: string) => request<WikiPage[]>("POST", `/ba/wiki/${enc(wiki)}/sync`),
   read: (wiki: string, page: string) => request<{ name: string; file: string; text: string }>("GET", pagePath(wiki, page)),
   save: (wiki: string, page: string, text: string, message?: string) =>
@@ -46,9 +47,12 @@ interface WikiState {
   setDirty(d: boolean): void
 }
 
+/** The last page list shown, at once after a reload; refreshed in the background. */
+const cachedWikis = readCache<WikiInfo[]>("wiki")
+
 export const useWikiStore = create<WikiState>((set, get) => ({
-  wikis: [],
-  loaded: false,
+  wikis: cachedWikis ?? [],
+  loaded: !!cachedWikis,
   loading: false,
   error: null,
   syncing: null,
@@ -56,7 +60,9 @@ export const useWikiStore = create<WikiState>((set, get) => ({
   async load() {
     set({ loading: true })
     try {
-      set({ wikis: await wikiApi.list(), loaded: true, error: null })
+      const wikis = await wikiApi.list()
+      set({ wikis, loaded: true, error: null })
+      writeCache("wiki", wikis)
     } catch (e) {
       set({ error: (e as Error).message, loaded: true })
     } finally {
