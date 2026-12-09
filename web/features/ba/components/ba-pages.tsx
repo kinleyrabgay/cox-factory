@@ -5,7 +5,7 @@ import { useAppStore } from "@/lib/store/app-store"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { BotPanel } from "@/features/bot-panel/components/bot-panel"
-import { GithubBoard } from "@/features/github/components/github-board"
+import { BaBoardPage } from "./ba-board-page"
 import { RequirementsPanel } from "@/features/requirements/components/requirements-panel"
 import { SettingsPage } from "@/features/settings/components/settings-page"
 import { BaView, useBaStore } from "@/features/ba/lib/ba-route"
@@ -38,7 +38,8 @@ function WikiPage() {
 
 function ChatPage() {
   const bots = useAppStore((s) => s.bots)
-  const ba = bots.find((b) => b.role.toLowerCase() === "analyst") ?? bots[0]
+  const wanted = useBaStore((s) => s.parts[0])
+  const ba = bots.find((b) => b.id === wanted) ?? bots.find((b) => b.role.toLowerCase() === "analyst") ?? bots[0]
   if (!ba)
     return (
       <Placeholder icon={MessageSquareIcon} title="No Business Analyst">
@@ -46,16 +47,20 @@ function ChatPage() {
       </Placeholder>
     )
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <BotPanel botId={ba.id} />
+    <div className="absolute inset-0 flex flex-col">
+      <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col">
+        <BotPanel botId={ba.id} />
+      </div>
     </div>
   )
 }
 
 function StoriesPage() {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto p-4">
-      <RequirementsPanel />
+    <div className="absolute inset-0 overflow-y-auto">
+      <div className="mx-auto max-w-3xl px-6 py-8 pb-24">
+        <RequirementsPanel />
+      </div>
     </div>
   )
 }
@@ -63,7 +68,7 @@ function StoriesPage() {
 const PAGES: Record<BaView, React.ComponentType> = {
   [BaView.Projects]: BaProjectsPage,
   [BaView.Stories]: StoriesPage,
-  [BaView.Board]: GithubBoard,
+  [BaView.Board]: BaBoardPage,
   [BaView.Wiki]: WikiPage,
   [BaView.Chat]: ChatPage,
   [BaView.Settings]: SettingsPage,

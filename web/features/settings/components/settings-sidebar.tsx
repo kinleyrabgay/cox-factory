@@ -18,12 +18,12 @@ import { jumpToSection, useSettingsNav } from "../lib/settings-nav"
 const META = new Map(SECTIONS.map((s) => [s.id, s]))
 
 /** While Settings is open the app sidebar shows its sections, grouped, with a way back to the app. */
-export function SettingsBackButton() {
+export function SettingsBackButton({ onBack }: { onBack?: () => void } = {}) {
   const setView = useAppStore((s) => s.setView)
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <SidebarMenuButton onClick={() => setView(View.Team)} tooltip="Back to the app" className="h-8 text-[13px] text-muted-foreground hover:text-foreground">
+        <SidebarMenuButton onClick={() => (onBack ? onBack() : setView(View.Team))} tooltip="Back to the app" className="h-8 text-[13px] text-muted-foreground hover:text-foreground">
           <ArrowLeftIcon className="size-4" />
           <span>Back to the app</span>
         </SidebarMenuButton>
@@ -32,11 +32,12 @@ export function SettingsBackButton() {
   )
 }
 
-export function SettingsSidebarNav() {
+/** `groups`: the sections to offer (the BA UI shows fewer); all of them by default. */
+export function SettingsSidebarNav({ groups = SECTION_GROUPS }: { groups?: typeof SECTION_GROUPS } = {}) {
   const active = useSettingsNav((s) => s.active)
   return (
     <nav aria-label="Settings sections">
-      {SECTION_GROUPS.map((g) => (
+      {groups.map((g) => (
         <SidebarGroup key={g.label} className="py-1">
           <SidebarGroupLabel>{g.label}</SidebarGroupLabel>
           <SidebarGroupContent>

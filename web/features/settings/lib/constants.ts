@@ -56,6 +56,14 @@ export const SECTION_GROUPS: { label: string; ids: SettingsSection[] }[] = [
   { label: "Connections", ids: [SettingsSection.Integrations, SettingsSection.Data] },
 ]
 
+/** Settings a business-analysis project uses: no repo map, proof, quality gates, autopilot or packs. */
+export const BA_SECTION_GROUPS: typeof SECTION_GROUPS = [
+  { label: "Project", ids: [SettingsSection.General, SettingsSection.Room] },
+  { label: "Agents", ids: [SettingsSection.Providers, SettingsSection.Budgets] },
+  { label: "Personal", ids: [SettingsSection.Appearance, SettingsSection.Alerts] },
+  { label: "Connections", ids: [SettingsSection.Integrations, SettingsSection.Data] },
+]
+
 /** Phases a model can be chosen for, in workflow order (chat uses each bot's own setting). */
 export const PHASES: { id: Exclude<WorkPhase, typeof WorkPhase.Chat>; label: string; hint: string }[] = [
   { id: WorkPhase.Discovery, label: "Discovery", hint: "Business Analyst writes the requirements" },
