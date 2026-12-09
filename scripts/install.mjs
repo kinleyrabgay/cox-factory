@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Install cox-factory into a project's .claude/ (or ~/.claude with --global) without the plugin system,
-// so the commands are plain /cox-mode and /blueprint. Safe to run again: it updates in place.
+// so the commands are plain /cox:mode and /blueprint. Safe to run again: it updates in place.
 //
 //   node scripts/install.mjs [project-dir]      # default: current directory
 //   node scripts/install.mjs --global           # every project on this machine
@@ -69,4 +69,4 @@ if (hooks) {
 }
 
 console.log(`\n✔ cox-factory installed in ${claude}`);
-console.log('  Next: open Claude Code here and run /blueprint init, then /cox-mode <task> (or /cox-lite <task> for small, clear work).');
+console.log('  Next: open Claude Code here and run /blueprint init, then /cox:mode <task> (or /cox:lite <task> for small, clear work).');

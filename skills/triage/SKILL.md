@@ -6,6 +6,8 @@ argument-hint: '[issue links, Sentry ids, or a pasted error or feedback]'
 
 # Triage
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 Sort incoming reports into work. You file and recommend; you do not fix here (that is the `debug` skill).
 
 1. **Collect** the batch: issue links, error events, pasted reports. On a schedule, respect its limits (how many per run).

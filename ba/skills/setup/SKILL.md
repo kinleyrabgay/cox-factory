@@ -2,6 +2,7 @@
 name: setup
 description: Set up business analysis for this product - create .cox/ba/ with the team's story rules (ba.yaml), product notes (PRODUCT.md), glossary, area notes and a requirements folder, drafted from what the repo, its docs and its issues already say, then confirmed with the person. Also adds the board, wiki and Asana links to .cox/links.json. Safe to run again - it never overwrites what the team wrote. Use for /cox-ba:setup, "set up BA", "start business analysis here".
 argument-hint: '[the product name, or blank to read it from the repo]'
+disable-model-invocation: true
 ---
 
 # Set up business analysis

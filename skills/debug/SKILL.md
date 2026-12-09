@@ -6,6 +6,8 @@ argument-hint: '[the bug, error, stack trace or issue link]'
 
 # Debug
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 **A fix without a proven cause is a guess, and guesses do not ship.** Every line you ship traces to runtime evidence.
 
 1. **Pin the symptom.** Expected vs actual, where, who, how often, since when, which release. Check earlier `.plans/` folders for the same area.

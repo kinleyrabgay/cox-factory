@@ -1,7 +1,8 @@
 ---
 name: setup
-description: Set up this repo for cox-factory - check the tools each person needs (git, gh, Sentry access, the browser), create .cox/blueprint/ (stack, commands, rules, surfaces, PRODUCT.md, ARCHITECTURE.md) drafted from what the repo already says, and .cox/links.json (repo, board, Sentry), then confirm everything with the person before writing. Safe to run again - it never overwrites what the team wrote. Use for /cox-factory:setup, "set up cox", "set up the factory here", or the first time in a repo.
+description: Set up this repo for cox-factory - check the tools each person needs (git, gh, Sentry access, the browser), create .cox/blueprint/ (stack, commands, rules, surfaces, PRODUCT.md, ARCHITECTURE.md) drafted from what the repo already says, and .cox/links.json (repo, board, Sentry), then confirm everything with the person before writing. Safe to run again - it never overwrites what the team wrote. Use for /cox:setup, "set up cox", "set up the factory here", or the first time in a repo.
 argument-hint: '[--check to only report what is missing]'
+disable-model-invocation: true
 ---
 
 # Set up cox-factory in this repo
@@ -24,7 +25,7 @@ Run each and show one line per tool, ✅ or what to do:
 |---|---|---|
 | git repo | `git rev-parse --show-toplevel` | run setup inside the repo |
 | GitHub CLI | `gh auth status` | `gh auth login`; boards also need `gh auth refresh -s project` |
-| Sentry (optional) | Sentry MCP tools connected, or `sentry-cli info`, or `SENTRY_AUTH_TOKEN` set (check only that it is set; never print it) | see `../cox-mode/references/sentry.md` |
+| Sentry (optional) | Sentry MCP tools connected, or `sentry-cli info`, or `SENTRY_AUTH_TOKEN` set (check only that it is set; never print it) | see `../mode/references/sentry.md` |
 | Browser for QA | the plugin's Playwright MCP tools respond (`browser_snapshot` on `about:blank`), or `npx -y playwright@1 --version` | first run: `npx -y playwright@1 install chromium` |
 | Node | `node --version` (18+) | only needed for the plugin's scripts and the browser |
 
@@ -40,7 +41,7 @@ Follow the `blueprint` skill's **init** (`../blueprint/SKILL.md`): detect the st
 
 ## 4. Links
 
-Draft `.cox/links.json` (format: `../cox-mode/references/links.md`):
+Draft `.cox/links.json` (format: `../mode/references/links.md`):
 
 - `github.repo` from `git remote get-url origin`.
 - Ask for the Projects board URL (optional) and the Sentry org and projects (optional). Linear and Jira only if the team uses them.
@@ -55,8 +56,8 @@ Show the person: the files you will create, the inferred lines in `PRODUCT.md` a
 ## 6. Finish
 
 - Run the commands you wrote into the blueprint, scoped small (lint and test on one small package; skip `dev` and `deploy`), and note which worked.
-- `node <plugin>/scripts/lint.mjs` checks the blueprint without Claude (also usable in CI); `<plugin>` is this plugin's folder, two levels above this file.
+- `node "${CLAUDE_PLUGIN_ROOT}/scripts/lint.mjs"` checks the blueprint without Claude. Run it now and fix any ✖. For CI, the same script works from a clone of this plugin: `node <clone>/scripts/lint.mjs`.
 - Tell them: commit `.cox/` so the team and every agent share it.
-- Next steps, one line each: `/cox-factory:tasks` to pick work, `/cox-factory:cox-mode <task>` to build, `/cox-factory:sentry-triage` for production errors.
+- Next steps, one line each: `/cox:tasks` to pick work, `/cox:mode <task>` to build, `/cox:sentry-triage` for production errors.
 
 Business analysts use the separate `cox-ba` plugin and its own `/cox-ba:setup`; this skill never creates BA files.

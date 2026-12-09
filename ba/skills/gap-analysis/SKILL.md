@@ -6,6 +6,8 @@ argument-hint: '[what to compare: a spec, a document, a reference product]'
 
 # Gap analysis
 
+**First, read `.cox/ba/`** when it exists: `PRODUCT.md` (personas, what we said no to), `GLOSSARY.md` (use these words) and the area note in `areas/` for the part of the product this touches. Stories that come out of it follow `ba.yaml`. No `.cox/ba/`: suggest `/cox-ba:setup` in one line and carry on.
+
 Find out what is missing between **where we are** and **where we need to be**, and turn each gap into something the team can decide on.
 
 **No code.** Read the product (code, screens, docs) to establish the current state; write markdown only.

@@ -1,6 +1,6 @@
 ---
-name: cox-mode
-description: Run a coding task through the Cox software factory. Routes it to a playbook (bug-fix, feature, wayfinder, ui, refactor, perf, quick, triage, babysit, autonomous, investigate), plans against the project blueprint, builds in verified slices, gets an independent review, proves it on the real surface and opens a PR. Use for /cox-mode, "cox mode", or when the user wants rigorous end-to-end engineering on a bug, feature, refactor, perf issue, PR or codebase question.
+name: mode
+description: The one entry point for developer work. Routes a build to a playbook (bug-fix, feature, wayfinder, ui, refactor, perf, quick, triage, babysit, autonomous, investigate), plans against the project blueprint, builds in verified slices, gets an independent review, proves it on the real surface and opens a PR; and hands non-build requests to the right skill (setup, tasks, sentry-triage, sentry-fix, test-cases, regression, bug-report, pr-review, teach-me). Use for /cox:mode, "cox mode", or any engineering request when unsure which skill fits.
 argument-hint: '[playbook?] [task, issue number/URL, Sentry id, PR, or question]'
 ---
 
@@ -12,14 +12,7 @@ Files named below live next to this one. Read a playbook or reference when its s
 
 ## 0. Load the blueprint
 
-The factory is the same for every stack. The **blueprint** says how *this* project is built.
-
-1. Read `.cox/blueprint/blueprint.yaml`, `.cox/blueprint/ARCHITECTURE.md` and, if it exists, `.cox/blueprint/PRODUCT.md` (who the users are and what matters to them; readback and review use it to understand intent).
-2. For each path the task touches, read the matching area doc in `.cox/blueprint/areas/` (each declares `paths:` globs in its frontmatter) and any ADR in `.cox/blueprint/adr/` it links.
-3. Also read `CLAUDE.md` / `AGENTS.md` at the root and in touched folders.
-4. No blueprint: say so in one line, detect the stack (see the `blueprint` skill, `stacks/`), use that preset's commands and surfaces, and suggest `/blueprint init` in the final reply. Never invent project rules.
-
-Precedence when sources disagree: the user's words in this conversation → blueprint → stack preset → this skill.
+Follow `references/blueprint.md` before routing: the factory is the same for every stack, the blueprint says how *this* project is built. Its `PRODUCT.md` (who the users are, what matters to them) is what readback, review and the intent check judge against. No blueprint: say so in the route line and suggest `/cox:setup` in the final reply.
 
 ## 1. Laws
 
@@ -38,9 +31,23 @@ These hold in every playbook, for you and for every agent you start.
 
 ## 2. Route
 
-**Lite.** If the request starts with `lite` (`/cox-mode lite add a confirm modal`), or asks for the short cycle, read `../cox-lite/SKILL.md` and follow it instead of this pipeline. When a request is small and clear (one area, about 12 files or fewer, nothing in money, auth or data loss) but no playbook was named, say in the route line that `/cox-lite` would also fit, and continue with the full pipeline unless the person switches.
+**Lite.** If the request starts with `lite` (`/cox:mode lite add a confirm modal`), or asks for the short cycle, read `../lite/SKILL.md` and follow it instead of this pipeline. When a request is small and clear (one area, about 12 files or fewer, nothing in money, auth or data loss) but no playbook was named, say in the route line that `/cox:lite` would also fit, and continue with the full pipeline unless the person switches.
 
-Pick one playbook from the request and its size, then read that file. If the request starts with a playbook name (`/cox-mode bug-fix the export drops rows`), use that one without second-guessing it, unless the work clearly needs another: then say so in one line and switch.
+**Not a build.** Some requests are another skill's whole job. Hand them over in one line (`cox:mode → /cox:tasks · listing the board`), then read that skill's `SKILL.md` and follow it:
+
+| Request | Skill |
+|---|---|
+| no repo setup yet (no `.cox/blueprint/`), or "set up cox" | `../setup/SKILL.md` |
+| "what should I work on", "list tasks", "my tasks" | `../tasks/SKILL.md` |
+| "what's in Sentry", a list or batch of Sentry issues | `../sentry-triage/SKILL.md` |
+| one Sentry issue id or link to fix | `../sentry-fix/SKILL.md` |
+| "write test cases for" | `../test-cases/SKILL.md` |
+| "regression test", "smoke test the release", "what did this break" | `../regression/SKILL.md` |
+| "write a bug report", "report this bug" | `../bug-report/SKILL.md` |
+| "review this PR" with a link from someone else | `../pr-review/SKILL.md` |
+| "teach me", "explain … to me" | `../teach-me/SKILL.md` |
+
+Anything else is a build: pick one playbook from the request and its size, then read that file. If the request starts with a playbook name (`/cox:mode bug-fix the export drops rows`), use that one without second-guessing it, unless the work clearly needs another: then say so in one line and switch.
 
 | Request | Playbook |
 |---|---|
@@ -59,7 +66,7 @@ Pick one playbook from the request and its size, then read that file. If the req
 Announce the route in one line, then the goal:
 
 ```
-cox-mode · feature · 4 tasks · plan .plans/840-bulk-price-import/plan.md
+cox:mode · feature · 4 tasks · plan .plans/840-bulk-price-import/plan.md
 goal: <one sentence> · smallest change: <one sentence>
 ```
 

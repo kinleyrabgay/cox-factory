@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // cox-factory risk: decide from the diff, not from judgement, whether a change needs the security
-// pass and the adversary (interrogate) pass, and whether it fits the bug-fix fast lane or /cox-lite.
+// pass and the adversary (interrogate) pass, and whether it fits the bug-fix fast lane or /cox:lite.
 //
 //   node <this folder>/risk.mjs [base]          # prints JSON; base defaults to the blueprint's git.base or main
 //
@@ -111,7 +111,7 @@ export const MONEY_PATTERNS = /[Pp]ric(e|ing)|PRICE|[Aa]mount|[Dd]iscount|[Rr]ef
 /** The fast lane's limits: a bug fix this small skips scout, planner and QA agents (review stays). */
 export const FAST_LANE = { maxFiles: 4, maxLines: 80 };
 
-/** The size /cox-lite fits (a modal and its wiring, a small endpoint): bigger work goes to /cox-mode. */
+/** The size /cox:lite fits (a modal and its wiring, a small endpoint): bigger work goes to /cox:mode. */
 export const LITE = { maxFiles: 12, maxLines: 400 };
 
 /**
@@ -183,7 +183,7 @@ const USAGE = `Usage: node risk.mjs [base]
 Reads the diff since <base> (default: the blueprint's git.base, else main) and prints JSON:
   security   run the security pass      adversary  run the adversary pass
   fastLane   fits the bug-fix fast lane (<= ${FAST_LANE.maxFiles} files, ${FAST_LANE.maxLines} lines, no money/auth/data-loss code)
-  lite       fits /cox-lite (<= ${LITE.maxFiles} files, ${LITE.maxLines} lines, no money/auth/data-loss code)
+  lite       fits /cox:lite (<= ${LITE.maxFiles} files, ${LITE.maxLines} lines, no money/auth/data-loss code)
 Not counted: .plans/** (and an old .plan/**), *.md, *.txt; *.snap counts as a file but not its lines.`;
 
 function main() {

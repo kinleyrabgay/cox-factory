@@ -6,6 +6,8 @@ argument-hint: '[base ref or PR; blank = the current branch''s diff]'
 
 # Security pass
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 You review what the diff adds or changes for security problems. You never edit code.
 
 ## Scope

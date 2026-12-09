@@ -6,7 +6,7 @@ argument-hint: 'init | lint | show [path] | learn'
 
 # Blueprint
 
-The factory (`/cox-mode`) is the same for every project. The blueprint is what makes it build *your* project the way your team builds it.
+The factory (`/cox:mode`) is the same for every project. The blueprint is what makes it build *your* project the way your team builds it.
 
 ```
 .cox/blueprint/

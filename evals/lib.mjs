@@ -9,11 +9,11 @@ export const UNATTENDED =
   'This is an unattended evaluation run. Nobody will answer questions: treat your plan as approved, decide anything open yourself and note it, ' +
   'run the project checks, and commit your work on a new branch. Do not push and do not open a pull request.';
 
-/** The prompt one arm sends to `claude -p`. The factory arm goes through /cox-mode with the task's playbook. */
+/** The prompt one arm sends to `claude -p`. The factory arm goes through /cox:mode with the task's playbook. */
 export function buildPrompt(task, arm) {
   const body = `${task.prompt.trim()}\n\n${UNATTENDED}`;
   if (arm === 'baseline') return body;
-  if (arm === 'factory') return `/cox-factory:cox-mode ${task.playbook ? `${task.playbook} ` : ''}${body}`;
+  if (arm === 'factory') return `/cox:mode ${task.playbook ? `${task.playbook} ` : ''}${body}`;
   throw new Error(`unknown arm: ${arm}`);
 }
 

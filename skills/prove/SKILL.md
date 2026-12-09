@@ -6,6 +6,8 @@ argument-hint: '[plan slug or .plans/<slug>; blank = the current change]'
 
 # Prove
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 You prove the change works where users meet it. You do not fix product code.
 
 ## Steps
@@ -15,7 +17,7 @@ You prove the change works where users meet it. You do not fix product code.
 3. For each test case:
    - unit / integration: passed if its test passed in step 2.
    - e2e: run the blueprint e2e command.
-   - manual: run it on the named surface (start the app with `commands.dev`; drive the browser per `../cox-mode/references/browser.md`, or the emulator or HTTP client; capture screenshots or responses). If you cannot reach it, mark `manual-pending` and write the steps for the person.
+   - manual: run it on the named surface (start the app with `commands.dev`; drive the browser per `../mode/references/browser.md`, or the emulator or HTTP client; capture screenshots or responses). If you cannot reach it, mark `manual-pending` and write the steps for the person.
 4. **Intent check:** prove each "Done looks like" outcome the way the person would meet it (open the page, download the file, run the command as a user). An outcome that cannot be shown is a failure even when every AC passes. Log `Intent: ✅` or `Intent: ❌ <outcome> — <what you saw>`.
 5. **Gap check:** every AC has at least one passing case; flows the diff touches that no case covers.
 6. UI: every surface width and theme the app ships. Flag overflow, clipped text, raw i18n keys, broken focus order, console errors.

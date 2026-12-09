@@ -10,12 +10,12 @@ const PKG = path.resolve(__dirname, '..');
 const task = { id: 't', prompt: 'Fix the Sunday report.', playbook: 'bug-fix', scope: ['src/**', 'test/**'], forbidden: ['src/legacy.js'] };
 
 describe('eval scoring', () => {
-  it('gives both arms the same task and stop point; only the factory goes through /cox-mode', () => {
+  it('gives both arms the same task and stop point; only the factory goes through /cox:mode', () => {
     const base = buildPrompt(task, 'baseline');
     const fac = buildPrompt(task, 'factory');
     expect(base).toContain('Fix the Sunday report.');
     expect(base).toContain(UNATTENDED);
-    expect(fac).toBe(`/cox-factory:cox-mode bug-fix ${base}`);
+    expect(fac).toBe(`/cox:mode bug-fix ${base}`);
     expect(() => buildPrompt(task, 'other')).toThrow();
   });
   it('isolates the baseline from globally installed plugins', () => {
@@ -92,9 +92,11 @@ describe('eval tasks', () => {
       expect(fs.readdirSync(path.join(t.dir, 'hidden/test')).length, t.id).toBeGreaterThan(0);
     }
   });
-  it('every task is fair: the hidden check fails at the start and passes with the reference solution', () => {
+  it('every task is fair: the hidden check fails at the start and passes with the reference solution', { timeout: 60_000, retry: 1 }, () => {
     for (const r of checkFixtures(tasks)) expect(r, r.id).toMatchObject({ failsBefore: true, passesAfter: true });
-  }, 60_000);
+    // Eight real `node --test` runs and git setups. It failed twice in dozens of runs and never reproduced
+    // under load, so it gets one retry; a real regression fails both attempts.
+  });
 });
 
 describe('eval and install scripts: reviewed fixes', () => {

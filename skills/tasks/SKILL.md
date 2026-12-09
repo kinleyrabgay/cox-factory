@@ -1,12 +1,12 @@
 ---
 name: tasks
-description: List the project's development tasks from its GitHub Projects board or issues (the links in .cox/links.json), filtered by status, label or assignee, and start the one the person picks - build it with cox-mode or cox-lite, or prove it, regression-test it or write its test cases. Read-only until the person picks. Use for "what's on the board", "my tasks", "what's ready to build", "what needs testing", "pick the next task", or /tasks.
+description: List the project's development tasks from its GitHub Projects board or issues (the links in .cox/links.json), filtered by status, label or assignee, and start the one the person picks - build it with /cox:mode or /cox:lite, or prove it, regression-test it or write its test cases. Read-only until the person picks. Use for "what's on the board", "my tasks", "what's ready to build", "what needs testing", "pick the next task", or /tasks.
 argument-hint: '[status, label, @me, @<login>, or #<n> to pick one]'
 ---
 
 # Tasks: list them and start one
 
-Where the board is: `.cox/links.json`, described in `../cox-mode/references/links.md`. Read that first.
+Where the board is: `.cox/links.json`, described in `../mode/references/links.md`. Read that first.
 
 ## 1. Find the source
 
@@ -47,7 +47,7 @@ Ready (4)
  139 │ Empty cart throws on checkout     │ –        │ bug       │ 5h
 ```
 
-Mark items that need attention in a last column: no acceptance criteria, no assignee in a build column, stale (7+ days), blocked label. End with one line: "Pick one with `/cox-factory:tasks #<n>`, or tell me which."
+Mark items that need attention in a last column: no acceptance criteria, no assignee in a build column, stale (7+ days), blocked label. End with one line: "Pick one with `/cox:tasks #<n>`, or tell me which."
 
 ## 3. Route the picked item
 
@@ -57,7 +57,7 @@ Suggest the next step from the item and its column, say why, and wait for "yes" 
 
 | The item | Next |
 |---|---|
-| ready to build, or a bug | `cox-mode` with the issue (or `cox-lite` when it is small and clear). It works on the current branch. |
+| ready to build, or a bug | `/cox:mode` with the issue (or `/cox:lite` when it is small and clear). It works on the current branch. |
 | built, waiting for testing | `prove` against its acceptance criteria and the plan folder, if one exists. Failures go through `bug-report`. |
 | a release or a risky change to check | `regression`. |
 | no test cases yet | `test-cases`. |

@@ -1,12 +1,15 @@
 ---
 name: sentry-fix
-description: Fix one Sentry issue end to end - pull the issue and its latest event, map the stack trace to this repo at the release's commit, reproduce it with a failing test built from the event's shape (never production data), then fix the root cause through the cox-mode bug-fix flow on the current branch, prove the test fails before and passes after, and open or update the PR with "Fixes <short id>". Never resolves the issue in Sentry. Use for "fix this Sentry error", a Sentry issue id or link, or /sentry-fix.
+description: Fix one Sentry issue end to end - pull the issue and its latest event, map the stack trace to this repo at the release's commit, reproduce it with a failing test built from the event's shape (never production data), then fix the root cause through the /cox:mode bug-fix flow on the current branch, prove the test fails before and passes after, and open or update the PR with "Fixes <short id>". Never resolves the issue in Sentry. Use for "fix this Sentry error", a Sentry issue id or link, or /sentry-fix.
 argument-hint: '<Sentry short id (WEB-4X), issue id or link>'
+disable-model-invocation: true
 ---
 
 # Fix a Sentry issue
 
-One production error in, a proven fix out. How to reach Sentry and how to treat event data: `../cox-mode/references/sentry.md`. Read it first.
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
+One production error in, a proven fix out. How to reach Sentry and how to treat event data: `../mode/references/sentry.md`. Read it first.
 
 ## 1. Understand the error
 
@@ -33,7 +36,7 @@ The repro uses the event's **shape**, not its data: made-up ids, names and value
 
 ## 3. Fix
 
-Run the `cox-mode` **bug-fix** playbook with that brief (or `cox-lite` when the fix is small and clear). It plans, writes the failing test first, fixes the root cause, reviews and proves, on the current branch. Keep its laws; add only:
+Run the `/cox:mode` **bug-fix** playbook with that brief (or `/cox:lite` when the fix is small and clear). It plans, writes the failing test first, fixes the root cause, reviews and proves, on the current branch. Keep its laws; add only:
 
 - The failing test reproduces **this** error: the same exception type at the same frame, before the fix.
 - **Prove fail → pass:** run the new test on the starting commit (`git stash` or a temporary worktree of the base) and show it fails, then on the fix and show it passes. Both outputs go in the plan folder's evidence.

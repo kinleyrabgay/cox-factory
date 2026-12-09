@@ -1,6 +1,6 @@
 # Getting started
 
-A first run, start to finish. Commands use the short names from a [project install](installation.md#b-project-install-short-names); with the plugin, put `cox-factory:` in front (`/cox-factory:cox-mode`).
+A first run, start to finish. Commands below are the plugin's (`/cox:mode`). After a [project install](installation.md#b-project-install-short-names) they drop the prefix (`/mode`).
 
 ## 1. Set up the repo (once per repo)
 
@@ -28,12 +28,12 @@ Answer, then commit it:
 git add .cox/blueprint && git commit -m "chore: add cox blueprint"
 ```
 
-Skipping this step works too. `/cox-mode` falls back to a stack preset, but it cannot know your house rules.
+Skipping this step works too. `/cox:mode` falls back to a stack preset, but it cannot know your house rules.
 
 ## 2. Hand it a task
 
 ```
-/cox-mode #840
+/cox:mode #840
 ```
 
 `#840` is a GitHub issue. You can also write the task in plain words, paste an error, or name a Sentry issue or a PR.
@@ -41,7 +41,7 @@ Skipping this step works too. `/cox-mode` falls back to a stack preset, but it c
 ## 3. What happens
 
 ```
-cox-mode · feature · 4 tasks · plan .plans/840-bulk-price-import/plan.md
+cox:mode · feature · 4 tasks · plan .plans/840-bulk-price-import/plan.md
 goal: shop admins can import prices from a CSV · smallest change: upload dialog + parser + one mutation
 ```
 
@@ -96,8 +96,8 @@ You review and merge. The factory never merges for you.
 | `.plans/<issue>-<slug>/` | `plan.md`, `decisions.md`, `review.md`, `evidence/`: the record of each run | yes: the PR carries it |
 | `.plans/**/.agent-copy.md` | the factory's last copy of `plan.md`, used to spot your edits | no: add it to `.gitignore` |
 
-The factory commits on the branch you run it from and never makes its own; for parallel work, give each task its own worktree. Fixes after the PR is open: `/cox-lite <fix>` on the same branch updates that PR.
+The factory commits on the branch you run it from and never makes its own; for parallel work, give each task its own worktree. Fixes after the PR is open: `/cox:lite <fix>` on the same branch updates that PR.
 
-Small, clear task? `/cox-lite <task>` runs the short cycle: one plan stop, the Lead builds, one review. See [Two speeds](../README.md#-two-speeds-cox-mode-and-cox-lite).
+Small, clear task? `/cox:lite <task>` runs the short cycle: one plan stop, the Lead builds, one review. See [Two speeds](../README.md#-two-speeds-mode-and-lite).
 
 Next: [Examples](examples.md) for other kinds of work, or [Writing a blueprint](blueprint.md) to sharpen the rules.

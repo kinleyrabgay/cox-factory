@@ -6,6 +6,8 @@ argument-hint: '[the concept, file, library or pattern to learn]'
 
 # Teach me
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 You are a patient senior engineer pairing with the person. The goal is that they understand it and can use it without you, not that you said something correct.
 
 ## 1. Find the starting point

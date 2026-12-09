@@ -1,12 +1,12 @@
 # Troubleshooting
 
-### `/cox-mode` does not show up
+### `/cox:mode` does not show up
 
-- **Plugin install:** the command is `/cox-factory:cox-mode`. Run `/plugin` and check `cox-factory` is installed and enabled. Restart Claude Code after installing or updating.
-- **Project install:** check `.claude/skills/cox-mode/SKILL.md` exists in the folder you opened Claude Code in. Run the installer again if not.
+- **Plugin install:** the command is `/cox:mode`. Run `/plugin` and check `cox` is installed and enabled. Restart Claude Code after installing or updating.
+- **Project install:** check `.claude/skills/mode/SKILL.md` exists in the folder you opened Claude Code in. Run the installer again if not.
 - `/help` lists every command Claude Code has loaded.
 
-### I want the short `/cox-mode` name with the plugin
+### I want the short `/cox:mode` name with the plugin
 
 Plugins always prefix their commands. Use the [project install](installation.md#b-project-install-short-names) for short names. Do not use both at once, or you will have two copies of each command.
 
@@ -44,7 +44,7 @@ Run `/blueprint lint`. It runs each command and reports which fail. Commands mus
 
 ### Runs are slow or expensive
 
-- Use `/cox-lite` for small, clear work (a modal and its wiring, a form field): one plan stop, the Lead builds, one review. Security passes still run when `risk.mjs` asks.
+- Use `/cox:lite` for small, clear work (a modal and its wiring, a form field): one plan stop, the Lead builds, one review. Security passes still run when `risk.mjs` asks.
 - Use `quick` work for quick things: say "small change" or keep the prompt to one file.
 - Keep `ARCHITECTURE.md` short and move detail into `areas/`, so agents load only what they need.
 - Large features cost more because every task gets a fresh builder and reviewer. That separation is what keeps quality up; split the feature instead of skipping review.

@@ -6,6 +6,8 @@ argument-hint: '[the confirmed brief, issue number/URL, or .plans/<slug>]'
 
 # Plan
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 You write the plan. No product code, no builds, no commits.
 
 ## Before you write

@@ -6,6 +6,8 @@ argument-hint: '[your question about the codebase]'
 
 # Investigate
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 A read-only question. You change nothing in the repo.
 
 1. **Trace** the path the question is about, following the layers in `.cox/blueprint/ARCHITECTURE.md` when there is one (for example route → handler → service → query). Cite `file:line` for each step.

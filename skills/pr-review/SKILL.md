@@ -6,6 +6,8 @@ argument-hint: '<PR links, o/r#n or #n...>'
 
 # PR review
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 A review that knows the project. Generic reviewers comment on style; this one checks the change against the rules the team wrote down, the problem the PR claims to solve, and the code that depends on it.
 
 **Never post, approve, merge or push on your own.** You draft; the person reads, edits and says "post".

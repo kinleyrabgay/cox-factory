@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// cox-factory eval: run the same tasks through plain Claude Code (baseline) and through /cox-mode
+// cox-factory eval: run the same tasks through plain Claude Code (baseline) and through /cox:mode
 // (factory), then score both against hidden acceptance tests the agent never sees.
 //
 //   node scripts/eval.mjs --check-fixtures                 # no model calls: prove every task is fair

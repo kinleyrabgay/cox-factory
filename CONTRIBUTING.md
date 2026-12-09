@@ -34,7 +34,7 @@ Or load the folder as a plugin marketplace:
 
 ```
 /plugin marketplace add /absolute/path/to/cox-factory
-/plugin install cox-factory@cox-factory
+/plugin install cox@cox-factory
 ```
 
 Restart Claude Code after each change to a skill or agent.
@@ -43,9 +43,9 @@ Restart Claude Code after each change to a skill or agent.
 
 | Change | Files |
 |---|---|
-| A rule every run follows | `skills/cox-mode/SKILL.md` (Laws) and `skills/cox-mode/worker.md` if subagents need it too |
-| How the short cycle works | `skills/cox-lite/SKILL.md`; size limits in `LITE` in `skills/cox-mode/risk.mjs` |
-| A new kind of work | a new file in `skills/cox-mode/playbooks/`, plus a row in the router table in `SKILL.md`, the README and `docs/examples.md` |
+| A rule every run follows | `skills/mode/SKILL.md` (Laws) and `skills/mode/worker.md` if subagents need it too |
+| How the short cycle works | `skills/lite/SKILL.md`; size limits in `LITE` in `skills/mode/risk.mjs` |
+| A new kind of work | a new file in `skills/mode/playbooks/`, plus a row in the router table in `SKILL.md`, the README and `docs/examples.md` |
 | How an agent behaves | `agents/cox-*.md` |
 | A new stack | `skills/blueprint/stacks/<stack>.yaml`, plus a detection row in `skills/blueprint/SKILL.md` |
 | What the guard blocks | `hooks/guard.mjs` (keep it dependency-free) |

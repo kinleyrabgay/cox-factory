@@ -5,13 +5,17 @@
   "type": "module",
   "description": "Tests for the cox-factory and cox-ba Claude Code plugins. Nothing here is published to npm; the plugins install through Claude Code's plugin marketplace.",
   "license": "MIT",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
+    "validate": "node scripts/validate-plugin.mjs",
+    "validate:claude": "claude plugin validate . && claude plugin validate ./ba",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "validate": "claude plugin validate . && claude plugin validate ./ba",
     "scan": "node scripts/scan-private.mjs",
-    "check": "npm run typecheck && npm test && npm run scan"
+    "evals:fixtures": "node scripts/eval.mjs --check-fixtures",
+    "check": "npm run validate && npm run typecheck && npm test && npm run scan"
   },
   "devDependencies": {
     "@types/node": "^26.6.5",

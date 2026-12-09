@@ -5,7 +5,7 @@
 //   node <plugin>/scripts/lint.mjs [repo-dir]          # human-readable, exit 1 on errors
 //   node <plugin>/scripts/lint.mjs --json [repo-dir]   # machine-readable
 //
-// The /cox-factory:blueprint lint skill goes further (runs the commands, judges the rules); this
+// The /cox:blueprint lint skill goes further (runs the commands, judges the rules); this
 // is the fast, deterministic part.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -77,14 +77,14 @@ export function lint(root) {
   const bpFile = path.join(cox, 'blueprint', 'blueprint.yaml');
 
   if (!fs.existsSync(bpFile)) {
-    add('error', '.cox/blueprint/blueprint.yaml', 'missing. Run /cox-factory:setup in Claude Code.');
+    add('error', '.cox/blueprint/blueprint.yaml', 'missing. Run /cox:setup in Claude Code.');
   } else {
     const yaml = fs.readFileSync(bpFile, 'utf8');
     const where = '.cox/blueprint/blueprint.yaml';
     if (!topScalar(yaml, 'stack')) add('error', where, 'no `stack`.');
     if (!readScalar(yaml, 'commands', 'lint') && !readScalar(yaml, 'commands', 'test')) add('error', where, 'needs `commands.lint` or `commands.test`.');
     if (!hasBlock(yaml, 'surfaces')) add('error', where, 'needs at least one entry under `surfaces`.');
-    if (/Started from the "[^"]+" preset/.test(yaml)) add('warn', where, 'still the preset skeleton. Fill it in with /cox-factory:setup.');
+    if (/Started from the "[^"]+" preset/.test(yaml)) add('warn', where, 'still the preset skeleton. Fill it in with /cox:setup.');
 
     const seen = new Set();
     for (const [i, r] of readRules(yaml).entries()) {

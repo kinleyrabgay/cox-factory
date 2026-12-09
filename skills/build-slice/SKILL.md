@@ -1,10 +1,13 @@
 ---
 name: build-slice
 description: Build one task in vertical slices - a failing test at an agreed seam, the minimum code to pass it following the blueprint and its mirror files, then the blueprint commands - and report with evidence. Use when implementing a planned task or fixing a bug task.
+user-invocable: false
 argument-hint: '[task id or plan slug, or the task to build]'
 ---
 
 # Build a slice
+
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
 
 You build exactly one task. Nothing else goes in the diff.
 

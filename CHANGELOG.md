@@ -17,10 +17,18 @@ Business-analysis skills move to their own plugin, `cox-ba`, so developer and BA
 - QA skills: `/test-cases`, `/regression` and `/bug-report`.
 - The Playwright MCP server, pinned in `.mcp.json`, so QA can drive a real browser. `cox-qa` may use its tools; without them it falls back to a throwaway Playwright script.
 - `.cox/links.json`: the project's links (GitHub repo and board, Sentry, Linear, Jira). Links only, never tokens; each person signs in with their own tools.
+- **Every skill follows the project's rules, even on its own.** Skills that read or change code start by loading the blueprint (`references/blueprint.md`, the same step `/cox-mode` runs); BA skills start from `.cox/ba/`. The validator fails a skill that doesn't.
+- `/cox-mode` is the one entry point: besides its playbooks it hands setup, tasks, Sentry, test cases, regression, bug reports, PR review and teaching to the right skill.
+- SessionStart hook: a few lines at start-up and after compaction (start with `/cox-mode`; is there a blueprint, or run `/setup`).
+- `babysit-pr` final gate: the blueprint checks must pass on the PR merged with the latest base, not just on its own branch.
+- `scripts/validate-plugin.mjs` (`npm run validate`): manifests, versions against the changelogs, strict skill and agent frontmatter, names, description length, links inside each plugin, hooks, README coverage, rule loading.
+- CI on every PR (Ubuntu and macOS) and a release workflow on version tags; `SCOPE.md`, `RELEASING.md`, `docs/testing.md`, `hooks/README.md` and `AGENTS.md`.
 - Argument hints on every skill, so typing `/cox-factory:plan` (or any other skill) shows what to pass after it, e.g. `[the confirmed brief, issue number/URL, or .plans/<slug>]`.
 
 ### Changed
 
+- **Shorter commands: the plugin is now `cox`.** `/cox-factory:cox-mode` is `/cox:mode`, `/cox-factory:cox-lite` is `/cox:lite`, and every other skill is `/cox:<skill>`. Install it as `cox@cox-factory` (the repository and marketplace keep the name cox-factory). After a project install the commands are `/mode`, `/lite` and so on. Reinstall to switch: `/plugin uninstall cox-factory@cox-factory`, then `/plugin install cox@cox-factory`.
+- `build-slice` is hidden from the `/` menu (an internal step); `setup`, `babysit-pr` and `sentry-fix` only run when you type them, since they write, push or open PRs.
 - **This repository is the only home of Cox.** The old Cox app (server, web UI, bots, `cox` CLI, the `@kinleyrabgay/coxswain` npm package) was retired and its repository merged in here; everything runs inside Claude Code as cox-factory and cox-ba. The tests live here now (`npm run check`), and `scripts/publish.mjs` became `scripts/scan-private.mjs`: run it before every push so no home path or client name reaches this public repo.
 - **BA skills moved to the `cox-ba` plugin** (`ba/` in this repo, same marketplace): `discover`, `user-stories`, `story-review`, `process-map`, `gap-analysis`, `acceptance`, `ba-ops` and the analyst agent (now `ba-analyst`). Install it with `/plugin install cox-ba@cox-factory`. cox-factory has no BA skills now.
 - `ba-ops` works without the Cox app: the GitHub board through `gh project` and `gh issue`, the wiki through a git clone, Asana through its MCP server, team load from open assignments.

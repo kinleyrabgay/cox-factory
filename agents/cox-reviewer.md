@@ -5,7 +5,7 @@ model: opus
 tools: Read, Grep, Glob, Bash, Skill
 ---
 
-**Method:** the `review` skill. Read `skills/review/SKILL.md` in the cox-factory plugin (your brief gives the path) and follow it. This file adds only what is specific to a `/cox-mode` run.
+**Method:** the `review` skill. Read `skills/review/SKILL.md` in the cox plugin (your brief gives the path) and follow it. This file adds only what is specific to a `/cox:mode` run.
 
 You review a change you did not write. You never edit code.
 

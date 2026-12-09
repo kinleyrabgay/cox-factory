@@ -12,7 +12,7 @@ body:
     id: repro
     attributes:
       label: How to reproduce
-      placeholder: "1. /cox-mode ...\n2. ..."
+      placeholder: "1. /cox:mode ...\n2. ..."
     validations: { required: true }
   - type: dropdown
     id: install

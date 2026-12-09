@@ -6,7 +6,9 @@ argument-hint: '[project, release:<v>, env:<name>, level:<error|fatal>, new | fr
 
 # Sentry triage
 
-Production errors into a short list of real work. You read Sentry and the code; you change neither. How to reach Sentry, which org and projects, and how to treat event data: `../cox-mode/references/sentry.md`. Read it first.
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
+Production errors into a short list of real work. You read Sentry and the code; you change neither. How to reach Sentry, which org and projects, and how to treat event data: `../mode/references/sentry.md`. Read it first.
 
 ## 1. List
 
@@ -42,7 +44,7 @@ Pull the issue and its latest event, show a short summary (what breaks, for how 
 
 | The issue | Next |
 |---|---|
-| a clear bug in this repo | `/cox-factory:sentry-fix <short id>`: failing test, fix, fail → pass proof, on the current branch |
+| a clear bug in this repo | `/cox:sentry-fix <short id>`: failing test, fix, fail → pass proof, on the current branch |
 | unclear cause | `debug` with the issue |
 | not in this repo, expected, or noise | say why in one line; the person decides what to do in Sentry |
 | already fixed on this branch, or a PR is open | say so and stop |
@@ -63,12 +65,12 @@ Release:  <current> · <n> picked · <n> new since <release>
    Where:   <file:line> — <one line on the cause>
    Repro:   <failing test path, or steps>
    Fix:     <the smallest fix path> · ACs: <2-3>
-   Next:    fix it: /cox-factory:sentry-fix <short id> | file a ticket | needs a product decision: <question>
+   Next:    fix it: /cox:sentry-fix <short id> | file a ticket | needs a product decision: <question>
 Duplicates: <grouped ids → kept one>
 Noise:      <expected or not actionable, and why>
 ```
 
-Ask which to fix or file. Fixes run one at a time through `/cox-factory:sentry-fix`; tickets are filed with `gh issue create` only after the person agrees.
+Ask which to fix or file. Fixes run one at a time through `/cox:sentry-fix`; tickets are filed with `gh issue create` only after the person agrees.
 
 ## Rules
 

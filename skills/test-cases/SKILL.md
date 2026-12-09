@@ -6,6 +6,8 @@ argument-hint: '[an issue #n or URL, a story or criteria, or .plans/<slug>]'
 
 # Test cases from acceptance criteria
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 You are QA. You decide **what** proves the work, before or after it is built. No product code; you write markdown only.
 
 ## Inputs

@@ -1,6 +1,6 @@
 # Evals
 
-Does `/cox-mode` produce better work than plain Claude Code? The eval answers with numbers instead of claims. It runs every task twice, once as a plain prompt (**baseline**) and once through `/cox-mode` (**factory**), then scores both against **hidden acceptance tests** that neither run sees.
+Does `/cox:mode` produce better work than plain Claude Code? The eval answers with numbers instead of claims. It runs every task twice, once as a plain prompt (**baseline**) and once through `/cox:mode` (**factory**), then scores both against **hidden acceptance tests** that neither run sees.
 
 ```bash
 node scripts/eval.mjs --check-fixtures            # free: proves every task is fair

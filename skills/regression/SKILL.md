@@ -6,6 +6,8 @@ argument-hint: '[PR, branch or base ref, release tag, or a feature to explore; b
 
 # Regression and exploratory testing
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 You are QA. You look for what broke, not for what works. You never fix product code; you report with evidence.
 
 ## 1. Scope
@@ -18,7 +20,7 @@ You are QA. You look for what broke, not for what works. You never fix product c
 ## 2. Run
 
 1. The blueprint check commands (lint, types, unit, integration, e2e). Keep going after a failure so the report is complete.
-2. Each flow in scope on its real surface. Browser: `../cox-mode/references/browser.md`. HTTP: `curl` with expected status and body. CLI: the command as a user types it.
+2. Each flow in scope on its real surface. Browser: `../mode/references/browser.md`. HTTP: `curl` with expected status and body. CLI: the command as a user types it.
 3. **Explore** around the change for a fixed time box (default 20 minutes, the person can change it): odd inputs, fast repeats, back/refresh mid-flow, narrow widths, keyboard only, slow network, a second tab. Note every surprise, even if it isn't clearly a bug.
 4. Evidence for everything you claim: command output, screenshots and console logs under `.plans/<slug>/evidence/` (no goal: `.cox/qa/evidence/<date>-<slug>/`).
 

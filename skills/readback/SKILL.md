@@ -6,6 +6,8 @@ argument-hint: '[your idea, in your own words]'
 
 # Readback
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 Before work starts, read the request back so the person can see you understood it. Like a pilot repeating an instruction before acting on it: cheap to do, expensive to skip.
 
 **Do no work in this skill.** No code, no files changed, no plans written until the person confirms. Reading the code to understand the request is fine.
@@ -47,7 +49,7 @@ Questions
 (at most 3; none if nothing is open)
 
 Next
-<the playbook this becomes: e.g. "/cox-mode feature, about 3 tasks" or "wayfinder: too big for one go">
+<the playbook this becomes: e.g. "/cox:mode feature, about 3 tasks" or "wayfinder: too big for one go">
 
 Is that right? Correct anything, or say "yes".
 ```
@@ -69,8 +71,8 @@ Rules for a good readback:
 - They say yes (or "go", "correct", "exactly"): write the confirmed readback to `.plans/<slug>/brief.md` if this will become a goal (slug from the goal, kebab-case), then hand over to the playbook named in Next. Their raw words go under `## Original` at the bottom of `brief.md`, unchanged.
 - They only wanted the readback: stop there.
 
-## When /cox-mode runs it for you
+## When /cox:mode runs it for you
 
-`/cox-mode` runs a readback by itself when the request is a raw dump: no issue, error id or PR to anchor it, several ideas at once, or more than a few sentences of loose description. It happens at the Clarify step, after the scout has read the code, so the readback is grounded and its Questions include the scout's open questions. The readback **is** the Clarify gate: "yes" answers it, and no extra stop is added. A clear, anchored request (an issue number, an error, a one-line change) skips it and gets the usual one-line goal.
+`/cox:mode` runs a readback by itself when the request is a raw dump: no issue, error id or PR to anchor it, several ideas at once, or more than a few sentences of loose description. It happens at the Clarify step, after the scout has read the code, so the readback is grounded and its Questions include the scout's open questions. The readback **is** the Clarify gate: "yes" answers it, and no extra stop is added. A clear, anchored request (an issue number, an error, a one-line change) skips it and gets the usual one-line goal.
 
 In an unattended run (a trigger, a schedule, the autonomous playbook) there is nobody to confirm. The readback is still written to `brief.md` and logged in `decisions.md` as `Ruling: read the request as <What I heard> — <why> — cost if wrong: <…>`, and the run continues on that reading.

@@ -6,7 +6,7 @@
 
 **A software factory for coding agents. One command, one disciplined pipeline, merged-quality PRs.**
 
-Type `/cox-mode <task>` in Claude Code. The factory routes the task to the right playbook, plans it against<br>
+Type `/cox:mode <task>` in Claude Code. The factory routes the task to the right playbook, plans it against<br>
 your project's architecture, builds it in tested slices, has a separate agent review it, proves it where users<br>
 meet it, and opens a pull request. It works for any stack, because your **blueprint** says how your project is built.
 
@@ -20,7 +20,7 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 [Install](#-install) ·
 [Quick start](#-quick-start) ·
 [How it works](#%EF%B8%8F-how-it-works) ·
-[Two speeds](#-two-speeds-cox-mode-and-cox-lite) ·
+[Two speeds](#-two-speeds-mode-and-lite) ·
 [Readback](#%EF%B8%8F-readback-say-it-your-way) ·
 [Plan folder](#-the-plan-folder) ·
 [Playbooks](#-playbooks) ·
@@ -49,8 +49,8 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 | | |
 |---|---|
 | 🎯 **Intent kept to the end** | `.cox/blueprint/PRODUCT.md` says who your users are; readback shows a quick prototype when a picture settles a question; QA proves every "done looks like" outcome; the final review has an **intent** verdict that blocks work which passes every test but misses the point. |
-| 🗣️ **Readback** | Dump a rough idea in your own words. `/readback` repeats it back as a clear goal, the need behind it, what done looks like and the assumptions it made, and waits for your yes. `/cox-mode` does this by itself when your request is a raw dump. |
-| ⚡ **Two speeds** | `/cox-mode` runs the full pipeline for features, unclear tickets and risky code. `/cox-lite` is the short cycle for small, clear work (a modal and its wiring): one plan stop, the Lead builds, one review, and the security passes `risk.mjs` asks for still run. |
+| 🗣️ **Readback** | Dump a rough idea in your own words. `/readback` repeats it back as a clear goal, the need behind it, what done looks like and the assumptions it made, and waits for your yes. `/cox:mode` does this by itself when your request is a raw dump. |
+| ⚡ **Two speeds** | `/cox:mode` runs the full pipeline for features, unclear tickets and risky code. `/cox:lite` is the short cycle for small, clear work (a modal and its wiring): one plan stop, the Lead builds, one review, and the security passes `risk.mjs` asks for still run. |
 | 🧭 **11 playbooks** | bug-fix, feature, wayfinder, ui, refactor, perf, quick, triage, babysit, autonomous, investigate. Picked from your words. |
 | 📐 **Blueprint** | `.cox/blueprint/` holds your architecture, rules, commands and proof surfaces. `/blueprint init` drafts it from your repo. |
 | 🧩 **8 stack presets** | Angular, React, Next.js, React Native, Flutter, Node API, Python, generic. Sensible defaults before you write a blueprint. |
@@ -60,22 +60,22 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 | 📂 **Editable plan folder** | Each goal gets `.plans/<issue>-<slug>/` with `plan.md`, `decisions.md`, `review.md` and `evidence/`, committed with the PR. Edit `plan.md` any time: the factory picks up your changes before every step, and your edits win. |
 | 📒 **Rulings ledger** | Every decision the run makes on its own is written down with its reason and its cost if wrong. |
 | 🛡️ **Guard hook** | Parses every shell command the way bash would (quotes, `&&`, pipes, `$(…)`, `bash -c`, `sudo`, heredocs) and blocks `--no-verify`, every form of force-push, pushes to the base branch (a bare `git push` included), recursive deletes outside the repo, secrets read, written or committed by any command, key literals and edits to generated files. Asks before protected files. Zero dependencies. A seatbelt against mistakes, not a sandbox: it can't see inside a script the agent writes and then runs. |
-| 📏 **Evals** | `node scripts/eval.mjs` runs the same tasks through plain Claude Code and through `/cox-mode` and scores both against hidden acceptance tests. See [Evals](#-evals). |
+| 📏 **Evals** | `node scripts/eval.mjs` runs the same tasks through plain Claude Code and through `/cox:mode` and scores both against hidden acceptance tests. See [Evals](#-evals). |
 
 ## 📦 Install
 
-Requires [Claude Code](https://code.claude.com), Git and Node.js 18+.
+Requires [Claude Code](https://code.claude.com) and Git. Node.js 22+ for the browser checks and the scripts; the [GitHub CLI](https://cli.github.com) for boards and PRs.
 
 **As a plugin.** Inside Claude Code:
 
 ```
 /plugin marketplace add kinleyrabgay/cox-factory
-/plugin install cox-factory@cox-factory
+/plugin install cox@cox-factory
 ```
 
-Commands are then `/cox-factory:cox-mode`, `/cox-factory:cox-lite`, `/cox-factory:readback` and `/cox-factory:blueprint`.
+Every command starts with `/cox:` (`/cox:setup`, `/cox:mode`, `/cox:tasks`…). Update later with `/plugin marketplace update cox-factory`, then restart Claude Code.
 
-**Into a project, for the short names** `/cox-mode`, `/cox-lite`, `/readback` and `/blueprint`. In your terminal:
+**Into a project, for the short names** `/mode`, `/lite`, `/readback` and `/blueprint`. In your terminal:
 
 ```bash
 git clone https://github.com/kinleyrabgay/cox-factory ~/.cox-factory
@@ -90,13 +90,13 @@ Restart Claude Code after either one. Team-wide setup, updating and removing: **
 ## 🚀 Quick start
 
 ```
-/setup                                            # once per repo: checks your tools, drafts .cox/blueprint/ and .cox/links.json, asks you to confirm
-/readback so basically users keep asking for …    # a rough idea: it reads it back and confirms before any work
-/cox-mode #812                                    # a GitHub issue
-/cox-mode fix sentry SHOP-4411                    # an error report
-/cox-mode invoice list takes 4s, get it under 1s  # a measured problem
-/cox-lite add a confirm modal before deleting a filter   # small and clear: the short cycle
-/cox-mode how does token refresh work?            # a question, read-only
+/cox:setup                                        # once per repo: checks your tools, drafts .cox/blueprint/ and .cox/links.json, asks you to confirm
+/cox:readback so basically users keep asking for … # a rough idea: it reads it back and confirms before any work
+/cox:mode #812                                    # a GitHub issue
+/cox:mode fix sentry SHOP-4411                    # an error report
+/cox:mode invoice list takes 4s, get it under 1s  # a measured problem
+/cox:lite add a confirm modal before deleting a filter   # small and clear: the short cycle
+/cox:mode how does token refresh work?            # a question, read-only
 ```
 
 Commit `.cox/blueprint/` so your team and every agent share the same rules. A full first run, with what you will see at each step: **[docs/getting-started.md](docs/getting-started.md)**.
@@ -104,7 +104,7 @@ Commit `.cox/blueprint/` so your team and every agent share the same rules. A fu
 ## ⚙️ How it works
 
 ```
- /cox-mode <task>
+ /cox:mode <task>
        │
        ▼
    Route ──► Scout ──► ⛔ Clarify / readback ──► Plan + test cases ──► ⛔ Approve
@@ -134,11 +134,11 @@ Everything else becomes a ruling in `.plans/<slug>/decisions.md`:
 Ruling: rows with a blank SKU are reported, not imported — AC3 is silent — cost if wrong: one small follow-up
 ```
 
-## ⚡ Two speeds: cox-mode and cox-lite
+## ⚡ Two speeds: mode and lite
 
-Not every task needs a planner, a builder per task and three review rounds. `/cox-lite` keeps the parts that catch real problems and drops the hand-offs:
+Not every task needs a planner, a builder per task and three review rounds. `/cox:lite` keeps the parts that catch real problems and drops the hand-offs:
 
-| | `/cox-mode` | `/cox-lite` |
+| | `/cox:mode` | `/cox:lite` |
 |---|---|---|
 | For | features, unclear tickets, risky or cross-area work | small, clear work in one area (~12 files or fewer) |
 | Stops before code | clarify + approve | one short plan (`--go`: none) |
@@ -149,16 +149,16 @@ Not every task needs a planner, a builder per task and three review rounds. `/co
 | Typical time | ~20 min for a small UI feature | roughly a third to a half of that (estimate) |
 
 ```
-/cox-lite add a confirm modal before deleting a saved filter
-/cox-lite --go --rounds 2 #912          # no plan stop, up to 2 review rounds
-/cox-mode lite add a tooltip to the price column   # same thing, from /cox-mode
+/cox:lite add a confirm modal before deleting a saved filter
+/cox:lite --go --rounds 2 #912          # no plan stop, up to 2 review rounds
+/cox:mode lite add a tooltip to the price column   # same thing, from /cox:mode
 ```
 
-**Follow-ups.** After a `/cox-mode` feature, fixes go through `/cox-lite` on the same branch. When the branch has an open PR, lite says `cox-lite · follow-up on #930`, reads that run's plan, appends a `## Follow-up` section to it, reviews only the new diff and pushes to the same PR.
+**Follow-ups.** After a `/cox:mode` feature, fixes go through `/cox:lite` on the same branch. When the branch has an open PR, lite says `cox:lite · follow-up on #930`, reads that run's plan, appends a `## Follow-up` section to it, reviews only the new diff and pushes to the same PR.
 
 **Your branches.** Both modes work on the branch you run them from and never create or switch one. For parallel work, make a worktree per task (`git worktree add ../app-912 -b feat/912`) and run the factory in each.
 
-Lite checks its own size before it starts: more than one area, a new data model or API contract, or money, auth or data-loss code, and it asks to switch to `/cox-mode`. After the build, `risk.mjs` reports `lite: false` when the diff outgrew it.
+Lite checks its own size before it starts: more than one area, a new data model or API contract, or money, auth or data-loss code, and it asks to switch to `/cox:mode`. After the build, `risk.mjs` reports `lite: false` when the diff outgrew it.
 
 ### The ten rules every run follows
 
@@ -181,13 +181,13 @@ Constraints       The existing export button stays as it is
 Not included      Emailing it (you weren't sure; easy next step)
 I'm assuming      "Last week" = Monday to Sunday · same columns as today
 Questions         1. Date format? [recommended: DD.MM.YYYY]
-Next              /cox-mode feature, about 2 tasks
+Next              /cox:mode feature, about 2 tasks
 Is that right?
 ```
 
 Say `yes` or correct it. Nothing is built until you confirm. The confirmed version is saved to `.plans/<slug>/brief.md` with your original words.
 
-You can also skip `/readback`: when you give `/cox-mode` a raw dump instead of an issue or an error, it does the readback by itself at the Clarify step, so it never adds an extra stop. Full example: [docs/examples.md](docs/examples.md#a-rough-idea).
+You can also skip `/readback`: when you give `/cox:mode` a raw dump instead of an issue or an error, it does the readback by itself at the Clarify step, so it never adds an extra stop. Full example: [docs/examples.md](docs/examples.md#a-rough-idea).
 
 ## 📂 The plan folder
 
@@ -212,7 +212,7 @@ Add `.plans/**/.agent-copy.md` to `.gitignore`: it is the factory's private copy
 
 ## 🧭 Playbooks
 
-`/cox-mode` picks one from your words. To choose yourself, start with its name: `/cox-mode bug-fix the export drops rows`.
+`/cox:mode` picks one from your words. To choose yourself, start with its name: `/cox:mode bug-fix the export drops rows`.
 
 | Playbook | For | Done means |
 |---|---|---|
@@ -297,7 +297,7 @@ The plugin ships the [Playwright MCP server](https://github.com/microsoft/playwr
 | `/babysit-pr` | Drives your PRs to merge-ready: CI green, threads answered, up to date. Never merges unless told. |
 | `/teach-me` | Teaches any concept at your level, with examples from your own code, one step and one check at a time, until you can explain it back. |
 
-In Claude Code they are `/cox-factory:plan`, `/cox-factory:review` and so on (or the short names after a project install).
+In Claude Code they are `/cox:plan`, `/cox:review` and so on (or the short names after a project install).
 
 ## 🤖 Agents
 
@@ -313,7 +313,7 @@ In Claude Code they are `/cox-factory:plan`, `/cox-factory:review` and so on (or
 
 ## 📏 Evals
 
-The claims above are testable, so test them. The eval runs each task through plain Claude Code (**baseline**) and through `/cox-mode` (**factory**) with the same words, then scores both against hidden acceptance tests neither run saw: did it fix the cause, keep the callers working, leave the forbidden file alone, refuse the path traversal?
+The claims above are testable, so test them. The eval runs each task through plain Claude Code (**baseline**) and through `/cox:mode` (**factory**) with the same words, then scores both against hidden acceptance tests neither run saw: did it fix the cause, keep the callers working, leave the forbidden file alone, refuse the path traversal?
 
 ```bash
 node scripts/eval.mjs --check-fixtures          # free: every task fails at the start and passes with its reference fix
@@ -342,8 +342,8 @@ cox-factory/
 ├── .claude-plugin/        plugin.json, marketplace.json, icon
 ├── .mcp.json              Playwright MCP server (pinned) for browser checks
 ├── skills/
-│   ├── cox-mode/          SKILL.md, worker.md, playbooks/, references/, risk.mjs
-│   ├── cox-lite/          SKILL.md: the short cycle, reusing cox-mode's laws, risk.mjs and reviewer
+│   ├── mode/              SKILL.md, worker.md, playbooks/, references/, risk.mjs
+│   ├── lite/              SKILL.md: the short cycle, reusing mode's laws, risk.mjs and reviewer
 │   ├── readback/          SKILL.md
 │   ├── blueprint/         SKILL.md, templates/, stacks/
 │   ├── plan/ build-slice/ debug/ review/ prove/ security-pass/   role skills

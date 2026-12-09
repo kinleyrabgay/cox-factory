@@ -1,8 +1,8 @@
 # Delegation
 
-Read this before starting any agent in a `/cox-mode` run.
+Read this before starting any agent in a `/cox:mode` run.
 
-- Every agent's brief starts with: `Read <absolute path of the cox-mode skill folder>/worker.md before anything else.`
+- Every agent's brief starts with: `Read <absolute path of the mode skill folder>/worker.md before anything else.`
 - Next: `Method: <plugin path>/skills/<skill>/SKILL.md` for the agent's skill: scout → `readback` notes only, planner → `plan`, builder → `build-slice` (bug work also `debug`), reviewer → `review`, QA → `prove`, security → `security-pass`.
 - Then: the goal, the task, the `.plans/<slug>/` path, the blueprint sections and rule ids that apply, the `mirror` files, and the done condition. Nothing else from your context: fresh agents do not inherit your history, and that is the point.
 - One fresh builder per task. Never chain one builder across tasks.

@@ -1,17 +1,21 @@
 {
   "name": "cox-factory",
-  "owner": { "name": "Kinley Rabgay" },
-  "description": "Cox plugins for Claude Code: cox-factory for developers and QA, cox-ba for business analysts.",
+  "owner": {
+    "name": "Kinley Rabgay"
+  },
+  "description": "Cox plugins for Claude Code: cox for developers and QA, cox-ba for business analysts.",
   "plugins": [
     {
-      "name": "cox-factory",
+      "name": "cox",
       "source": "./",
-      "description": "Developers and QA: /cox-mode software factory, /cox-lite short cycle, /blueprint project rules, /tasks, and QA skills with a real browser."
+      "description": "Developers and QA: /cox:mode software factory, /cox:lite short cycle, /blueprint project rules, /tasks, and QA skills with a real browser.",
+      "version": "0.6.0"
     },
     {
       "name": "cox-ba",
       "source": "./ba",
-      "description": "Business analysts: /setup, /discover, /user-stories, /story-review, /process-map, /gap-analysis, /acceptance and /ba-ops. No code."
+      "description": "Business analysts: /setup, /discover, /user-stories, /story-review, /process-map, /gap-analysis, /acceptance and /ba-ops. No code.",
+      "version": "0.1.0"
     }
   ]
 }

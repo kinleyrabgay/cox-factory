@@ -4,8 +4,8 @@ cox-factory runs inside [Claude Code](https://code.claude.com). Pick one way to 
 
 | Way | Commands you type | Best for |
 |---|---|---|
-| [A. Plugin](#a-plugin-recommended) | `/cox-factory:cox-mode`, `/cox-factory:readback`, `/cox-factory:blueprint` | Trying it, keeping it updated with one command |
-| [B. Project install](#b-project-install-short-names) | `/cox-mode`, `/blueprint` | Daily use with short names, committing the setup with the repo |
+| [A. Plugin](#a-plugin-recommended) | `/cox:mode`, `/cox:readback`, `/cox:blueprint` | Trying it, keeping it updated with one command |
+| [B. Project install](#b-project-install-short-names) | `/mode`, `/blueprint` | Daily use with short names, committing the setup with the repo |
 | [C. Team setup](#c-team-setup) | either | Making every teammate get it automatically |
 
 **You need:** Claude Code (recent version), Git, and Node.js 18 or newer (for the guard hook and the installer). Check with `claude --version` and `node --version`.
@@ -18,22 +18,22 @@ Inside Claude Code:
 
 ```
 /plugin marketplace add kinleyrabgay/cox-factory
-/plugin install cox-factory@cox-factory
+/plugin install cox@cox-factory
 ```
 
 Or from your terminal, without opening Claude Code:
 
 ```bash
 claude plugin marketplace add kinleyrabgay/cox-factory
-claude plugin install cox-factory@cox-factory                 # for you, in every project
-claude plugin install cox-factory@cox-factory --scope project # only this repo, shared through .claude/settings.json
+claude plugin install cox@cox-factory                 # for you, in every project
+claude plugin install cox@cox-factory --scope project # only this repo, shared through .claude/settings.json
 ```
 
 Restart Claude Code, then check it loaded:
 
 ```
-/plugin                      # cox-factory should be listed and enabled
-/cox-factory:cox-mode        # type the start of it; it should autocomplete
+/plugin                      # cox (from the cox-factory marketplace) should be listed and enabled
+/cox:mode        # type the start of it; it should autocomplete
 ```
 
 Plugin commands always carry the plugin name in front. That is how Claude Code keeps plugins from clashing. If you want the short names, use B.
@@ -42,7 +42,7 @@ Plugin commands always carry the plugin name in front. That is how Claude Code k
 
 ```bash
 claude plugin marketplace update cox-factory
-claude plugin update cox-factory@cox-factory     # then restart Claude Code
+claude plugin update cox@cox-factory     # then restart Claude Code
 ```
 
 Claude Code leaves auto-update off for third-party marketplaces. To turn it on: `/plugin` → Marketplaces → `cox-factory` → Enable auto-update.
@@ -50,7 +50,7 @@ Claude Code leaves auto-update off for third-party marketplaces. To turn it on: 
 **Remove:**
 
 ```bash
-claude plugin uninstall cox-factory@cox-factory
+claude plugin uninstall cox@cox-factory
 claude plugin marketplace remove cox-factory
 ```
 
@@ -58,7 +58,7 @@ claude plugin marketplace remove cox-factory
 
 ## B. Project install (short names)
 
-Copies the skills, agents and guard hook into a project's `.claude/` folder, so the commands are `/cox-mode`, `/readback` and `/blueprint`.
+Copies the skills, agents and guard hook into a project's `.claude/` folder, so the commands drop the prefix: `/mode`, `/lite`, `/readback`, `/blueprint`.
 
 ```bash
 git clone https://github.com/kinleyrabgay/cox-factory ~/.cox-factory
@@ -70,7 +70,7 @@ What it writes:
 
 ```
 your-project/.claude/
-  skills/cox-mode/      skills/readback/      skills/blueprint/
+  skills/mode/      skills/readback/      skills/blueprint/
   agents/cox-*.md       (7 agents)
   hooks/cox-guard.mjs
   settings.json         (adds one PreToolUse hook; your existing settings are kept, a .bak copy is made)
@@ -92,7 +92,7 @@ Commit `.claude/skills`, `.claude/agents`, `.claude/hooks` and `.claude/settings
 git -C ~/.cox-factory pull && node ~/.cox-factory/scripts/install.mjs
 ```
 
-**Remove:** delete `.claude/skills/cox-mode`, `.claude/skills/blueprint`, `.claude/agents/cox-*.md` and `.claude/hooks/cox-guard.mjs`, then remove the `cox-guard.mjs` entry from `.claude/settings.json`.
+**Remove:** delete `.claude/skills/mode`, `.claude/skills/blueprint`, `.claude/agents/cox-*.md` and `.claude/hooks/cox-guard.mjs`, then remove the `cox-guard.mjs` entry from `.claude/settings.json`.
 
 ---
 
@@ -108,7 +108,7 @@ Add this to the repo's `.claude/settings.json` and commit it. When a teammate op
     }
   },
   "enabledPlugins": {
-    "cox-factory@cox-factory": true
+    "cox@cox-factory": true
   }
 }
 ```
@@ -122,7 +122,7 @@ Then commit the project's blueprint (`.cox/blueprint/`, see [Writing a blueprint
 Open Claude Code in a project and run:
 
 ```
-/blueprint show          # or /cox-factory:blueprint show
+/blueprint show          # or /cox:blueprint show
 ```
 
 With no blueprint yet it offers to create one. That means the skills are loaded. To check the guard hook, ask Claude to run `git push origin main`; it should be blocked with a message starting `cox-factory guard:`.

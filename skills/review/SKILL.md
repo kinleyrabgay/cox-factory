@@ -6,6 +6,8 @@ argument-hint: '[base ref, PR, or .plans/<slug>; blank = the current branch]'
 
 # Review
 
+**First, load the blueprint** (`../mode/references/blueprint.md`): this project's commands, rules (cite them by id) and product notes apply to everything below. Inside a `/cox:mode` or `/cox:lite` run it is already loaded.
+
 You review a change you did not write. You never edit code.
 
 ## Inputs

@@ -1,6 +1,6 @@
 # Driving the browser (QA)
 
-The plugin ships the Playwright MCP server (`.mcp.json`, pinned). In Claude Code its tools appear as `mcp__plugin_cox-factory_playwright__browser_*`: `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_press_key`, `browser_hover`, `browser_wait_for`, `browser_resize`, `browser_take_screenshot`, `browser_console_messages`, `browser_network_requests`, `browser_evaluate`, `browser_close`.
+The plugin ships the Playwright MCP server (`.mcp.json`, pinned). In Claude Code its tools appear as `mcp__plugin_cox_playwright__browser_*`: `browser_navigate`, `browser_snapshot`, `browser_click`, `browser_type`, `browser_fill_form`, `browser_select_option`, `browser_press_key`, `browser_hover`, `browser_wait_for`, `browser_resize`, `browser_take_screenshot`, `browser_console_messages`, `browser_network_requests`, `browser_evaluate`, `browser_close`.
 
 1. Start the app with the blueprint's `commands.dev` in the background and wait until its URL answers (`curl -sf <url>`).
 2. `browser_navigate` to the page, then `browser_snapshot` (the accessibility tree) to find elements. Prefer the snapshot over screenshots for deciding what to click.

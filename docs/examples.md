@@ -1,6 +1,6 @@
 # Examples
 
-What to type for each kind of work, what the factory does, and when it needs you. `/cox-mode` picks the playbook from your words; you never have to name it. With the plugin, type `/cox-factory:cox-mode` instead.
+What to type for each kind of work, what the factory does, and when it needs you. `/cox:mode` picks the playbook from your words; you never have to name it. With the plugin, type `/cox:mode` instead.
 
 ⛔ marks the points where it waits for you.
 
@@ -48,14 +48,14 @@ Questions
 1. Date format? [recommended: DD.MM.YYYY, matching your locale settings]
 
 Next
-/cox-mode feature, about 2 tasks
+/cox:mode feature, about 2 tasks
 
 Is that right? Correct anything, or say "yes".
 ```
 
 Reply `yes`, or correct it (`also email it to sales@ every monday 8am`). On yes it saves `.plans/weekly-orders-export/brief.md` and starts the feature.
 
-`/cox-mode` does the same by itself when you give it a raw dump instead of an issue or an error, so you can also just type `/cox-mode ok so the sales guys keep…`.
+`/cox:mode` does the same by itself when you give it a raw dump instead of an issue or an error, so you can also just type `/cox:mode ok so the sales guys keep…`.
 
 ---
 
@@ -66,8 +66,8 @@ Playbook: `bug-fix`. Nothing ships without a repro that fails before the fix and
 ### Crash from an error report
 
 ```
-/cox-mode fix sentry SHOP-4411
-/cox-mode fix this: TypeError: Cannot read properties of undefined (reading 'otc') at OrderBl.build (order-bl.ts:88)
+/cox:mode fix sentry SHOP-4411
+/cox:mode fix this: TypeError: Cannot read properties of undefined (reading 'otc') at OrderBl.build (order-bl.ts:88)
 ```
 
 Turns the error into a failing test → rules out causes one by one → marks the root cause `Confirmed` → checks sibling code paths for the same mistake → fixes → proves the same repro passes.
@@ -84,7 +84,7 @@ Usually no questions at all until the PR.
 ### Bug that is hard to reproduce
 
 ```
-/cox-mode bug: invoice list jumps to the top every ~750ms when idle. repro first.
+/cox:mode bug: invoice list jumps to the top every ~750ms when idle. repro first.
 ```
 
 Drives the real app, adds logging, tightens conditions (more data, polling on) until it fires, then narrows the cause. If it never reproduces, it stops and tells you what it tried. It does not ship a guess.
@@ -92,7 +92,7 @@ Drives the real app, adds logging, tightens conditions (more data, polling on) u
 ### Regression since a release
 
 ```
-/cox-mode #812 discount resets after save since v3.4
+/cox:mode #812 discount resets after save since v3.4
 ```
 
 Reads the history (`git log -S`, the PRs involved), runs `git bisect` between the good and bad release, explains the bad commit.
@@ -106,8 +106,8 @@ Reads the history (`git log -S`, the PRs involved), runs `git bisect` between th
 ### From an issue (1–5 tasks)
 
 ```
-/cox-mode #840
-/cox-mode add bulk price import from CSV to the pricing page, max 5000 rows
+/cox:mode #840
+/cox:mode add bulk price import from CSV to the pricing page, max 5000 rows
 ```
 
 ⛔ Clarify: up to 5 questions, each with a recommended answer. Reply `defaults` or answer some.
@@ -118,9 +118,9 @@ Then builds in slices (test first), reviews every task, proves it on the bluepri
 ### Small feature, short cycle
 
 ```
-/cox-lite add a confirm modal before deleting a saved filter
-/cox-lite --go add an "Export" button to the orders toolbar that calls the existing export
-/cox-mode lite #912
+/cox:lite add a confirm modal before deleting a saved filter
+/cox:lite --go add an "Export" button to the orders toolbar that calls the existing export
+/cox:mode lite #912
 ```
 
 ⛔ One short plan: goal, up to 5 ACs, the files it will touch, test cases and up to 3 questions with recommended answers. Reply `yes`, or edit `plan.md`. With `--go` there is no stop: the defaults become rulings.
@@ -129,21 +129,21 @@ Then the Lead builds it itself (test first), runs every blueprint check in one c
 
 ### Fixes after a feature
 
-You built a feature with `/cox-mode` and its PR is open. Stay on that branch:
+You built a feature with `/cox:mode` and its PR is open. Stay on that branch:
 
 ```
-/cox-lite the empty state shows before the data loads
-/cox-lite cancel should also clear the search box
+/cox:lite the empty state shows before the data loads
+/cox:lite cancel should also clear the search box
 ```
 
-Lite sees the open PR and says `cox-lite · follow-up on #930`. It reads that run's `plan.md`, appends a `## Follow-up 1` section with the new ACs and test cases, builds, reviews only the new diff (with the original plan as context) and pushes to the same PR with a `## Follow-up` note in its description. Earlier ACs must still pass.
+Lite sees the open PR and says `cox:lite · follow-up on #930`. It reads that run's `plan.md`, appends a `## Follow-up 1` section with the new ACs and test cases, builds, reviews only the new diff (with the original plan as context) and pushes to the same PR with a `## Follow-up` note in its description. Earlier ACs must still pass.
 
-If the work turns out bigger than lite (a second area, a new data model, money or auth code), it says so and asks to switch to `/cox-mode`.
+If the work turns out bigger than lite (a second area, a new data model, money or auth code), it says so and asks to switch to `/cox:mode`.
 
 ### A big or unclear idea
 
 ```
-/cox-mode enterprise SSO: SAML and Google login for org accounts
+/cox:mode enterprise SSO: SAML and Google login for org accounts
 ```
 
 Too big for one run, so it switches to `wayfinder`:
@@ -157,7 +157,7 @@ Too big for one run, so it switches to `wayfinder`:
 ### A screen from a design
 
 ```
-/cox-mode build the customer detail page from figma node 12:345
+/cox:mode build the customer detail page from figma node 12:345
 ```
 
 Finds the components and tokens to reuse, plans every state (loading, empty, error, long text), builds, then loops screenshot → compare → refine (up to 3 rounds) at every width or device in the blueprint, in every theme. The PR includes the screenshots.
@@ -169,8 +169,8 @@ Finds the components and tokens to reuse, plans every state (loading, empty, err
 ## Refactor
 
 ```
-/cox-mode move invoice state from the BehaviorSubject service to a signal store
-/cox-mode split the 900-line checkout.service.ts by responsibility, no behavior change
+/cox:mode move invoice state from the BehaviorSubject service to a signal store
+/cox:mode split the 900-line checkout.service.ts by responsibility, no behavior change
 ```
 
 ⛔ Agree which public interfaces must not change.
@@ -181,8 +181,8 @@ If the refactor would change behavior, it stops and treats it as a feature.
 ## Performance
 
 ```
-/cox-mode invoice list takes ~4s to load, get it under 1s
-/cox-mode reduce the main bundle below 300 kB
+/cox:mode invoice list takes ~4s to load, get it under 1s
+/cox:mode reduce the main bundle below 300 kB
 ```
 
 Measures a baseline (median of 3 runs), profiles, tries one change at a time with before/after numbers, keeps only real wins.
@@ -197,7 +197,7 @@ H3 page size 2000 → 100     1.40 → 0.61s  keep
 ## Quick change
 
 ```
-/cox-mode rename "Client" to "Customer" in the header
+/cox:mode rename "Client" to "Customer" in the header
 ```
 
 No plan, no questions: change → checks → one review → PR. If it turns out to touch more than one area, it says so and switches to the feature playbook.
@@ -205,8 +205,8 @@ No plan, no questions: change → checks → one review → PR. If it turns out 
 ## Triage
 
 ```
-/cox-mode triage new Sentry issues from the last 24h
-/cox-mode triage open issues labelled "bug-report"
+/cox:mode triage new Sentry issues from the last 24h
+/cox:mode triage open issues labelled "bug-report"
 ```
 
 For each report: checks it is not a duplicate, verifies the claim against the code, and sorts it into easy call (ticket with evidence, optionally a fix run), needs a human (ticket with the open question and a recommended answer) or not a bug. Ends with a short brief.
@@ -214,7 +214,7 @@ For each report: checks it is not a duplicate, verifies the claim against the co
 ## PRs to merge-ready
 
 ```
-/cox-mode get PRs #918 #921 merge-ready
+/cox:mode get PRs #918 #921 merge-ready
 ```
 
 Resolves conflicts, answers review comments on their merits, finds the cause of CI failures (a flaky test is treated as a bug), re-verifies after every push. Stops at merge-ready; you merge.
@@ -222,7 +222,7 @@ Resolves conflicts, answers review comments on their merits, finds the cause of 
 ## Long unattended run
 
 ```
-/cox-mode I'm going offline. Make all tests in packages/api pass on Node 22. Don't stop until they do.
+/cox:mode I'm going offline. Make all tests in packages/api pass on Node 22. Don't stop until they do.
 ```
 
 Writes the exit condition first ("`npm test` in packages/api passes on Node 22"), then iterates: smallest change → check → keep or discard. Logs every iteration in `.plans/<slug>/decisions.md`. Stops when the condition holds or at a real dead end, never by weakening the condition.
@@ -230,8 +230,8 @@ Writes the exit condition first ("`npm test` in packages/api passes on Node 22")
 ## Questions about the code
 
 ```
-/cox-mode how does token refresh work, and is there a race on parallel 401s?
-/cox-mode why do we store prices as strings?
+/cox:mode how does token refresh work, and is there a race on parallel 401s?
+/cox:mode why do we store prices as strings?
 ```
 
 Read-only. Traces the code with `file:line`, reads the commits and PRs behind it for "why" questions, and runs a probe when the question can be settled by running something. Offers a fix run if it finds a real problem.

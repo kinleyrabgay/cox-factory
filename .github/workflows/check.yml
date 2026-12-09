@@ -1,0 +1,34 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: check (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The plugins themselves: manifests, versions, skill and agent frontmatter, links, hooks, README coverage.
+      - run: npm run validate
+      - run: npm run typecheck
+      - run: npm test
+      # No home paths reach this public repo. Client names live in each maintainer's local deny file.
+      - run: npm run scan
+      # Every eval task is fair: its hidden check fails at the start and passes with the reference solution.
+      - run: npm run evals:fixtures

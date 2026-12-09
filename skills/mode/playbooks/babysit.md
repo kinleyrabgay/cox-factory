@@ -2,7 +2,7 @@
 
 Drive one or more PRs to merge-ready. Merge-ready, not merged: merging is the person's call unless they said otherwise in so many words.
 
-1. **Exit condition** per PR: CI green, no unresolved review threads, up to date with base, no conflicts.
+1. **Exit condition** per PR: CI green, no unresolved review threads, up to date with base, no conflicts, and the blueprint checks pass on the PR merged with the latest base (the final gate in `../../babysit-pr/SKILL.md`).
 2. **Read state:** CI runs, review comments, mergeability.
 3. **For each blocker:**
    - Conflict: rebase or merge base per the blueprint's git rules; re-run commands.

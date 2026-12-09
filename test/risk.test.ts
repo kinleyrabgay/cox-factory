@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { assess, MONEY_PATTERNS, parseDiff, readList } from '../skills/cox-mode/risk.mjs';
+import { assess, MONEY_PATTERNS, parseDiff, readList } from '../skills/mode/risk.mjs';
 
 const f = (path: string, added: string[] = ['x'], removedLines: string[] = []) => ({ path, added, removed: removedLines.length, removedLines });
 
@@ -54,7 +54,7 @@ describe('risk.mjs: passes decided from the diff', () => {
   });
 });
 
-const RISK = path.resolve(__dirname, '../skills/cox-mode/risk.mjs');
+const RISK = path.resolve(__dirname, '../skills/mode/risk.mjs');
 const g = (cwd: string, ...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' });
 const repo = (branch: string) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'risk-'));

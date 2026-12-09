@@ -1,6 +1,6 @@
 ---
-name: cox-lite
-description: The short-cycle Cox factory for small, clear work - a modal and its wiring, a form field, a small endpoint, a contained feature or fix, or a follow-up fix to a branch whose PR is open (it detects that and updates the same PR). Same blueprint, laws and evidence as /cox-mode, but the Lead plans and builds itself, there is one stop (a short plan) and one review at the end; security and adversary passes still run whenever risk.mjs asks. Use for /cox-lite, "cox lite", "lite mode", "short cycle", or when the person wants the factory's rules without the full pipeline. Flags - --go (no plan stop), --rounds N (review rounds, default 1).
+name: lite
+description: The short-cycle Cox factory for small, clear work - a modal and its wiring, a form field, a small endpoint, a contained fix, or a follow-up fix to a branch with an open PR (it updates that PR). Same blueprint, laws and evidence as /cox:mode, but the Lead plans and builds itself, with one plan stop and one review; security passes still run when risk.mjs asks. Use for /cox:lite, "lite mode", "short cycle". Flags - --go (no plan stop), --rounds N (review rounds, default 1).
 argument-hint: '[--go] [--rounds N] [task, issue number/URL]'
 ---
 
@@ -8,7 +8,7 @@ argument-hint: '[--go] [--rounds N] [task, issue number/URL]'
 
 The short cycle of the Cox factory. **Same rules, fewer hand-offs.** You are the Lead and you build it yourself: no scout, planner, builder or QA agents. What stays is what catches real problems: the blueprint, tests, the blueprint checks, one independent review, and every pass `risk.mjs` asks for.
 
-For anything bigger, foggy or risky, use `/cox-mode`. The files named below live in the `cox-mode` skill folder next to this one (`../cox-mode/`).
+For anything bigger, foggy or risky, use `/cox:mode`. The files named below live in the `mode` skill folder next to this one (`../mode/`).
 
 ## Flags
 
@@ -21,13 +21,13 @@ Read them from the start of the request, then drop them from the task text.
 
 ## 0. Load the blueprint
 
-Do step 0 of `../cox-mode/SKILL.md` (blueprint, area docs for the paths you will touch, `CLAUDE.md`), and follow its laws (section 1): goal first, evidence before claims, smallest change, follow the blueprint, tests red before green, builder ≠ reviewer, rulings not stalls, every loop has a cap.
+Do step 0 of `../mode/SKILL.md` (blueprint, area docs for the paths you will touch, `CLAUDE.md`), and follow its laws (section 1): goal first, evidence before claims, smallest change, follow the blueprint, tests red before green, builder ≠ reviewer, rulings not stalls, every loop has a cap.
 
 ## 1. New work or a follow-up?
 
-Work happens on the branch you were started on: never create or switch branches (the person owns them; see "Branches are the person's" in `../cox-mode/SKILL.md`). Then look at that branch:
+Work happens on the branch you were started on: never create or switch branches (the person owns them; see "Branches are the person's" in `../mode/SKILL.md`). Then look at that branch:
 
-- **Follow-up:** the branch is not the base, it has an open PR (`gh pr view --json number,url,title,body`), and usually a `.plans/<slug>/` folder from the run that built it (`git diff --name-only <base>...HEAD -- .plans/`). This is a fix or tweak to work already in review. Announce `cox-lite · follow-up on #<n> · plan .plans/<slug>/`, and:
+- **Follow-up:** the branch is not the base, it has an open PR (`gh pr view --json number,url,title,body`), and usually a `.plans/<slug>/` folder from the run that built it (`git diff --name-only <base>...HEAD -- .plans/`). This is a fix or tweak to work already in review. Announce `cox:lite · follow-up on #<n> · plan .plans/<slug>/`, and:
   - Read that `plan.md` (and `brief.md`, `decisions.md` if present) first: its goal, ACs and rulings are your context. No plan folder: the PR description is.
   - The size check in step 2 is about **this** change, not the whole branch.
   - The plan in step 3 is a `## Follow-up <n>` section **appended** to that `plan.md` (ACs `F<n>-AC1…`, test cases `F<n>-TC1…`); show only that section at the stop. Earlier ACs still hold: a follow-up must not break them.
@@ -45,7 +45,7 @@ Lite fits when **all** of these hold. Check them from the request and a quick re
 - Not in money, auth, permissions or data-deletion code (the blueprint's `high_risk_paths`).
 - The goal is clear: the request says what done looks like, or one question settles it.
 
-If one fails, say which in one line and ask: `This is bigger than lite (<reason>). Switch to /cox-mode? [recommended: yes]`. With `--go`, switch without asking and say so. A defect with an unknown cause also goes to `/cox-mode` (bug-fix playbook): lite does not guess at causes.
+If one fails, say which in one line and ask: `This is bigger than lite (<reason>). Switch to /cox:mode? [recommended: yes]`. With `--go`, switch without asking and say so. A defect with an unknown cause also goes to `/cox:mode` (bug-fix playbook): lite does not guess at causes.
 
 ## 3. ⛔ Plan (one stop)
 
@@ -54,7 +54,7 @@ Write `.plans/<issue>-<slug>/plan.md` yourself, short (`.plans/<slug>/` with no 
 ```
 # <title>
 Goal: <one sentence> · Smallest change: <one sentence>
-Mode: cox-lite · rounds <N>
+Mode: cox:lite · rounds <N>
 
 ## Acceptance criteria
 AC1 …  (max 5; each one observable)
@@ -72,12 +72,12 @@ TC2 (AC2) …   (UI: the states that matter - empty, error, loading - not every 
 ## Rulings
 ```
 
-Show it in one message (goal, ACs, files, questions) and wait for "yes" or edits. The person's edits to `plan.md` win, now and later (law 8): once it is written, copy it to `.agent-copy.md`, and before build, review and ship compare the two as `../cox-mode/references/plan-folder.md` describes. With `--go`, don't wait: write each question's default under `## Rulings` as `Ruling: <what> — <why> — <cost if wrong>` and keep going.
+Show it in one message (goal, ACs, files, questions) and wait for "yes" or edits. The person's edits to `plan.md` win, now and later (law 8): once it is written, copy it to `.agent-copy.md`, and before build, review and ship compare the two as `../mode/references/plan-folder.md` describes. With `--go`, don't wait: write each question's default under `## Rulings` as `Ruling: <what> — <why> — <cost if wrong>` and keep going.
 
 Announce the route first:
 
 ```
-cox-lite · <n> files · rounds <N> · plan .plans/<slug>/plan.md
+cox:lite · <n> files · rounds <N> · plan .plans/<slug>/plan.md
 goal: <one sentence>
 ```
 
@@ -89,7 +89,7 @@ goal: <one sentence>
 
 ## 5. Risk (computed, not judged)
 
-Run `node <cox-mode folder>/risk.mjs <base>` and save its output to `evidence/risk.json`. Trust its output; don't read its source.
+Run `node <mode skill folder>/risk.mjs <base>` and save its output to `evidence/risk.json`. Trust its output; don't read its source.
 
 - `security: true` → start one fresh `cox-security` agent on the diff. Findings → fix them yourself, run the checks again.
 - `adversary: true` → start 2 fresh `cox-adversary` agents (money, auth, data loss). Only run-proven findings count.
@@ -99,26 +99,26 @@ Lite may **add** a pass; it never skips one `risk.mjs` asked for.
 
 ## 6. Proof (UI changes only)
 
-If the change shows on screen and the blueprint has a UI `surface`: one capture round at its widths, in each theme the app ships, on the real app (or the stack's golden tests on mobile). Compare with the ACs and the design if there is one; fix what is plainly wrong (overflow, clipping, misalignment, missing state) once, capture again, save to `evidence/`. No multi-round polish loop: that is `/cox-mode ui`.
+If the change shows on screen and the blueprint has a UI `surface`: one capture round at its widths, in each theme the app ships, on the real app (or the stack's golden tests on mobile). Compare with the ACs and the design if there is one; fix what is plainly wrong (overflow, clipping, misalignment, missing state) once, capture again, save to `evidence/`. No multi-round polish loop: that is `/cox:mode ui`.
 
 ## 7. Review (one reviewer)
 
-`git diff <base> > .plans/<slug>/evidence/diff.patch`, then start **one** fresh `cox-reviewer`. Its brief, and nothing else from your context: `Read <cox-mode folder>/worker.md first. Method: <plugin>/skills/review/SKILL.md.` + the goal, the ACs and test cases, the rule ids in play, the mirror files, the diff file, and "final review: spec, quality and intent verdicts".
+`git diff <base> > .plans/<slug>/evidence/diff.patch`, then start **one** fresh `cox-reviewer`. Its brief, and nothing else from your context: `Read <mode skill folder>/worker.md first. Method: <plugin>/skills/review/SKILL.md.` + the goal, the ACs and test cases, the rule ids in play, the mirror files, the diff file, and "final review: spec, quality and intent verdicts".
 
 - Fix its findings yourself and run the checks again.
-- Rounds left and a Critical or Important finding was open → next round gets the previous report and **only the fix diff** (`git diff <round-start>`), per `../cox-mode/references/fix-loop.md`. Minor-only findings get no next round.
+- Rounds left and a Critical or Important finding was open → next round gets the previous report and **only the fix diff** (`git diff <round-start>`), per `../mode/references/fix-loop.md`. Minor-only findings get no next round.
 - Rounds used up with something still open → park it under `## Rulings` with its reason, and list it in the reply.
 - Intent ❌ → one question to the person: change the plan or the build?
 
 ## 8. Ship
 
-One shell call: `git add` the change, its tests and `.plans/<slug>/`, and commit on the current branch. Then follow "Where it lands" in `../cox-mode/references/pr-body.md`: no PR yet → open one (mark it `cox-lite`); a follow-up → push to the open PR and add its `## Follow-up` section. Stop before merge. The stops after the plan are the same four as `/cox-mode` (section 4): destructive, security-sensitive, outside side effects, a broken plan.
+One shell call: `git add` the change, its tests and `.plans/<slug>/`, and commit on the current branch. Then follow "Where it lands" in `../mode/references/pr-body.md`: no PR yet → open one (mark it `cox:lite`); a follow-up → push to the open PR and add its `## Follow-up` section. Stop before merge. The stops after the plan are the same four as `/cox:mode` (section 4): destructive, security-sensitive, outside side effects, a broken plan.
 
 ## Reply
 
 ```
 Goal:     <one sentence>
-Mode:     cox-lite[ · follow-up on #<n>] · <files> files · <lines> lines · rounds <used>/<N>
+Mode:     cox:lite[ · follow-up on #<n>] · <files> files · <lines> lines · rounds <used>/<N>
 Tests:    <pass>/<total>
 Checks:   <commands> → <result>
 Risk:     security <yes/no> · adversary <yes/no> (<passes run>)

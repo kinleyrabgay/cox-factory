@@ -11,8 +11,8 @@ flowchart LR
     subgraph CC["Claude Code session"]
         direction TB
         readback["/readback<br/>skill"]
-        coxmode["/cox-mode<br/>skill · the Lead"]
-        coxlite["/cox-lite<br/>short cycle · Lead builds"]
+        coxmode["/cox:mode<br/>skill · the Lead"]
+        coxlite["/cox:lite<br/>short cycle · Lead builds"]
         blueprintskill["/blueprint<br/>skill"]
         worker["worker.md<br/>contract every agent reads"]
         subgraph agents["Agents (fresh per task)"]
@@ -57,9 +57,9 @@ flowchart LR
 
 | Part | Role |
 |---|---|
-| `/readback` | Turns a rough idea into a confirmed brief before any work. `/cox-mode` runs it by itself for raw dumps. |
-| `/cox-mode` | The Lead. Routes to a playbook, runs the pipeline, delegates, makes rulings, ships. Never writes product code past one slice. |
-| `/cox-lite` | The short cycle for small, clear work. Same blueprint, laws and `risk.mjs`; the Lead plans and builds, one reviewer checks. |
+| `/readback` | Turns a rough idea into a confirmed brief before any work. `/cox:mode` runs it by itself for raw dumps. |
+| `/cox:mode` | The Lead. Routes to a playbook, runs the pipeline, delegates, makes rulings, ships. Never writes product code past one slice. |
+| `/cox:lite` | The short cycle for small, clear work. Same blueprint, laws and `risk.mjs`; the Lead plans and builds, one reviewer checks. |
 | `/blueprint` | Creates and maintains `.cox/blueprint/`: how this project is built and who it is for. |
 | Agents | One job each, fresh context per task. The builder never reviews its own work. |
 | `worker.md` | The contract every agent reads first: evidence, scope, no questions mid-task, report format. |
@@ -72,7 +72,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    start(["/cox-mode task"]) --> route{"Route<br/>request × size"}
+    start(["/cox:mode task"]) --> route{"Route<br/>request × size"}
     route -- "read-only question" --> investigate["investigate"]
     route -- "one obvious file" --> quick["quick"]
     route -- "6+ tasks or foggy" --> wayfinder["wayfinder → tickets"]
@@ -101,12 +101,12 @@ flowchart TD
 
 ## The lite pipeline
 
-`/cox-lite` (or `/cox-mode lite …`) runs the same laws on a shorter path. What it drops is hand-offs; what it keeps is what catches problems.
+`/cox:lite` (or `/cox:mode lite …`) runs the same laws on a shorter path. What it drops is hand-offs; what it keeps is what catches problems.
 
 ```mermaid
 flowchart TD
-    start(["/cox-lite task"]) --> size{"Lite-sized?<br/>one area · ≤12 files<br/>no money / auth / data loss"}
-    size -- "no" --> full(["switch to /cox-mode"])
+    start(["/cox:lite task"]) --> size{"Lite-sized?<br/>one area · ≤12 files<br/>no money / auth / data loss"}
+    size -- "no" --> full(["switch to /cox:mode"])
     size -- "yes" --> plan{{"⛔ Short plan<br/>goal · ACs · files · test cases<br/>(--go: no stop, defaults become rulings)"}}
     plan --> build["Lead builds<br/>failing test → code → all blueprint commands in one call"]
     build --> risk{"risk.mjs"}
@@ -160,8 +160,8 @@ flowchart LR
 
 | Concern | Where it lives | Enforced by |
 |---|---|---|
-| Process (stages, gates, caps) | `skills/cox-mode/`, `skills/cox-lite/` | the Lead |
-| Which extra passes run, and whether work fits lite or the fast lane | `skills/cox-mode/risk.mjs` (from the diff) | the Lead runs it; neither mode may skip a pass it asks for |
+| Process (stages, gates, caps) | `skills/mode/`, `skills/lite/` | the Lead |
+| Which extra passes run, and whether work fits lite or the fast lane | `skills/mode/risk.mjs` (from the diff) | the Lead runs it; neither mode may skip a pass it asks for |
 | Project rules | `.cox/blueprint/blueprint.yaml` | reviewer (rule ids) · `check` commands · guard |
 | Protected and generated files | `blueprint.yaml` | guard hook |
 | Secrets, force-push, `--no-verify` | built into `guard.mjs` | guard hook |

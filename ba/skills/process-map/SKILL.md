@@ -6,6 +6,8 @@ argument-hint: '[the process or flow to map]'
 
 # Process map
 
+**First, read `.cox/ba/`** when it exists: `PRODUCT.md` (personas, what we said no to), `GLOSSARY.md` (use these words) and the area note in `areas/` for the part of the product this touches. Stories that come out of it follow `ba.yaml`. No `.cox/ba/`: suggest `/cox-ba:setup` in one line and carry on.
+
 Make the flow visible so the person, the client and the team agree on it before anything is built.
 
 **No code.** Read the code and docs to learn the real flow; write markdown only.
