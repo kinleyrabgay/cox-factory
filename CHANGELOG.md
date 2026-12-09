@@ -4,6 +4,16 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-09
+
+### Added
+
+- `/ui-audit <figma link> [route] [states]`: audits a built screen against its Figma node. It reads the frame through Figma's MCP server (or `FIGMA_TOKEN`), renders the page in the browser at the frame's width and the blueprint's widths in every designed state, compares side by side and checks computed spacing, typography, colours, radius and tokens against Figma's values, the project's design-system rules and accessibility, then reports each mismatch with severity, screenshots and the `file:line` to fix. Read-only. The `ui` playbook's visual proof loop uses the same method, and `/setup` checks for the Figma connection.
+
+### Changed
+
+- Docs: the architecture guide covers both plugins, routing, working from the board and Sentry, QA and the UI audit, and the checks; the README, examples and installation guide cover the new skills and optional connections (Figma, boards, Sentry).
+
 ## [0.6.0] - 2026-12-09
 
 Business-analysis skills move to their own plugin, `cox-ba`, so developer and BA work never mix. cox-factory gains `/tasks`, QA skills and a browser.
@@ -15,10 +25,8 @@ Business-analysis skills move to their own plugin, `cox-ba`, so developer and BA
 - `/tasks`: lists development tasks from the GitHub Projects board or issues named in `.cox/links.json` and starts the one you pick (build, prove, regression, test cases). Read-only until you pick.
 - `/sentry-fix`: fixes one Sentry issue end to end: a failing test from the event's shape, the bug-fix flow on the current branch, fail → pass proof, `Fixes <id>` in the PR. Never resolves it in Sentry.
 - QA skills: `/test-cases`, `/regression` and `/bug-report`.
-- `/ui-audit <figma link> [route] [states]`: audits a built screen against its Figma node. It reads the frame through Figma's MCP server (or `FIGMA_TOKEN`), renders the page in the browser at the frame's width and the blueprint's widths in every designed state, compares side by side and checks computed spacing, typography, colours, radius and tokens against Figma's values, the project's design-system rules and accessibility, then reports each mismatch with severity, screenshots and the `file:line` to fix. Read-only. The `ui` playbook's visual proof loop uses the same method, and `/setup` checks for the Figma connection.
 - The Playwright MCP server, pinned in `.mcp.json`, so QA can drive a real browser. `cox-qa` may use its tools; without them it falls back to a throwaway Playwright script.
 - `.cox/links.json`: the project's links (GitHub repo and board, Sentry, Linear, Jira). Links only, never tokens; each person signs in with their own tools.
-- Docs: the architecture guide covers both plugins, routing, working from the board and Sentry, QA and the UI audit, and the checks; the README, examples and installation guide cover the new skills and optional connections (Figma, boards, Sentry).
 - **Every skill follows the project's rules, even on its own.** Skills that read or change code start by loading the blueprint (`references/blueprint.md`, the same step `/cox-mode` runs); BA skills start from `.cox/ba/`. The validator fails a skill that doesn't.
 - `/cox-mode` is the one entry point: besides its playbooks it hands setup, tasks, Sentry, test cases, regression, bug reports, PR review and teaching to the right skill.
 - SessionStart hook: a few lines at start-up and after compaction (start with `/cox-mode`; is there a blueprint, or run `/setup`).
@@ -154,7 +162,9 @@ First public release.
 - `scripts/install.mjs` for project or global installs with short command names.
 - Docs: installation, getting started, examples, writing a blueprint, troubleshooting.
 
-[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/kinleyrabgay/cox-factory/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.5.0...v0.6.0
 [0.4.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.1.0...v0.2.0
