@@ -96,4 +96,6 @@ You review and merge. The factory never merges for you.
 | `.plan/<issue>-<slug>/` | `plan.md`, `decisions.md`, `review.md`, `evidence/`: the record of each run | yes: the PR carries it |
 | `.plan/**/.agent-copy.md` | the factory's last copy of `plan.md`, used to spot your edits | no: add it to `.gitignore` |
 
+Small, clear task? `/cox-lite <task>` runs the short cycle: one plan stop, the Lead builds, one review. See [Two speeds](../README.md#-two-speeds-cox-mode-and-cox-lite).
+
 Next: [Examples](examples.md) for other kinds of work, or [Writing a blueprint](blueprint.md) to sharpen the rules.

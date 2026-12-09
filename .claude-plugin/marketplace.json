@@ -6,7 +6,7 @@
     {
       "name": "cox-factory",
       "source": "./",
-      "description": "/cox-mode software factory and /blueprint project architecture for coding agents."
+      "description": "/cox-mode software factory, /cox-lite short cycle and /blueprint project architecture for coding agents."
     }
   ]
 }

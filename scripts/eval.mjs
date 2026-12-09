@@ -24,7 +24,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ARMS, claudeArgs, parseClaudeJson, parseNumstat, renderReport, scopeCheck, scoreRun } from '../evals/lib.mjs';
+import { ARMS, claudeArgs, costBreakdown, parseClaudeJson, parseNumstat, renderReport, scopeCheck, scoreRun } from '../evals/lib.mjs';
 
 const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -179,13 +179,18 @@ function runOne(task, arm, run, o) {
   const started = Date.now();
   const r = spawnSync(o.claude, args, { cwd: work, encoding: 'utf8', timeout: o.timeout * 60_000, maxBuffer: 256 * 1024 * 1024 });
   const claude = parseClaudeJson(r.stdout);
+  // The raw event stream, for digging into where a run spent its turns.
+  if (o.streamFile) {
+    fs.mkdirSync(path.dirname(o.streamFile), { recursive: true });
+    fs.writeFileSync(o.streamFile, r.stdout ?? '');
+  }
   // Wall-clock time: claude's own duration_ms leaves out work done by subagents, which is most of a factory run.
   claude.durationMs = Date.now() - started;
   const diff = changedSince(work, base);
   const check = hiddenCheck(task, work, base);
   const score = scoreRun({ checkPassed: check.passed, checks: check.checks, claude, diff, scope: scopeCheck(diff.files, task), task });
   console.log(`${score.passed ? 'pass' : 'FAIL'} · hidden ${check.passed ? '✓' : '✗'}${score.failedChecks.length ? ` · failed: ${score.failedChecks.join(', ')}` : ''} · $${score.costUsd.toFixed(2)} · ${score.minutes} min`);
-  const log = { task: task.id, arm, run, score, files: diff.files, claudeExit: r.status, check: check.output.slice(-4000), work: o.keep ? work : undefined };
+  const log = { task: task.id, arm, run, score, agents: costBreakdown(r.stdout, score.costUsd), files: diff.files, claudeExit: r.status, check: check.output.slice(-4000), work: o.keep ? work : undefined };
   if (!o.keep) cleanup(work);
   return log;
 }
@@ -222,7 +227,7 @@ function main() {
 
   const results = [];
   for (const t of tasks) for (let run = 1; run <= o.runs; run++) for (const arm of o.arms) {
-    results.push(runOne(t, arm, run, o));
+    results.push(runOne(t, arm, run, { ...o, streamFile: path.join(out, 'streams', `${t.id}-${arm}-${run}.ndjson`) }));
     fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));
   }
   const report = renderReport(results, { model: o.model, runs: o.runs, date: stamp.slice(0, 10) });

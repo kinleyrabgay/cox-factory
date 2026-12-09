@@ -12,7 +12,7 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757.svg)](docs/installation.md)
-[![Version](https://img.shields.io/badge/version-0.3.0-0e9a9a.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.4.0-0e9a9a.svg)](CHANGELOG.md)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Stacks](https://img.shields.io/badge/stacks-Angular%20%7C%20React%20%7C%20Next.js%20%7C%20Flutter%20%7C%20Node%20%7C%20Python-555.svg)](docs/blueprint.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -20,6 +20,7 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 [Install](#-install) ·
 [Quick start](#-quick-start) ·
 [How it works](#%EF%B8%8F-how-it-works) ·
+[Two speeds](#-two-speeds-cox-mode-and-cox-lite) ·
 [Readback](#%EF%B8%8F-readback-say-it-your-way) ·
 [Plan folder](#-the-plan-folder) ·
 [Playbooks](#-playbooks) ·
@@ -49,6 +50,7 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 |---|---|
 | 🎯 **Intent kept to the end** | `.cox/blueprint/PRODUCT.md` says who your users are; readback shows a quick prototype when a picture settles a question; QA proves every "done looks like" outcome; the final review has an **intent** verdict that blocks work which passes every test but misses the point. |
 | 🗣️ **Readback** | Dump a rough idea in your own words. `/readback` repeats it back as a clear goal, the need behind it, what done looks like and the assumptions it made, and waits for your yes. `/cox-mode` does this by itself when your request is a raw dump. |
+| ⚡ **Two speeds** | `/cox-mode` runs the full pipeline for features, unclear tickets and risky code. `/cox-lite` is the short cycle for small, clear work (a modal and its wiring): one plan stop, the Lead builds, one review, and the security passes `risk.mjs` asks for still run. |
 | 🧭 **11 playbooks** | bug-fix, feature, wayfinder, ui, refactor, perf, quick, triage, babysit, autonomous, investigate. Picked from your words. |
 | 📐 **Blueprint** | `.cox/blueprint/` holds your architecture, rules, commands and proof surfaces. `/blueprint init` drafts it from your repo. |
 | 🧩 **8 stack presets** | Angular, React, Next.js, React Native, Flutter, Node API, Python, generic. Sensible defaults before you write a blueprint. |
@@ -71,9 +73,9 @@ Requires [Claude Code](https://code.claude.com), Git and Node.js 18+.
 /plugin install cox-factory@cox-factory
 ```
 
-Commands are then `/cox-factory:cox-mode`, `/cox-factory:readback` and `/cox-factory:blueprint`.
+Commands are then `/cox-factory:cox-mode`, `/cox-factory:cox-lite`, `/cox-factory:readback` and `/cox-factory:blueprint`.
 
-**Into a project, for the short names** `/cox-mode`, `/readback` and `/blueprint`. In your terminal:
+**Into a project, for the short names** `/cox-mode`, `/cox-lite`, `/readback` and `/blueprint`. In your terminal:
 
 ```bash
 git clone https://github.com/kinleyrabgay/cox-factory ~/.cox-factory
@@ -91,6 +93,7 @@ Restart Claude Code after either one. Team-wide setup, updating and removing: **
 /cox-mode #812                                    # a GitHub issue
 /cox-mode fix sentry SHOP-4411                    # an error report
 /cox-mode invoice list takes 4s, get it under 1s  # a measured problem
+/cox-lite add a confirm modal before deleting a filter   # small and clear: the short cycle
 /cox-mode how does token refresh work?            # a question, read-only
 ```
 
@@ -128,6 +131,28 @@ Everything else becomes a ruling in `.plan/<slug>/decisions.md`:
 ```
 Ruling: rows with a blank SKU are reported, not imported — AC3 is silent — cost if wrong: one small follow-up
 ```
+
+## ⚡ Two speeds: cox-mode and cox-lite
+
+Not every task needs a planner, a builder per task and three review rounds. `/cox-lite` keeps the parts that catch real problems and drops the hand-offs:
+
+| | `/cox-mode` | `/cox-lite` |
+|---|---|---|
+| For | features, unclear tickets, risky or cross-area work | small, clear work in one area (~12 files or fewer) |
+| Stops before code | clarify + approve | one short plan (`--go`: none) |
+| Who builds | a fresh builder agent per task | the Lead |
+| Review | after every task + final, up to 3 rounds | one reviewer at the end, `--rounds N` (default 1) |
+| UI proof | up to 3 rounds × widths × themes | one capture round |
+| Security / adversary | when `risk.mjs` says so | when `risk.mjs` says so, **never skipped** |
+| Typical time | ~20 min for a small UI feature | roughly a third to a half of that (estimate) |
+
+```
+/cox-lite add a confirm modal before deleting a saved filter
+/cox-lite --go --rounds 2 #912          # no plan stop, up to 2 review rounds
+/cox-mode lite add a tooltip to the price column   # same thing, from /cox-mode
+```
+
+Lite checks its own size before it starts: more than one area, a new data model or API contract, or money, auth or data-loss code, and it asks to switch to `/cox-mode`. After the build, `risk.mjs` reports `lite: false` when the diff outgrew it.
 
 ### The ten rules every run follows
 
@@ -275,6 +300,8 @@ node scripts/eval.mjs --check-fixtures          # free: every task fails at the 
 node scripts/eval.mjs --runs 3 --model sonnet   # the comparison: pass rate, forbidden edits, scope creep, cost, time
 ```
 
+The report also splits each run's cost by agent (main, scout, reviewer, adversary…), so you can see which step a change made cheaper or dearer.
+
 Four starter tasks ship in `evals/tasks/` (a bug fix, a feature with an implied requirement, a raw-dump request with a file nobody may touch, and a download route with a path-traversal trap). Add your own from real tickets, or point a task at a commit of a real repository. Run it before and after you change a skill: a prompt change that doesn't move the numbers isn't an improvement. Details: **[evals/README.md](evals/README.md)**.
 
 ## 📚 Documentation
@@ -294,7 +321,8 @@ Four starter tasks ship in `evals/tasks/` (a bug fix, a feature with an implied 
 cox-factory/
 ├── .claude-plugin/        plugin.json, marketplace.json, icon
 ├── skills/
-│   ├── cox-mode/          SKILL.md, worker.md, playbooks/, references/
+│   ├── cox-mode/          SKILL.md, worker.md, playbooks/, references/, risk.mjs
+│   ├── cox-lite/          SKILL.md: the short cycle, reusing cox-mode's laws, risk.mjs and reviewer
 │   ├── readback/          SKILL.md
 │   ├── blueprint/         SKILL.md, templates/, stacks/
 │   ├── plan/ build-slice/ debug/ review/ prove/ security-pass/   role skills
@@ -304,7 +332,8 @@ cox-factory/
 ├── evals/                 tasks with hidden acceptance tests, scoring
 ├── scripts/
 │   ├── install.mjs        project or global install without the plugin system
-│   └── eval.mjs           baseline vs factory comparison
+│   ├── eval.mjs           baseline vs factory comparison
+│   └── publish.mjs        maintainers: sync this package from Cox to the standalone repo
 └── docs/                  guides
 ```
 
@@ -312,7 +341,7 @@ cox-factory/
 
 cox-factory is the built-in factory of **[Cox](https://github.com/kinleyrabgay/coxswain)**, a local control room for AI coding agents: live tool calls, approvals, schedules, GitHub and Sentry hand-offs, one-click PRs. It also works on its own in plain Claude Code, as described above.
 
-Inside Cox, every goal started from the web UI, the CLI or Claude Code runs on the factory. Cox installs these skills into the project's skill library (everything except `cox-mode`: in Cox the goal runner is the Lead) and gives each bot its role's skills, so they show in the web UI's `/` menu; `cox skill sync` pulls in updates without touching skills you edited. Beyond that: bots read the same `.cox/blueprint/`, the Planner opens with a readback, each goal keeps an editable `.plan/<goal>/` folder (the **Plan** tab, or `cox goal plan <id> --edit`), QA and the final report check intent, and `guard.mjs` runs in Cox's approval gate. `cox blueprint init` starts a blueprint from the same stack presets.
+Inside Cox, every goal started from the web UI, the CLI or Claude Code runs on the factory. Cox installs these skills into the project's skill library (everything except `cox-mode` and `cox-lite`: in Cox the goal runner is the Lead) and gives each bot its role's skills, so they show in the web UI's `/` menu; `cox skill sync` pulls in updates without touching skills you edited. Beyond that: bots read the same `.cox/blueprint/`, the Planner opens with a readback, each goal keeps an editable `.plan/<goal>/` folder (the **Plan** tab, or `cox goal plan <id> --edit`), QA and the final report check intent, and `guard.mjs` runs in Cox's approval gate. `cox blueprint init` starts a blueprint from the same stack presets.
 
 ## 🤝 Contributing
 

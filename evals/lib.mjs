@@ -22,7 +22,7 @@ export function buildPrompt(task, arm) {
  * plugin the person installed globally (cox-factory included) can't leak into the baseline.
  */
 export function claudeArgs(task, arm, { pluginDir, model, budgetUsd, extra = [] }) {
-  const args = ['-p', buildPrompt(task, arm), '--output-format', 'json', '--permission-mode', 'bypassPermissions', '--no-session-persistence', '--setting-sources', 'project', '--strict-mcp-config'];
+  const args = ['-p', buildPrompt(task, arm), '--output-format', 'stream-json', '--verbose', '--permission-mode', 'bypassPermissions', '--no-session-persistence', '--setting-sources', 'project', '--strict-mcp-config'];
   const budget = task.maxBudgetUsd ?? budgetUsd;
   if (budget) args.push('--max-budget-usd', String(budget));
   if (model) args.push('--model', model);
@@ -30,8 +30,29 @@ export function claudeArgs(task, arm, { pluginDir, model, budgetUsd, extra = [] 
   return [...args, ...extra];
 }
 
-/** Pull cost, time and turns out of `claude -p --output-format json` (the last JSON value on stdout). */
+const jsonLines = (text) =>
+  String(text ?? '')
+    .split('\n')
+    .map((l) => { try { return JSON.parse(l); } catch { return null; } })
+    .filter((e) => e && typeof e === 'object' && !Array.isArray(e));
+
+/**
+ * Pull cost, time and turns out of `claude -p` output: `--output-format json` (one value) or
+ * `stream-json` (one event per line; a run that waits on background agents emits several
+ * cumulative `result` events, so cost is the largest and turns add up).
+ */
 export function parseClaudeJson(stdout) {
+  const results = jsonLines(stdout).filter((e) => e.type === 'result');
+  if (results.length > 1) {
+    const last = results[results.length - 1];
+    return {
+      ok: !results.some((r) => r.is_error || String(r.subtype ?? '').startsWith('error')),
+      costUsd: Math.max(...results.map((r) => Number(r.total_cost_usd ?? 0))),
+      durationMs: results.reduce((n, r) => n + Number(r.duration_ms ?? 0), 0),
+      turns: results.reduce((n, r) => n + Number(r.num_turns ?? 0), 0),
+      subtype: last.subtype,
+    };
+  }
   const text = String(stdout ?? '').trim();
   let obj = null;
   try {
@@ -50,6 +71,46 @@ export function parseClaudeJson(stdout) {
     turns: Number(obj.num_turns ?? 0),
     subtype: obj.subtype,
   };
+}
+
+/** Relative token prices per model family ($/MTok in, out); cache write 1.25× and cache read 0.1× input. */
+const PRICES = [[/opus/, 5, 25], [/sonnet/, 3, 15], [/haiku/, 1, 5]];
+const priceOf = (model) => PRICES.find(([re]) => re.test(String(model ?? ''))) ?? PRICES[0];
+
+/**
+ * Where a run's money went, from `stream-json` output: the main agent and each subagent
+ * (labelled by its type and description), with share of the run's cost and turn counts.
+ * Token cost is estimated per message, then scaled so the parts add up to the reported total.
+ */
+export function costBreakdown(stdout, totalUsd) {
+  const events = jsonLines(stdout);
+  const labels = new Map([[null, 'main']]);
+  const parts = new Map();
+  const seen = new Set();
+  for (const e of events) {
+    if (e.type !== 'assistant' || !e.message || typeof e.message !== 'object') continue;
+    const m = e.message;
+    for (const c of Array.isArray(m.content) ? m.content : []) {
+      if (c?.type === 'tool_use' && (c.name === 'Agent' || c.name === 'Task')) {
+        labels.set(c.id, [c.input?.subagent_type, c.input?.description].filter(Boolean).join(': ') || 'subagent');
+      }
+    }
+    if (!m.usage || seen.has(m.id)) continue;
+    seen.add(m.id);
+    const [, pin, pout] = priceOf(m.model);
+    const u = m.usage;
+    const est = ((u.input_tokens ?? 0) * pin + (u.output_tokens ?? 0) * pout + (u.cache_creation_input_tokens ?? 0) * pin * 1.25 + (u.cache_read_input_tokens ?? 0) * pin * 0.1) / 1e6;
+    const key = e.parent_tool_use_id ?? null;
+    const p = parts.get(key) ?? { est: 0, turns: 0 };
+    p.est += est;
+    p.turns += 1;
+    parts.set(key, p);
+  }
+  const sum = [...parts.values()].reduce((n, p) => n + p.est, 0);
+  const scale = sum > 0 && totalUsd > 0 ? totalUsd / sum : 1;
+  return [...parts]
+    .map(([key, p]) => ({ agent: labels.get(key) ?? 'subagent', usd: Math.round(p.est * scale * 100) / 100, turns: p.turns }))
+    .sort((a, b) => b.usd - a.usd);
 }
 
 /** `git diff --numstat` → files changed and lines added + removed. */
@@ -151,6 +212,11 @@ export function renderReport(results, meta = {}) {
     const s = r.score;
     const checks = Object.entries(s.checks ?? {}).map(([n, ok]) => `${n} ${ok ? '✓' : '✗'}`).join(' ') || '–';
     lines.push(`| ${r.task} | ${r.arm} | ${r.run} | ${s.passed ? '✅' : '❌'} | ${s.checkPassed ? 'pass' : 'fail'} | ${checks} | ${s.forbidden} | ${s.outOfScope} | ${usd(s.costUsd)} | ${s.minutes} | ${s.diffLines} |`);
+  }
+  const split = results.filter((r) => r.agents?.length > 1);
+  if (split.length) {
+    lines.push('', '## Where the money went', '');
+    for (const r of split) lines.push(`- **${r.task} · ${r.arm} · run ${r.run}** (${usd(r.score.costUsd)}): ${r.agents.map((a) => `${a.agent} ${usd(a.usd)}`).join(' · ')}`);
   }
   return `${lines.join('\n')}\n`;
 }

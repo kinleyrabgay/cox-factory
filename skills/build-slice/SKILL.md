@@ -16,7 +16,7 @@ You build exactly one task. Nothing else goes in the diff.
 
 ## Each slice
 
-1. Write one failing test at an agreed seam for one test case. Run it; see it fail for the right reason. Bug fix: the failing test is its own commit, before the fix.
+1. Write one failing test at an agreed seam for one test case. Run it; see it fail for the right reason. Bug fix: save the red output to `evidence/red.txt`; the test gets its own commit before the fix only if the repo's hooks accept a red commit (never `--no-verify`).
 2. Write the minimum code to pass it, following the mirror file and the blueprint rules.
 3. Run the test, then the blueprint `commands` (lint, types, tests) for what you touched.
 4. Green: commit (`type(scope): subject`, imperative, lowercase). Red: fix before the next slice.

@@ -64,4 +64,4 @@ if (hooks) {
 }
 
 console.log(`\n✔ cox-factory installed in ${claude}`);
-console.log('  Next: open Claude Code here and run /blueprint init, then /cox-mode <task>.');
+console.log('  Next: open Claude Code here and run /blueprint init, then /cox-mode <task> (or /cox-lite <task> for small, clear work).');
