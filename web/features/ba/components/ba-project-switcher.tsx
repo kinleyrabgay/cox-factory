@@ -41,10 +41,10 @@ export function BaProjectSwitcher() {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="h-11 gap-2 px-1.5 data-[state=open]:bg-sidebar-accent"
+              className="h-11 gap-2 px-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-1! data-[state=open]:bg-sidebar-accent"
             >
               {/* The rail shows the logo; it comes back here when the sidebar collapses to icons. */}
-              <LogoMark className="hidden size-7 group-data-[collapsible=icon]:block" />
+              <LogoMark className="hidden size-6 shrink-0 group-data-[collapsible=icon]:block" />
               <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="truncate text-[13px] font-semibold tracking-tight">
                   {info?.name ?? "Project"}
