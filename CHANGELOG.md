@@ -4,6 +4,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Changed
+
+- **Cheaper small bug fixes.** The bug-fix fast lane is chosen at the route line and reads nothing beyond its own section; its plan folder is just `plan.md` (written once, at ship) and `evidence/`; and a second review round runs only for a Critical finding or a spec or intent ❌, with Important fixes proven by a test or the re-run checks. Reproduce, confirmed cause, red test, checks, one independent review and every pass `risk.mjs` asks for all stay.
+
 ## [0.6.1] - 2026-12-09
 
 ### Added
