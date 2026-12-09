@@ -24,6 +24,7 @@ import { ModelCatalog } from './services/model-catalog.js';
 import { NotificationService } from './services/notification.service.js';
 import { AlertService } from './services/alerts/alert.service.js';
 import { createAlertChannel } from './services/alerts/channels.js';
+import { loadBlueprint } from '../core/blueprint/blueprint.js';
 import { CapacityService } from './ba/capacity.service.js';
 import { capacityTools } from './agents/tools/capacity.tools.js';
 import { linksOf } from '../core/ba/projects.js';
@@ -473,6 +474,21 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     dispatch: (botId, text, o) => team.dispatch(botId, text, 'human', { cwd: o.cwd }),
     startGoal: (brief, title, reqs) => goals.start(brief, title, [], undefined, [], { requirements: reqs }),
     changed: (packs) => hub.state({ type: StateType.Requirements, requirements: packs }),
+    // BA projects: stories go to the connected GitHub board, with the BA blueprint's status and labels.
+    publisher: {
+      createCard: (input) => githubEditor.createCard(input),
+      edit: (itemId, change) => githubEditor.edit(itemId, change),
+      defaults: () => {
+        const bp = loadBlueprint(project.root);
+        const stories = (bp?.data as { stories?: { status?: { draft?: string; ready?: string }; labels?: string[] } } | undefined)?.stories;
+        return {
+          repos: linksOf(project).filter((l) => l.kind === 'github-repo').map((l) => l.url.replace('https://github.com/', '')),
+          ...(stories?.status?.draft ? { status: stories.status.draft } : {}),
+          ...(stories?.status?.ready ? { readyStatus: stories.status.ready } : {}),
+          labels: Array.isArray(stories?.labels) ? stories.labels.map(String) : [],
+        };
+      },
+    },
   });
   const runnerOpts = { root: project.root, port: opts.port, provider: provider.id, logFile: project.paths.daemonLog };
   const automation = new AutomationService({

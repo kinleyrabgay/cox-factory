@@ -551,7 +551,7 @@ const todoKeys: KeyAction[] = [
 ];
 
 const packOf = (s: TuiState, key: string | undefined): RequirementsPack | undefined => (key?.startsWith('req:') ? s.requirements.find((p) => `req:${p.id}` === key) : undefined);
-const PACK_MARK: Record<RequirementsPack['state'], string> = { writing: '◐', ready: '●', failed: '✖' };
+const PACK_MARK: Record<RequirementsPack['state'], string> = { writing: '◐', reviewing: '◑', revising: '◐', ready: '●', failed: '✖' };
 
 /** Business-analyst requirements packs: b write one · v read · E edit · G start a goal · X delete. */
 const requirementsKeys: KeyAction[] = [

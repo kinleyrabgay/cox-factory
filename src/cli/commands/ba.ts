@@ -44,10 +44,12 @@ const run =
 const common = (c: Command) => c.option('--project <ref>', 'a saved project (workspace/project) instead of this folder').option('--json', 'machine-readable output');
 const print = (o: Common, value: unknown, text: () => string) => console.log(o.json ? JSON.stringify(value, null, 2) : text());
 const enc = encodeURIComponent;
-const MARK: Record<RequirementsPack['state'], string> = { writing: '◐', ready: '●', failed: '✖' };
+const MARK: Record<RequirementsPack['state'], string> = { writing: '◐', reviewing: '◑', revising: '◐', ready: '●', failed: '✖' };
 
 export function packLine(p: RequirementsPack): string {
-  return `  ${MARK[p.state]} ${p.id.padEnd(5)} ${p.title}${p.goalId ? `  → ${p.goalId}` : ''}  · ${p.state === 'failed' ? 'failed' : p.state} · ${ago(p.updatedAt)}`;
+  const review = p.review ? ` · review: ${p.review.verdict}` : '';
+  const pub = p.published?.length ? ` · ${p.published.length} on the board` : '';
+  return `  ${MARK[p.state]} ${p.id.padEnd(5)} ${p.title}${p.goalId ? `  → ${p.goalId}` : ''}  · ${p.state}${review}${pub} · ${ago(p.updatedAt)}`;
 }
 
 export function packsText(packs: RequirementsPack[]): string {
@@ -234,6 +236,32 @@ export function registerBa(program: Command) {
     run(async (url: string, o: Common) => {
       const out = await (await connect(o)).post<{ links: BaLink[] }>('/ba/links/remove', { url });
       print(o, out, () => `✔ Unlinked.\n${linksText(out.links)}`);
+    }),
+  );
+
+  common(ba.command('review <id>').description('have the Story Reviewer check the stories again (the analyst fixes what it finds)')).action(
+    run(async (id: string, o: Common) => {
+      if (!o.json) console.error(`  ${id} · the Story Reviewer is reading the stories…`);
+      const p = await (await connect(o)).post<RequirementsPackDetail>(`/requirements/${enc(id)}/review`);
+      print(o, p, () => (p.review ? `${packLine(p)}\n\n${p.review.report}` : `${packLine(p)}\n  No Story Reviewer on the team.`));
+    }),
+  );
+
+  common(
+    ba
+      .command('publish <id>')
+      .description('put each story on the GitHub board: an issue in the linked repo (or --repo), or drafts; publishing again updates the same cards')
+      .option('--repo <owner/name>', 'repo for the issues (when several are linked)')
+      .option('--draft', 'draft cards instead of issues')
+      .option('--story <id...>', 'only these stories (US-1 US-3)'),
+  ).action(
+    run(async (id: string, o: Common & { repo?: string; draft?: boolean; story?: string[] }) => {
+      const out = await (await connect(o)).post<{ pack: RequirementsPack; results: { story: string; ok: boolean; ref?: string; url?: string; updated?: boolean; error?: string }[] }>(`/requirements/${enc(id)}/publish`, {
+        ...(o.repo ? { repo: o.repo } : {}),
+        ...(o.draft ? { draft: true } : {}),
+        ...(o.story ? { stories: o.story } : {}),
+      });
+      print(o, out, () => out.results.map((r) => (r.ok ? `✔ ${r.story} → ${r.ref}${r.updated ? ' (updated)' : ''}${r.url ? `  ${r.url}` : ''}` : `✖ ${r.story}: ${r.error}`)).join('\n'));
     }),
   );
 

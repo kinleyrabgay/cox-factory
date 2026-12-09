@@ -21,6 +21,13 @@ export function requirementsRoutes(app: Hono, packs: RequirementsService) {
     const { text } = await body<{ text?: string }>(c);
     return respond(c, () => packs.edit(c.req.param('id'), String(text ?? '')));
   });
+  /** The Story Reviewer checks the stories again (the analyst fixes what it finds, two rounds at most). */
+  app.post('/requirements/:id/review', (c) => respond(c, () => packs.review(c.req.param('id'))));
+  /** Each story becomes (or updates) a card on the GitHub board. */
+  app.post('/requirements/:id/publish', async (c) => {
+    const b = await body<{ repo?: string; draft?: boolean; stories?: string[] }>(c);
+    return respond(c, () => packs.publish(c.req.param('id'), { ...(b.repo ? { repo: b.repo } : {}), ...(b.draft ? { draft: true } : {}), ...(Array.isArray(b.stories) ? { stories: b.stories.map(String) } : {}) }));
+  });
   app.post('/requirements/:id/goal', (c) => respond(c, () => packs.toGoal(c.req.param('id'))));
   app.delete('/requirements/:id', (c) => respond(c, () => (packs.remove(c.req.param('id')), { ok: true })));
 }
