@@ -90,6 +90,7 @@ export class RoomService {
   private lan: { address: string; close(): void } | null = null;
   private lanError: string | undefined;
   private tunnel: Tunnel | null = null;
+  private tunnelAttempt = 0;
   private tunnelState: RoomTunnelStatus = { state: 'off' };
   private clients = new Map<RoomClient, { principal: Principal; active: boolean; since: string }>();
   private fails = new Map<string, number[]>();
@@ -225,9 +226,14 @@ export class RoomService {
   async enableTunnel(): Promise<RoomStatus> {
     if (!this.data.enabled) throw new RoomError('Turn the team room on first.');
     this.disableTunnel(false);
+    const attempt = this.tunnelAttempt;
     this.tunnelState = { state: 'starting' };
     try {
       const tunnel = await this.deps.startTunnel(this.deps.port);
+      if (attempt !== this.tunnelAttempt) {
+        tunnel.stop();
+        return this.status();
+      }
       this.tunnel = tunnel;
       this.tunnelState = { state: 'on', url: tunnel.url };
       tunnel.onExit(() => {
@@ -237,6 +243,7 @@ export class RoomService {
       });
       this.deps.audit('Team room shared through a Cloudflare tunnel', { url: tunnel.url });
     } catch (err) {
+      if (attempt !== this.tunnelAttempt) return this.status();
       const missing = err instanceof TunnelError && err.missingBinary;
       this.tunnelState = { state: 'error', error: (err as Error).message, ...(missing ? { missingBinary: true } : {}) };
     }
@@ -244,6 +251,7 @@ export class RoomService {
   }
 
   disableTunnel(audit = true): RoomStatus {
+    this.tunnelAttempt++;
     if (this.tunnel) {
       this.tunnel.stop();
       this.tunnel = null;

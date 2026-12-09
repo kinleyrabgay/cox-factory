@@ -38,6 +38,7 @@ export class RemoteService {
   private state: RemoteStatus = { state: 'off' };
   private token: string | null = null;
   private tunnel: Tunnel | null = null;
+  private attempt = 0;
   private expiry: NodeJS.Timeout | null = null;
   private hits = new Map<string, number[]>();
 
@@ -55,10 +56,15 @@ export class RemoteService {
   async enable(hours: number = DEFAULT_REMOTE_HOURS): Promise<RemoteStatus> {
     if (!(REMOTE_HOURS as readonly number[]).includes(hours)) throw new Error(`Pick ${REMOTE_HOURS.join(', ')} hours.`);
     this.disable(false);
+    const attempt = this.attempt;
     this.state = { state: 'starting' };
     this.deps.changed?.();
     try {
       const tunnel = await this.deps.startTunnel(this.deps.port);
+      if (attempt !== this.attempt) {
+        tunnel.stop();
+        return this.status();
+      }
       this.tunnel = tunnel;
       this.token = randomBytes(24).toString('base64url');
       const expiresAt = new Date(this.now() + hours * 3600_000).toISOString();
@@ -74,6 +80,7 @@ export class RemoteService {
       });
       this.deps.audit({ kind: AuditKind.Settings, actor: { type: ActorType.Human, name: 'human' }, summary: `Phone approvals turned on for ${hours}h` });
     } catch (err) {
+      if (attempt !== this.attempt) return this.status();
       this.clear();
       const missing = err instanceof TunnelError && err.missingBinary;
       this.state = { state: 'error', error: (err as Error).message, ...(missing ? { missingBinary: true } : {}) };
@@ -95,6 +102,7 @@ export class RemoteService {
   }
 
   private clear() {
+    this.attempt++;
     if (this.expiry) clearTimeout(this.expiry);
     this.expiry = null;
     this.tunnel?.stop();

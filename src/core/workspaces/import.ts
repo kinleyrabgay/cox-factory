@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { gitRemote, readShared, sameRemote, type SharedProject, type SharedRepo } from './shared.js';
+import { gitRemote, readShared, safeRemote, sameRemote, type SharedProject, type SharedRepo } from './shared.js';
 import { formatAddress, isGitRepo, listProjects, projectExists, loadProject, saveLocalProject, type ProjectConfig, type ProjectRepoConfig } from './workspaces.js';
 
 /**
@@ -41,7 +41,7 @@ export interface SyncOptions {
 }
 
 const defaultClone = (remote: string, into: string) => {
-  execFileSync('git', ['clone', remote, into], { stdio: ['ignore', 'ignore', 'pipe'] });
+  execFileSync('git', ['clone', '--', remote, into], { stdio: ['ignore', 'ignore', 'pipe'] });
 };
 
 /** Where a shared repo lives on this machine, or null. Remotes must agree when both are known. */
@@ -54,6 +54,12 @@ function locate(primaryRoot: string, r: SharedRepo, remoteOf: (dir: string) => s
   }
   return null;
 }
+
+/** `dir` is `parent` or inside it. */
+const isInside = (parent: string, dir: string) => {
+  const rel = path.relative(parent, dir);
+  return !rel.startsWith('..') && !path.isAbsolute(rel);
+};
 
 const sameRepos = (a: ProjectConfig, b: ProjectConfig) =>
   a.primary === b.primary && JSON.stringify(a.repos.map((r) => [r.id, r.path, r.devCommand ?? '', r.url ?? ''])) === JSON.stringify(b.repos.map((r) => [r.id, r.path, r.devCommand ?? '', r.url ?? '']));
@@ -83,6 +89,8 @@ export function syncFromShared(root: string, opts: SyncOptions = {}): SyncResult
     const clone = opts.gitClone ?? defaultClone;
     for (const m of missing) {
       if (!m.remote || fs.existsSync(m.expected)) continue;
+      if (!safeRemote(m.remote)) throw new Error(`Refusing to clone ${m.id}: its remote in .cox/project.json is not a safe git address.`);
+      if (!isInside(path.dirname(primaryRoot), m.expected)) throw new Error(`Refusing to clone ${m.id}: its path in .cox/project.json leaves the folder next to this repo.`);
       fs.mkdirSync(path.dirname(m.expected), { recursive: true });
       clone(m.remote, m.expected);
       cloned.push(m.id);

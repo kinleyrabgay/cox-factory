@@ -14,6 +14,9 @@ export const ansi = {
   /** Clicks and the wheel, reported as SGR sequences (ESC [ < b ; x ; y M). */
   mouseOn: `${ESC}?1000h${ESC}?1006h`,
   mouseOff: `${ESC}?1000l${ESC}?1006l`,
+  /** Pasted text arrives between ESC [ 200 ~ and ESC [ 201 ~ instead of as keystrokes. */
+  pasteOn: `${ESC}?2004h`,
+  pasteOff: `${ESC}?2004l`,
 };
 
 /**

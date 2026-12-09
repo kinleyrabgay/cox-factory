@@ -1,8 +1,10 @@
+import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildPrompt, claudeArgs, codeLines, costBreakdown, parseClaudeJson, parseNumstat, renderReport, scopeCheck, scoreRun, summarize, UNATTENDED } from '../packages/cox-factory/evals/lib.mjs';
-import { checkFixtures, loadTasks } from '../packages/cox-factory/scripts/eval.mjs';
+import { changedSince, checkFixtures, loadTasks } from '../packages/cox-factory/scripts/eval.mjs';
 
 const PKG = path.resolve(__dirname, '../packages/cox-factory');
 const task = { id: 't', prompt: 'Fix the Sunday report.', playbook: 'bug-fix', scope: ['src/**', 'test/**'], forbidden: ['src/legacy.js'] };
@@ -93,4 +95,35 @@ describe('eval tasks', () => {
   it('every task is fair: the hidden check fails at the start and passes with the reference solution', () => {
     for (const r of checkFixtures(tasks)) expect(r, r.id).toMatchObject({ failsBefore: true, passesAfter: true });
   }, 60_000);
+});
+
+describe('eval and install scripts: reviewed fixes', () => {
+  it('a rename shows as its new path, not "old => new"', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'eval-'));
+    const g = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, encoding: 'utf8' });
+    g('init', '-q');
+    fs.writeFileSync(path.join(d, 'old.js'), 'line1\nline2\nline3\nline4\n');
+    g('add', '-A');
+    g('commit', '-qm', 'i');
+    const base = g('rev-parse', 'HEAD').trim();
+    fs.renameSync(path.join(d, 'old.js'), path.join(d, 'new.js'));
+    const paths = [...changedSince(d, base).files].sort();
+    expect(paths).toEqual(['new.js', 'old.js']);
+  });
+  it('install stops on unparseable settings.json and writes nothing', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-'));
+    fs.mkdirSync(path.join(d, '.claude'));
+    fs.writeFileSync(path.join(d, '.claude/settings.json'), '{ "permissions": { "allow": [ // comment\n');
+    const r = spawnSync(process.execPath, [path.join(PKG, 'scripts/install.mjs'), d], { encoding: 'utf8' });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/not valid JSON/);
+    expect(fs.readFileSync(path.join(d, '.claude/settings.json'), 'utf8')).toContain('// comment');
+    expect(fs.existsSync(path.join(d, '.claude/skills'))).toBe(false);
+  });
+  it('install registers the hook in a new or valid settings.json', () => {
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'inst-'));
+    const r = spawnSync(process.execPath, [path.join(PKG, 'scripts/install.mjs'), d], { encoding: 'utf8' });
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(path.join(d, '.claude/settings.json'), 'utf8')).toContain('cox-guard.mjs');
+  });
 });

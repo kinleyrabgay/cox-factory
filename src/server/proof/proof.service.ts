@@ -10,7 +10,7 @@ import { detectApp, startApp, type RunningApp } from './devserver.js';
 import { decodePng, diffPercent, encodeGif } from './image.js';
 import { PROOF_BRANCH, publishProof, rawUrl } from './publish.js';
 import { recordScenario } from './recorder.js';
-import { cleanScenario, defaultScenarios } from './scenario.js';
+import { cleanScenario, defaultScenarios, resolveAppUrl } from './scenario.js';
 
 export interface ProofServiceDeps {
   root: string;
@@ -91,7 +91,7 @@ export class ProofService {
     return !!s.url.trim() || !!detectApp(cwd, s.devCommand);
   }
 
-  /** Record proof and run quality checks. Never throws: problems become a skipped/error report. */
+  /** Record proof and run quality checks. Problems become a skipped/error report; throws only when proof for the goal is already running. */
   async run(target: ProofTarget, scenarios: ProofScenario[], onProgress?: (line: string) => void): Promise<ProofReport> {
     const { goal, cwd } = target;
     if (this.running.has(goal.id)) throw new Error(`Proof for ${goal.id} is already running.`);
@@ -273,7 +273,7 @@ export class ProofService {
       let pageHeight: number | null = null;
       try {
         const page = await pctx.newPage();
-        await page.goto(new URL(design.path, baseUrl).href, { waitUntil: 'load', timeout: 30_000 });
+        await page.goto(resolveAppUrl(design.path, baseUrl), { waitUntil: 'load', timeout: 30_000 });
         await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {});
         await page.waitForTimeout(300);
         pageHeight = await page.evaluate<number>('document.documentElement.scrollHeight').catch(() => null);
@@ -366,7 +366,7 @@ function pairDiffs(dir: string, r: ProofScenarioResult, before: ProofScenarioRes
 async function shell(command: string, cwd: string, signal: AbortSignal): Promise<{ ok: boolean; tail: string }> {
   const { spawn } = await import('node:child_process');
   return new Promise((resolve) => {
-    const child = spawn(command, { cwd, shell: true, env: { ...process.env, CI: '1', FORCE_COLOR: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command, { cwd, shell: true, detached: true, env: { ...process.env, CI: '1', FORCE_COLOR: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
     const lines: string[] = [];
     const keep = (b: Buffer) => {
       lines.push(...b.toString().split('\n').filter(Boolean));
@@ -374,9 +374,21 @@ async function shell(command: string, cwd: string, signal: AbortSignal): Promise
     };
     child.stdout?.on('data', keep);
     child.stderr?.on('data', keep);
-    const timer = setTimeout(() => child.kill('SIGKILL'), 10 * 60_000);
-    const onAbort = () => child.kill('SIGKILL');
+    const kill = () => {
+      try {
+        process.kill(-child.pid!, 'SIGKILL');
+      } catch {
+        child.kill('SIGKILL');
+      }
+    };
+    const timer = setTimeout(kill, 10 * 60_000);
+    const onAbort = kill;
     signal.addEventListener('abort', onAbort, { once: true });
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', onAbort);
+      resolve({ ok: false, tail: err.message.slice(0, 300) });
+    });
     child.on('close', (code) => {
       clearTimeout(timer);
       signal.removeEventListener('abort', onAbort);

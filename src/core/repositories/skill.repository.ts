@@ -28,7 +28,14 @@ export class FsSkillRepository implements SkillRepository {
     return fs
       .readdirSync(this.dir)
       .sort()
-      .map((name) => this.read(name))
+      .map((name) => {
+        try {
+          return this.read(name);
+        } catch (err) {
+          console.warn(`Skipping skill ${name}: ${err instanceof Error ? err.message : String(err)}`);
+          return undefined;
+        }
+      })
       .filter((s): s is Skill => !!s);
   }
 
@@ -39,7 +46,7 @@ export class FsSkillRepository implements SkillRepository {
   save(input: SkillInput): Skill {
     const name = assertSlug(slugify(input.name, ''), 'skill');
     fs.mkdirSync(path.join(this.dir, name), { recursive: true });
-    fs.writeFileSync(path.join(this.dir, name, SKILL_FILE), stringifyFrontmatter({ name, description: input.description, ...this.provenance(name) }, input.body));
+    fs.writeFileSync(path.join(this.dir, name, SKILL_FILE), stringifyFrontmatter({ ...this.existing(name), name, description: input.description }, input.body));
     return this.skill(name, input.description, input.body.trim());
   }
 
@@ -47,17 +54,15 @@ export class FsSkillRepository implements SkillRepository {
     fs.rmSync(path.join(this.dir, assertSlug(name, 'skill')), { recursive: true, force: true });
   }
 
-  /** Where an installed skill came from (`source`, `version`, `sha256`); kept when you edit it. */
-  private provenance(name: string): Record<string, string> {
+  /** The frontmatter already on disk (`argument-hint`, `allowed-tools`, and where an installed skill came from), kept when you edit it. */
+  private existing(name: string): Record<string, unknown> {
     const file = path.join(this.dir, name, SKILL_FILE);
     if (!fs.existsSync(file)) return {};
-    const { data } = parseFrontmatter(fs.readFileSync(file, 'utf8'));
-    const out: Record<string, string> = {};
-    for (const key of ['source', 'version', 'sha256'] as const) {
-      const v = data[key];
-      if (typeof v === 'string' || typeof v === 'number') out[key] = String(v);
+    try {
+      return parseFrontmatter(fs.readFileSync(file, 'utf8')).data;
+    } catch {
+      return {};
     }
-    return out;
   }
 
   private read(name: string): Skill | undefined {

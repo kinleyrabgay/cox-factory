@@ -16,12 +16,18 @@ export const SHARED_PROJECT_FILE = 'project.json';
 /** Same rules as local project and workspace names (kept here so this file has no runtime import of workspaces.ts). */
 const NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
+/** A remote `git clone` may be given: never an option (`--upload-pack=…`) or a command transport (`ext::…`). */
+export function safeRemote(remote: string): boolean {
+  const r = remote.trim();
+  return !!r && !r.startsWith('-') && !/^ext::/i.test(r) && !/[\0\r\n]/.test(r);
+}
+
 export const SharedRepoSchema = z.object({
   id: z.string().regex(NAME),
   /** Path relative to the primary repo, with forward slashes (`.` for the primary, `../api` for a sibling). */
-  path: z.string().min(1),
+  path: z.string().min(1).refine((p) => !p.includes('\0'), 'Bad path.'),
   /** `origin` of the repo, used to find or clone it on another machine. */
-  remote: z.string().optional(),
+  remote: z.string().refine(safeRemote, 'Not a safe git remote.').optional(),
   devCommand: z.string().max(300).optional(),
   url: z.string().max(300).optional(),
 });

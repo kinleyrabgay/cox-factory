@@ -49,8 +49,8 @@ export function HomePage() {
   const workspaces = useMemo(() => {
     if (!data) return []
     if (!q) return data.workspaces
-    const hit = (p: ProjectSummary) => p.name.includes(q) || p.repos.some((r) => r.id.toLowerCase().includes(q) || r.path.toLowerCase().includes(q))
-    return data.workspaces.map((w) => ({ ...w, projects: w.name.includes(q) ? w.projects : w.projects.filter(hit) })).filter((w) => w.projects.length)
+    const hit = (p: ProjectSummary) => p.name.toLowerCase().includes(q) || p.repos.some((r) => r.id.toLowerCase().includes(q) || r.path.toLowerCase().includes(q))
+    return data.workspaces.map((w) => ({ ...w, projects: w.name.toLowerCase().includes(q) ? w.projects : w.projects.filter(hit) })).filter((w) => w.projects.length)
   }, [data, q])
 
   const projectCount = data?.workspaces.reduce((n, w) => n + w.projects.length, 0) ?? 0

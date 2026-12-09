@@ -27,6 +27,7 @@ export interface GithubState {
   anchor: string | null
   openItemId: string | null
   details: Record<string, GithubItemDetail>
+  detailErrors: Record<string, string>
   handoffOpen: boolean
 }
 
@@ -65,6 +66,7 @@ const initial: GithubState = {
   anchor: null,
   openItemId: null,
   details: {},
+  detailErrors: {},
   handoffOpen: false,
 }
 

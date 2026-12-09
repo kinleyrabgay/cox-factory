@@ -1,50 +1,15 @@
-import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import type { Command } from 'commander';
 import type { PlanFolder as PlanFolderView } from '../../core/blueprint/plan-folder.js';
 import { ProjectPaths } from '../../core/paths.js';
-import { readSession } from '../../server/runner/background.js';
+import { liveSession } from '../../server/runner/background.js';
 import type { BudgetSummary, Goal, GoalChanges, GoalTemplateList, InboxView, Task } from '../../shared/types/index.js';
 import { CoxClient, goalId, resolveTarget } from '../factory/client.js';
 import { sendFeedback } from '../factory/ops.js';
 import { changesText, goalDetail, goalList, inboxText } from '../factory/render.js';
+import { collect, connect, openInEditor, print, run, type Common } from '../factory/kit.js';
 import { exitCodeOf, watchGoal, type ShipMode, type WatchOutcome } from '../factory/watch.js';
-
-interface Common {
-  project?: string;
-  json?: boolean;
-}
-
-/** Connect to the project's server, starting it in the background when it isn't running. */
-async function connect(o: Common) {
-  return CoxClient.connect({
-    ...(o.project ? { project: o.project } : {}),
-    onStart: (t) => {
-      if (!o.json) console.error(`  Starting Cox for ${t.ref ?? t.root} in the background…`);
-    },
-  });
-}
-
-const print = (o: Common, value: unknown, text: () => string) => console.log(o.json ? JSON.stringify(value, null, 2) : text());
-
-/** Run a command; errors print as one line and set exit code 1. */
-const run =
-  <A extends unknown[]>(fn: (...a: A) => Promise<void>) =>
-  async (...a: A) => {
-    try {
-      await fn(...a);
-    } catch (err) {
-      console.error(`✖ ${(err as Error).message}`);
-      process.exitCode = 1;
-    }
-  };
-
-/** Parse `--field key=value` (repeatable). */
-const collect = (v: string, prev: Record<string, string> = {}) => {
-  const i = v.indexOf('=');
-  if (i < 1) throw new Error(`--field takes key=value (got "${v}")`);
-  return { ...prev, [v.slice(0, i).trim()]: v.slice(i + 1) };
-};
 
 interface WatchFlags extends Common {
   auto?: boolean;
@@ -136,9 +101,7 @@ export function registerGoal(program: Command) {
         if (!folder.exists) throw new Error(`${id} has no plan folder yet. It is written when the plan is ready.`);
         if (o.edit) {
           const file = path.join(folder.abs, 'plan.md');
-          const editor = process.env.VISUAL || process.env.EDITOR || 'vi';
-          const r = spawnSync(editor, [file], { stdio: 'inherit', shell: process.platform === 'win32' });
-          if (r.status !== 0) throw new Error(`${editor} exited with ${r.status}.`);
+          openInEditor(file);
           const after = await client.get<PlanFolderView>(`/goals/${id}/plan`);
           console.log(after.edited ? `✔ Saved. ${id} will follow your edits from its next step.` : '  No changes.');
           return;
@@ -302,12 +265,17 @@ export function registerStop(program: Command) {
     .action(
       run(async (o: { project?: string }) => {
         const t = resolveTarget(o.project);
-        const s = readSession(new ProjectPaths(t.root).sessionFile);
-        if (!s) return console.log(`Cox isn't running for ${t.ref ?? t.root}.`);
+        const file = new ProjectPaths(t.root).sessionFile;
+        const s = await liveSession(file);
+        if (!s) {
+          fs.rmSync(file, { force: true });
+          return console.log(`Cox isn't running for ${t.ref ?? t.root}.`);
+        }
         try {
           process.kill(s.pid, 'SIGTERM');
           console.log(`Stopped Cox for ${t.ref ?? t.root} (pid ${s.pid}).`);
         } catch {
+          fs.rmSync(file, { force: true });
           console.log(`Cox isn't running for ${t.ref ?? t.root} (stale session).`);
         }
       }),

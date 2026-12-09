@@ -21,10 +21,12 @@ export function QuickAddTask({
 }) {
   const openTask = useAppStore((s) => s.openTask)
   const [title, setTitle] = useState("")
+  const [busy, setBusy] = useState(false)
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!title.trim()) return
+    if (!title.trim() || busy) return
+    setBusy(true)
     try {
       const task = await taskApi.create({
         title: title.trim(),
@@ -35,6 +37,8 @@ export function QuickAddTask({
       openTask(task.id)
     } catch (err) {
       toast.error((err as Error).message)
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -52,7 +56,7 @@ export function QuickAddTask({
         type="submit"
         size="sm"
         variant="outline"
-        disabled={!title.trim()}
+        disabled={!title.trim() || busy}
       >
         <PlusIcon data-icon="inline-start" /> Add
       </Button>

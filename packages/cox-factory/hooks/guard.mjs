@@ -9,6 +9,19 @@ import { fileURLToPath } from 'node:url';
 
 const BLUEPRINT = path.join('.cox', 'blueprint', 'blueprint.yaml');
 
+/** Split on commas outside `{…}`, so a brace group like `{ts,tsx}` stays in one glob. */
+function splitOutsideBraces(s) {
+  const out = [];
+  let depth = 0, cur = '';
+  for (const c of s) {
+    if (c === '{') depth++;
+    else if (c === '}') depth = Math.max(0, depth - 1);
+    if (c === ',' && depth === 0) { out.push(cur); cur = ''; } else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
 /** Pull top-level list values out of blueprint.yaml without a YAML library: `key: [a, b]` or `key:\n  - a`. */
 export function readList(yaml, key) {
   const lines = yaml.split(/\r?\n/);
@@ -16,11 +29,11 @@ export function readList(yaml, key) {
   if (i < 0) return [];
   const unquote = (s) => s.trim().replace(/^['"]|['"]$/g, '');
   const inline = lines[i].replace(/#.*$/, '').match(/:\s*\[(.*)\]\s*$/);
-  if (inline) return inline[1].split(',').map(unquote).filter(Boolean);
+  if (inline) return splitOutsideBraces(inline[1]).map(unquote).filter(Boolean);
   const out = [];
   for (const l of lines.slice(i + 1)) {
     if (/^\s*(#.*)?$/.test(l)) continue;
-    const m = l.match(/^\s+-\s+(.+?)\s*(#.*)?$/);
+    const m = l.match(/^\s*-\s+(.+?)\s*(#.*)?$/);
     if (!m) break;
     out.push(unquote(m[1]));
   }
@@ -36,23 +49,34 @@ export function readScalar(yaml, parent, key) {
 
 /** gitignore-style glob → RegExp. A pattern without a slash matches the basename anywhere. */
 export function globToRegExp(glob) {
-  let g = glob.replace(/^\.\//, '');
-  const anchored = g.includes('/');
+  const g = glob.replace(/^\.\//, '');
+  return new RegExp(g.includes('/') ? `^${globBody(g)}$` : `(?:^|/)${globBody(g)}$`);
+}
+
+function globBody(g) {
   let re = '';
   for (let i = 0; i < g.length; i++) {
     const c = g[i];
+    if (c === '{') {
+      let depth = 0, end = -1;
+      for (let j = i; j < g.length && end < 0; j++) {
+        if (g[j] === '{') depth++;
+        else if (g[j] === '}' && --depth === 0) end = j;
+      }
+      if (end > 0) { re += `(?:${splitOutsideBraces(g.slice(i + 1, end)).map(globBody).join('|')})`; i = end; continue; }
+    }
     if (c === '*' && g[i + 1] === '*') {
       if (g[i + 2] === '/') { re += '(?:.*/)?'; i += 2; } else { re += '.*'; i += 1; }
     } else if (c === '*') re += '[^/]*';
     else if (c === '?') re += '[^/]';
     else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
-  return new RegExp(anchored ? `^${re}$` : `(?:^|/)${re}$`);
+  return re;
 }
 
 export const matchesAny = (rel, globs) => globs.some((g) => globToRegExp(g).test(rel));
 
-const SECRET_FILE = /(^|\/)(\.env(\.[\w-]+)?|.*\.pem|.*\.key|id_(rsa|ed25519|ecdsa)|\.npmrc|\.pypirc|credentials(\.json)?)$/;
+const SECRET_FILE = /(^|\/)(\.env(\.[\w.-]+)?|.*\.pem|.*\.key|id_(rsa|ed25519|ecdsa)|\.npmrc|\.pypirc|credentials(\.json)?)$/;
 const SECRET_OK = /\.(example|sample|template|dist)$/;
 const KEY_LITERALS = [
   [/AKIA[0-9A-Z]{16}/, 'AWS access key'],
@@ -74,8 +98,32 @@ const isSecretPath = (p) => SECRET_FILE.test(p) && !SECRET_OK.test(p);
 /** Text between a `(` already consumed at `i` and its matching `)`, skipping quoted parts. */
 function grabParen(s, i) {
   let depth = 1, j = i;
+  const heredocs = [];
   while (j < s.length && depth > 0) {
     const c = s[j];
+    if (c === '<' && s[j + 1] === '<' && s[j + 2] !== '<') {
+      let k = j + 2;
+      const strip = s[k] === '-';
+      if (strip) k++;
+      while (s[k] === ' ' || s[k] === '\t') k++;
+      let e = k; while (e < s.length && !/[\s;&|<>()]/.test(s[e])) e++;
+      heredocs.push({ delim: s.slice(k, e).replace(/['"\\]/g, ''), strip });
+      j = e; continue;
+    }
+    if (c === '\n' && heredocs.length) {
+      let at = j + 1;
+      for (const h of heredocs) {
+        while (at < s.length) {
+          const nl = s.indexOf('\n', at);
+          const line = s.slice(at, nl < 0 ? s.length : nl);
+          const done = (h.strip ? line.replace(/^\t+/, '') : line) === h.delim;
+          at = nl < 0 ? s.length : nl;
+          if (done) break;
+          at++;
+        }
+      }
+      heredocs.length = 0; j = at; continue;
+    }
     if (c === "'") { const k = s.indexOf("'", j + 1); j = k < 0 ? s.length : k + 1; continue; }
     if (c === '"') { let k = j + 1; while (k < s.length && s[k] !== '"') k += s[k] === '\\' ? 2 : 1; j = k + 1; continue; }
     if (c === '\\') { j += 2; continue; }
@@ -121,6 +169,11 @@ export function parseShell(cmd) {
     if (c === '\\' && i + 1 < cmd.length) { if (cmd[i + 1] !== '\n') { cur += cmd[i + 1]; has = true; } i += 2; continue; }
     if (c === '$' && cmd[i + 1] === '(') { i = sub(i + 2); cur += '$(…)'; has = true; continue; }
     if (c === '`') { i = tick(i + 1); cur += '`…`'; has = true; continue; }
+    if (c === '$' && cmd[i + 1] === '{') {
+      const k = cmd.indexOf('}', i);
+      const e = k < 0 ? cmd.length : k + 1;
+      cur += cmd.slice(i, e); has = true; i = e; continue;
+    }
     if (c === '#' && !has) { const k = cmd.indexOf('\n', i); i = k < 0 ? cmd.length : k; continue; }
     if (c === '>' || c === '<') {
       endWord();
@@ -175,7 +228,7 @@ function unwrap(words) {
       while (k < w.length && (w[k].startsWith('-') || /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[k]))) k += /^-(u|g|n|C)$/.test(w[k]) ? 2 : 1;
       w = w.slice(k); continue;
     }
-    if (head === 'timeout') { let k = 1; while (k < w.length && w[k].startsWith('-')) k++; w = w.slice(k + 1); continue; }
+    if (head === 'timeout') { let k = 1; while (k < w.length && w[k].startsWith('-')) k += /^(-s|-k|--signal|--kill-after)$/.test(w[k]) ? 2 : 1; w = w.slice(k + 1); continue; }
     if (head === 'xargs') { let k = 1; while (k < w.length && w[k].startsWith('-')) k += /^-[IdLnPsE]$/.test(w[k]) ? 2 : 1; w = w.slice(k); continue; }
     return [head, ...w.slice(1)];
   }
@@ -250,6 +303,7 @@ function checkGit(args, ctx) {
   const discard = 'This discards local changes and cannot be undone.';
   if (sub === 'reset' && long('--hard')) return { ask: discard };
   if (sub === 'clean' && (short('f') || long('--force'))) return { ask: discard };
+  if ((sub === 'checkout' || sub === 'switch') && (short('f') || long('--force', '--discard-changes'))) return { ask: discard };
   if (sub === 'checkout' && (pos.includes('.') || (rest.includes('--') && pos.length))) return { ask: discard };
   if (sub === 'restore' && !long('--staged') && (pos.length || long('--source'))) return { ask: discard };
   if (sub === 'stash' && (pos[0] === 'clear' || pos[0] === 'drop')) return { ask: 'This deletes stashed work for good.' };
@@ -261,11 +315,51 @@ function checkGit(args, ctx) {
 function deleteTarget(target, ctx) {
   const t = target;
   if (t === '/' || t === '~' || (t === '*' && ctx.rel(ctx.cwd) === '') || /^(~|\$HOME|\$\{HOME\})(\/|$)/.test(t)) return { block: `rm -r on ${t} is not allowed.` };
-  const r = ctx.rel(path.resolve(ctx.cwd, t));
+  const bare = /^[*?.[\]!^]+$/.test(path.basename(t)) && /[*?[]/.test(path.basename(t));
+  const r = ctx.rel(path.resolve(ctx.cwd, bare ? path.dirname(t) : t));
   if (r === '') return { block: `rm -r on the project root (${t}) is not allowed.` };
   if (r.startsWith('..') || path.isAbsolute(r)) return { block: `rm -r outside the project (${t}) is not allowed.` };
   if (r === '.git' || r.startsWith('.git/')) return { block: 'Deleting .git is not allowed.' };
   return null;
+}
+
+const MESSAGE_FLAGS = new Set(['-m', '--message', '--body', '--title']);
+/** Options that take a value, per pattern-first command (grep, rg, sed, awk, jq): their value is never the pattern. */
+const PATTERN_VALUE_FLAGS = {
+  grep: /^-[ABCmdD]$|^--(max-count|include|exclude|exclude-dir|context|after-context|before-context)$/,
+  rg: /^-[ABCmgtTjMrE]$|^--(max-count|glob|type|type-not|context|after-context|before-context|threads)$/,
+  sed: /^-[l]$/,
+  awk: /^-[vF]$/,
+  jq: /^--(arg|argjson|indent|tab)$/,
+};
+const PATTERN_SCRIPT_FLAG = /^-[a-zA-Z]*[ef]$|^--(regexp|file|from-file)$/;
+
+/** Indexes of words that are message text, search patterns or jq/sed/awk programs, not file paths. */
+function textWords(w, name) {
+  const skip = new Set();
+  for (let j = 1; j < w.length; j++) {
+    if (MESSAGE_FLAGS.has(w[j]) || (name === 'gh' && /^-[bt]$/.test(w[j]))) skip.add(j + 1);
+    else if (/^--(message|body|title)=/.test(w[j])) skip.add(j);
+  }
+  const valueFlag = PATTERN_VALUE_FLAGS[name];
+  if (valueFlag) {
+    let scripted = false;
+    for (let j = 1; j < w.length; j++) {
+      if (w[j] === '--') break;
+      if (!w[j].startsWith('-') || w[j] === '-') continue;
+      if (/^[<>]+$/.test(w[j])) { j++; continue; }
+      if (name !== 'jq' && PATTERN_SCRIPT_FLAG.test(w[j])) { scripted = true; if (/^-[a-zA-Z]*e$|^--regexp$/.test(w[j])) skip.add(j + 1); j++; continue; }
+      if (valueFlag.test(w[j])) j += w[j] === '--arg' || w[j] === '--argjson' ? 2 : 1;
+    }
+    if (!scripted) {
+      for (let j = 1; j < w.length; j++) {
+        if (/^[<>]+$/.test(w[j - 1] ?? '')) continue;
+        if (w[j].startsWith('-') && w[j] !== '-') { if (valueFlag.test(w[j])) j += w[j] === '--arg' || w[j] === '--argjson' ? 2 : 1; continue; }
+        skip.add(j); break;
+      }
+    }
+  }
+  return skip;
 }
 
 function checkSimple(words, ctx, depth) {
@@ -286,10 +380,12 @@ function checkSimple(words, ctx, depth) {
     return null;
   }
 
-  // Secrets: any piece of any word naming a secret file, unless the command only names it.
+  // Secrets: any piece of any word in a path position, unless the command only names it.
   const namesOnly = NAMES_ONLY.has(name) || (name === 'git' && GIT_NAMES_ONLY.has(args.find((a) => !a.startsWith('-')) ?? ''));
+  const text = textWords(w, name);
   for (let j = 0; j < w.length; j++) {
     const isRedirectTarget = j > 0 && /^[<>]+$/.test(w[j - 1]);
+    if (text.has(j) && !isRedirectTarget) continue;
     if (namesOnly && !isRedirectTarget) continue;
     for (const p of pieces(w[j])) {
       if (!isSecretPath(p)) continue;

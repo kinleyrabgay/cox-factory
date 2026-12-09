@@ -579,8 +579,6 @@ export class GoalRunner {
     }
   }
 
-  // ---------- security ----------
-
   // ---------- workspace (own branch + folder per goal) ----------
 
   /**
@@ -1003,6 +1001,7 @@ export class GoalRunner {
   /** Building finished: full scan (incl. dependencies), then Security review or straight to Testing. Returns false if the goal stopped. */
   private async afterBuilding(goal: Goal): Promise<boolean> {
     await this.updateRisk(goal.id, { dependencies: true });
+    if (this.interrupted(goal.id)) return false;
     const fresh = this.require(goal.id);
     if (this.needsSecurity(fresh) && fresh.securityReviewedRound !== fresh.round) {
       this.set(goal.id, { status: GoalStatus.Securing });
@@ -1057,6 +1056,7 @@ export class GoalRunner {
     }
     this.set(goal.id, { securityReviewedRound: goal.round });
     await this.updateRisk(goal.id);
+    if (this.interrupted(goal.id)) return 'stop';
     const fresh = this.require(goal.id);
 
     const bugs = this.tasksOf(goal.id).filter((t) => WORK_KINDS.includes(t.kind) && OPEN.includes(t.status));

@@ -1,5 +1,9 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { assess, MONEY_PATTERNS, parseDiff } from '../packages/cox-factory/skills/cox-mode/risk.mjs';
+import { assess, MONEY_PATTERNS, parseDiff, readList } from '../packages/cox-factory/skills/cox-mode/risk.mjs';
 
 const f = (path: string, added: string[] = ['x'], removedLines: string[] = []) => ({ path, added, removed: removedLines.length, removedLines });
 
@@ -47,5 +51,68 @@ describe('risk.mjs: passes decided from the diff', () => {
   it('parses a unified=0 diff', () => {
     const d = parseDiff('diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1,2 @@\n-old\n+new\n+more\n');
     expect(d).toEqual([{ path: 'src/a.ts', added: ['new', 'more'], removed: 1, removedLines: ['old'] }]);
+  });
+});
+
+const RISK = path.resolve(__dirname, '../packages/cox-factory/skills/cox-mode/risk.mjs');
+const g = (cwd: string, ...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' });
+const repo = (branch: string) => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'risk-'));
+  g(d, 'init', '-q', '-b', branch);
+  fs.mkdirSync(path.join(d, 'src/auth'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'src/auth/login.ts'), 'export const a = 1;\n');
+  g(d, 'add', '-A');
+  g(d, 'commit', '-qm', 'init');
+  return d;
+};
+const run = (cwd: string, ...a: string[]) => spawnSync(process.execPath, [RISK, ...a], { cwd, encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: cwd } });
+
+describe('risk.mjs: reviewed fixes', () => {
+  it('a delete-only diff still counts the file and its path', () => {
+    const d = parseDiff('diff --git a/src/auth/login.ts b/src/auth/login.ts\ndeleted file mode 100644\n--- a/src/auth/login.ts\n+++ /dev/null\n@@ -1 +0,0 @@\n-export const a = 1;\n');
+    expect(d).toEqual([{ path: 'src/auth/login.ts', added: [], removed: 1, removedLines: ['export const a = 1;'] }]);
+    expect(assess(d)).toMatchObject({ files: 1, security: true });
+  });
+  it('removed lines that look like headers are still counted', () => {
+    const d = parseDiff('diff --git a/a.sql b/a.sql\n--- a/a.sql\n+++ b/a.sql\n@@ -1 +1 @@\n--- comment\n+++ other\n');
+    expect(d[0]).toMatchObject({ removed: 1, added: ['++ other'] });
+  });
+  it('block lists need no indented dashes; brace globs survive inline lists', () => {
+    expect(readList('security_paths:\n- a.ts\n', 'security_paths')).toEqual(['a.ts']);
+    const yaml = 'security_paths: ["src/**/*.{ts,tsx}"]\n';
+    expect(readList(yaml, 'security_paths')).toEqual(['src/**/*.{ts,tsx}']);
+    expect(assess([f('src/x/y.tsx')], yaml).reasons.security).toContain('src/x/y.tsx: security path');
+  });
+  it('deleting src/auth/login.ts in a real repo is flagged', () => {
+    const d = repo('main');
+    g(d, 'rm', '-q', 'src/auth/login.ts');
+    const r = run(d, 'main');
+    expect(r.status).toBe(0);
+    expect(JSON.parse(r.stdout)).toMatchObject({ files: 1, security: true });
+  });
+  it('a new dotfile keeps its leading dot', () => {
+    const d = repo('main');
+    fs.mkdirSync(path.join(d, '.github/workflows'), { recursive: true });
+    fs.writeFileSync(path.join(d, '.github/workflows/x.yml'), 'a: 1\n');
+    const out = JSON.parse(run(d, 'main').stdout);
+    expect(out.reasons.security).toContain('.github/workflows/x.yml: security path');
+  });
+  it('a missing base fails loudly instead of reporting an empty diff', () => {
+    const d = repo('trunk');
+    const r = run(d, 'nope');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/git merge-base/);
+    expect(r.stdout).toBe('');
+  });
+  it('falls back to origin/<base> when the local base is missing', () => {
+    const origin = repo('main');
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), 'risk-clone-'));
+    g(d, 'clone', '-q', origin, '.');
+    g(d, 'checkout', '-q', '-b', 'feat');
+    g(d, 'branch', '-D', 'main');
+    fs.writeFileSync(path.join(d, 'a.ts'), 'x\n');
+    const r = run(d);
+    expect(r.status, r.stderr).toBe(0);
+    expect(JSON.parse(r.stdout)).toMatchObject({ files: 1 });
   });
 });

@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import type { Command } from 'commander';
 import { width } from '../tui/screen.js';
 import { CoxClient } from './client.js';
@@ -37,12 +38,27 @@ export const run =
     }
   };
 
-/** Parse `--field key=value` (repeatable). */
-export const collect = (v: string, prev: Record<string, string> = {}) => {
-  const i = v.indexOf('=');
-  if (i < 1) throw new Error(`--field takes key=value (got "${v}")`);
-  return { ...prev, [v.slice(0, i).trim()]: v.slice(i + 1) };
-};
+/** Parse a repeatable `key=value` option (`--field`, `--env`, `--header`) into an object. */
+export const collectFor =
+  (flag: string) =>
+  (v: string, prev: Record<string, string> = {}) => {
+    const i = v.indexOf('=');
+    if (i < 1) throw new Error(`${flag} takes key=value (got "${v}")`);
+    return { ...prev, [v.slice(0, i).trim()]: v.slice(i + 1) };
+  };
+
+export const collect = collectFor('--field');
+
+/** Open `file` in $VISUAL/$EDITOR (which may carry arguments, e.g. `code --wait`) and wait for it to close. */
+export function openInEditor(file: string): void {
+  const editor = process.env.VISUAL || process.env.EDITOR || 'vi';
+  const parts = (editor.match(/"[^"]*"|'[^']*'|\S+/g) ?? []).map((p) => p.replace(/^(["'])(.*)\1$/, '$2'));
+  const [cmd, ...args] = parts;
+  if (!cmd) throw new Error('$VISUAL/$EDITOR is empty.');
+  const r = spawnSync(cmd, [...args, file], { stdio: 'inherit', shell: process.platform === 'win32' });
+  if (r.error) throw new Error(`Couldn't start ${editor}: ${r.error.message}`);
+  if (r.status !== 0) throw new Error(`${editor} exited with ${r.status}.`);
+}
 
 /** Repeatable plain option (`--tag a --tag b`). */
 export const many = (v: string, prev: string[] = []) => [...prev, v];

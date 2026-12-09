@@ -2,6 +2,7 @@ import { HostTool, PermissionMode, ToolName } from '../../shared/enums.js';
 import type { Config } from '../../shared/types/index.js';
 import { HOST_TOOL_PREFIX } from '../config/constants.js';
 import { MCP_TOOL_PREFIX } from '../../shared/constants.js';
+import { commandSegments } from '../security/git-action.js';
 
 /** Approval groups that "Always allow" applies to. */
 export const ApprovalGroup = {
@@ -23,12 +24,9 @@ const WRITES = new Set<string>([ToolName.Edit, ToolName.Write, ToolName.MultiEdi
 /** In-app browser tools that only look or move between pages; the rest act on the page. */
 const BROWSER_READ = new Set<string>([HostTool.BrowserOpen, HostTool.BrowserSnapshot, HostTool.BrowserConsole, HostTool.BrowserWaitFor, HostTool.BrowserBack]);
 
-/** First `alwaysAsk` pattern that starts any command segment (split on ; && || | newlines), or null. */
+/** First `alwaysAsk` pattern that starts any command segment (see commandSegments), or null. */
 export function matchesAlwaysAsk(command: string, patterns: string[]): string | null {
-  const segments = command.split(/;|&&|\|\||\||\n/).map((s) => s.trim().replace(/\s+/g, ' '));
-  for (const seg of segments) {
-    // Strip leading env assignments and common wrappers, e.g. `FOO=1 sudo git push`.
-    const cmd = seg.replace(/^(\w+=\S*\s+)*/, '').replace(/^(sudo|command|exec|env)\s+/, '');
+  for (const cmd of commandSegments(command)) {
     for (const p of patterns) {
       if (cmd === p || cmd.startsWith(p + ' ')) return p;
     }

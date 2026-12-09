@@ -353,6 +353,10 @@ describe('OpenAI-compatible adapter', () => {
     expect(() => insideCwd(cwd, '../etc/passwd')).toThrow(/outside/);
     expect(() => insideCwd(cwd, '/etc/passwd')).toThrow(/outside/);
     expect(insideCwd(cwd, 'src/a.ts')).toBe(path.join(cwd, 'src/a.ts'));
+    expect(insideCwd(cwd, '..foo')).toBe(path.join(cwd, '..foo'));
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'cox-out-'));
+    fs.symlinkSync(outside, path.join(cwd, 'link'));
+    expect(() => insideCwd(cwd, 'link/secret')).toThrow(/outside/);
     const bot = { tools: [ToolName.Read] } as unknown as Bot;
     expect(builtinTools({ bot, cwd }).map((t) => t.name)).toEqual(['read_file']);
   });

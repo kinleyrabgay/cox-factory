@@ -41,8 +41,10 @@ function Todos() {
     try {
       await fn()
       if (ok) toast.success(ok)
+      return true
     } catch (e) {
       toast.error((e as Error).message)
+      return false
     } finally {
       setBusy(false)
     }
@@ -50,9 +52,10 @@ function Todos() {
 
   const add = () => {
     const t = text.trim()
-    if (!t) return
-    setText("")
-    void act(() => todoApi.add(t))
+    if (!t || busy) return
+    void act(() => todoApi.add(t)).then((added) => {
+      if (added) setText("")
+    })
   }
 
   return (
@@ -99,7 +102,7 @@ function Todos() {
   )
 }
 
-function TodoRow({ todo: t, busy, act }: { todo: Todo; busy: boolean; act: (fn: () => Promise<unknown>, ok?: string) => Promise<void> }) {
+function TodoRow({ todo: t, busy, act }: { todo: Todo; busy: boolean; act: (fn: () => Promise<unknown>, ok?: string) => Promise<boolean> }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(t.text)
   const save = () => {

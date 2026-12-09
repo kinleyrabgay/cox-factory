@@ -74,7 +74,6 @@ function partitionTree(rootDir: string, files: string[]): Part[] {
   for (const f of files) {
     const d = dirOf(f);
     direct.set(d, [...(direct.get(d) ?? []), f]);
-    // Register every directory between the file and the package root.
     let cur = d;
     while (true) {
       count.set(cur, (count.get(cur) ?? 0) + 1);

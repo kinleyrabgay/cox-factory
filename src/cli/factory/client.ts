@@ -179,7 +179,8 @@ export class CoxClient {
         if (done) return;
         buf += decoder.decode(value, { stream: true });
         for (const msg of parseSse(buf)) onMessage(msg);
-        buf = buf.slice(buf.lastIndexOf('\n\n') + 2);
+        const end = buf.lastIndexOf('\n\n');
+        if (end >= 0) buf = buf.slice(end + 2);
       }
     } catch (err) {
       if ((err as Error).name === 'AbortError') return;

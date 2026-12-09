@@ -80,7 +80,6 @@ async function doSync(root: string, opts: SyncOptions): Promise<SyncSummary> {
     .map((m) => m.id);
   for (const id of Object.keys(prev?.modules ?? {})) if (!graph.modules[id]) modulesChanged.push(id);
 
-  // Cards: regenerate, refresh hashes, or report.
   const regen: string[] = [];
   const cardsRefreshed: string[] = [];
   const missing: string[] = [];

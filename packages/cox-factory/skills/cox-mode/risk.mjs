@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // cox-factory risk: decide from the diff, not from judgement, whether a change needs the security
-// pass and the adversary (interrogate) pass, and whether it is small enough for the bug-fix fast lane.
+// pass and the adversary (interrogate) pass, and whether it fits the bug-fix fast lane or /cox-lite.
 //
 //   node <this folder>/risk.mjs [base]          # prints JSON; base defaults to the blueprint's git.base or main
 //
@@ -17,6 +17,19 @@ import { fileURLToPath } from 'node:url';
 // Self-contained (no imports from the plugin) so it works wherever the skill folder is copied:
 // the plugin, a project's .claude/skills, or Cox's skill library.
 
+/** Split on commas outside `{…}`, so a brace group like `{ts,tsx}` stays in one glob. */
+function splitOutsideBraces(s) {
+  const out = [];
+  let depth = 0, cur = '';
+  for (const c of s) {
+    if (c === '{') depth++;
+    else if (c === '}') depth = Math.max(0, depth - 1);
+    if (c === ',' && depth === 0) { out.push(cur); cur = ''; } else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
 /** Top-level list values from blueprint.yaml: `key: [a, b]` or `key:` followed by `  - a` lines. */
 export function readList(yaml, key) {
   const lines = yaml.split(/\r?\n/);
@@ -24,11 +37,11 @@ export function readList(yaml, key) {
   if (i < 0) return [];
   const unquote = (s) => s.trim().replace(/^['"]|['"]$/g, '');
   const inline = lines[i].replace(/#.*$/, '').match(/:\s*\[(.*)\]\s*$/);
-  if (inline) return inline[1].split(',').map(unquote).filter(Boolean);
+  if (inline) return splitOutsideBraces(inline[1]).map(unquote).filter(Boolean);
   const out = [];
   for (const l of lines.slice(i + 1)) {
     if (/^\s*(#.*)?$/.test(l)) continue;
-    const m = l.match(/^\s+-\s+(.+?)\s*(#.*)?$/);
+    const m = l.match(/^\s*-\s+(.+?)\s*(#.*)?$/);
     if (!m) break;
     out.push(unquote(m[1]));
   }
@@ -41,16 +54,28 @@ const readScalar = (yaml, parent, key) =>
 /** gitignore-style glob → RegExp; a pattern without a slash matches the basename anywhere. */
 function globToRegExp(glob) {
   const g = glob.replace(/^\.\//, '');
+  return new RegExp(g.includes('/') ? `^${globBody(g)}$` : `(?:^|/)${globBody(g)}$`);
+}
+
+function globBody(g) {
   let re = '';
   for (let i = 0; i < g.length; i++) {
     const c = g[i];
+    if (c === '{') {
+      let depth = 0, end = -1;
+      for (let j = i; j < g.length && end < 0; j++) {
+        if (g[j] === '{') depth++;
+        else if (g[j] === '}' && --depth === 0) end = j;
+      }
+      if (end > 0) { re += `(?:${splitOutsideBraces(g.slice(i + 1, end)).map(globBody).join('|')})`; i = end; continue; }
+    }
     if (c === '*' && g[i + 1] === '*') {
       if (g[i + 2] === '/') { re += '(?:.*/)?'; i += 2; } else { re += '.*'; i += 1; }
     } else if (c === '*') re += '[^/]*';
     else if (c === '?') re += '[^/]';
     else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
-  return new RegExp(g.includes('/') ? `^${re}$` : `(?:^|/)${re}$`);
+  return re;
 }
 const matchesAny = (p, globs) => globs.some((g) => globToRegExp(g).test(p));
 
@@ -125,14 +150,28 @@ export function assess(files, yaml = '') {
   };
 }
 
-/** Parse `git diff --unified=0` into [{ path, added, removed }]. */
+/** Parse `git diff --unified=0 --src-prefix=a/ --dst-prefix=b/` into [{ path, added, removed }]; deleted files count under their old path. */
 export function parseDiff(text) {
   const out = [];
   let cur = null;
+  let header = false;
+  let oldPath = null;
   for (const l of String(text).split('\n')) {
-    const m = l.match(/^\+\+\+ b\/(.+)$/);
-    if (m) { cur = { path: m[1], added: [], removed: 0, removedLines: [] }; out.push(cur); continue; }
-    if (!cur || l.startsWith('+++') || l.startsWith('---')) continue;
+    const g = l.match(/^diff --git a\/(.+?) b\/(.+)$/);
+    if (g) { cur = { path: g[2], added: [], removed: 0, removedLines: [] }; out.push(cur); header = true; oldPath = null; continue; }
+    if (header) {
+      if (l.startsWith('@@')) { header = false; continue; }
+      const o = l.match(/^--- a\/(.+)$/);
+      if (o) { oldPath = o[1]; continue; }
+      const n = l.match(/^\+\+\+ (?:b\/(.+)|\/dev\/null)$/);
+      if (n) cur.path = n[1] ?? oldPath ?? cur.path;
+      continue;
+    }
+    if (!cur) {
+      const m = l.match(/^\+\+\+ b\/(.+)$/);
+      if (m) { cur = { path: m[1], added: [], removed: 0, removedLines: [] }; out.push(cur); }
+      continue;
+    }
     if (l.startsWith('+')) cur.added.push(l.slice(1));
     else if (l.startsWith('-')) { cur.removed++; cur.removedLines.push(l.slice(1)); }
   }
@@ -157,11 +196,22 @@ function main() {
   try { yaml = fs.readFileSync(path.join(root, '.cox', 'blueprint', 'blueprint.yaml'), 'utf8'); } catch { /* none */ }
   const base = process.argv[2] ?? readScalar(yaml, 'git', 'base') ?? 'main';
   const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  const mb = git(['merge-base', base, 'HEAD']).stdout.trim() || base;
+  const must = (args, ok = [0]) => {
+    const r = git(args);
+    if (!ok.includes(r.status)) {
+      process.stderr.write(`risk.mjs: git ${args.join(' ')} failed${r.error ? `: ${r.error.message}` : `:\n${r.stderr}`}\n`);
+      process.exit(1);
+    }
+    return r.stdout;
+  };
+  const exists = (ref) => git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).status === 0;
+  const start = exists(base) || !exists(`origin/${base}`) ? base : `origin/${base}`;
+  const mb = must(['merge-base', start, 'HEAD']).trim();
+  const P = ['--src-prefix=a/', '--dst-prefix=b/', '--unified=0'];
   // Committed work since the base, uncommitted edits, and new files (without touching the index).
-  let diff = git(['diff', '--unified=0', mb]).stdout;
-  for (const f of git(['ls-files', '--others', '--exclude-standard']).stdout.split('\n').filter(Boolean))
-    diff += git(['diff', '--no-index', '--unified=0', '/dev/null', f]).stdout.replace(/^\+\+\+ b\/\.?\/?/m, '+++ b/');
+  let diff = must(['diff', ...P, mb]);
+  for (const f of must(['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean))
+    diff += must(['diff', '--no-index', ...P, '/dev/null', f], [0, 1]).replace(/^\+\+\+ b\/(\.\/)?/m, '+++ b/');
   // Say what is not counted, so nobody has to read this file to trust the numbers.
   console.log(JSON.stringify({ base: mb, ...assess(parseDiff(diff), yaml), notCounted: ['.plan/**', '*.md', '*.txt', '*.snap (lines only)'] }, null, 2));
 }

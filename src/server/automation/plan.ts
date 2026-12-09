@@ -76,7 +76,6 @@ export function newSentryIssues<T extends { id: string }>(issues: T[], seen: str
   if (!seen) return { fresh: [], seen: ids };
   const known = new Set(seen);
   const fresh = issues.filter((i) => !known.has(i.id));
-  // Keep the memory bounded.
   return { fresh, seen: [...new Set([...ids, ...seen])].slice(0, 500) };
 }
 
@@ -88,7 +87,7 @@ export function movedCards<T extends { id: string; status?: string | null }>(
   const next: Record<string, string> = {};
   for (const i of items) next[i.id] = i.status ?? '';
   if (!snapshot) return { moved: [], snapshot: next };
-  // Cards new to the board count as moved only if they appear straight into a column (not on first look).
+  // Only cards already in the snapshot whose status changed count as moved; new cards don't.
   const moved = items.filter((i) => i.id in snapshot && snapshot[i.id] !== (i.status ?? ''));
   return { moved, snapshot: next };
 }

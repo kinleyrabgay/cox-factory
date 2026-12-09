@@ -21,6 +21,9 @@ export interface ResolvedAttachment extends Attachment {
   relPath: string;
 }
 
+/** Where an upload's bytes live; a file called like the metadata file goes in a subfolder so they can't collide. */
+const storedPath = (folder: string, name: string) => (name === META_FILE ? path.join(folder, 'files', name) : path.join(folder, name));
+
 export const isUploadId = (id: string) => ID_PATTERN.test(id);
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1)} MB`;
@@ -62,7 +65,9 @@ export class UploadStore {
     };
     const folder = path.join(this.dir, id);
     fs.mkdirSync(folder, { recursive: true });
-    fs.writeFileSync(path.join(folder, name), bytes);
+    const stored = storedPath(folder, name);
+    fs.mkdirSync(path.dirname(stored), { recursive: true });
+    fs.writeFileSync(stored, bytes);
     writeJson(path.join(folder, META_FILE), { ...attachment, createdAt: new Date().toISOString() });
     return attachment;
   }
@@ -71,7 +76,7 @@ export class UploadStore {
     if (!isUploadId(id)) return undefined;
     const meta = readJson<Attachment | null>(path.join(this.dir, id, META_FILE), null);
     if (!meta || meta.id !== id) return undefined;
-    const file = path.join(this.dir, id, safeName(meta.name));
+    const file = storedPath(path.join(this.dir, id), safeName(meta.name));
     if (!fs.existsSync(file)) return undefined;
     const { id: _id, name, mime, size, kind, width, height } = meta;
     return {

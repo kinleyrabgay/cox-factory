@@ -118,10 +118,10 @@ export class ContextReader {
   resolveModule(target: string): ModuleNode | null {
     const g = this.need();
     const t = target.trim().replace(/^\.\//, '').replace(/\/$/, '').split('#')[0]!.replace(/:\d+$/, '');
-    if (g.modules[t]) return g.modules[t]!;
+    if (Object.hasOwn(g.modules, t)) return g.modules[t]!;
     const byDir = Object.values(g.modules).find((m) => m.dir === t);
     if (byDir) return byDir;
-    const owner = g.fileModule[t];
+    const owner = Object.hasOwn(g.fileModule, t) ? g.fileModule[t] : undefined;
     return owner ? g.modules[owner]! : null;
   }
 
@@ -267,8 +267,8 @@ export class ContextReader {
     const g = this.need();
     const t = target.trim().replace(/^\.\//, '');
     const file = t.split('#')[0]!.replace(/:\d+$/, '');
-    if (g.files[file]) return [file];
-    if (g.modules[t]) return g.modules[t]!.files;
+    if (Object.hasOwn(g.files, file)) return [file];
+    if (Object.hasOwn(g.modules, t)) return g.modules[t]!.files;
     const byDir = Object.values(g.modules).find((m) => m.dir === t.replace(/\/$/, ''));
     if (byDir) return byDir.files;
     const named = Object.values(g.files)
@@ -292,7 +292,7 @@ export class ContextReader {
     const g = this.need();
     const d = Math.max(1, Math.min(depth, 5));
     const verb = direction === 'down' ? 'uses' : 'is used by';
-    if (g.modules[target]) {
+    if (Object.hasOwn(g.modules, target)) {
       const out = [`${target} ${verb}:`];
       const seen = new Set([target]);
       const walk = (id: string, level: number) => {
@@ -310,7 +310,7 @@ export class ContextReader {
     const start = this.targetFiles(target);
     if (!start.length) return `Nothing matches "${target}".`;
     const rev = direction === 'up' ? this.reverse() : null;
-    const next = (f: string) => (direction === 'down' ? g.files[f]?.imports ?? [] : rev!.get(f) ?? []);
+    const next = (f: string) => (direction === 'down' ? (Object.hasOwn(g.files, f) ? g.files[f]!.imports : []) : rev!.get(f) ?? []);
     const out = [`${start.length === 1 ? start[0] : `${target} (${start.length} files)`} ${verb}:`];
     const seen = new Set(start);
     const walk = (f: string, level: number) => {
@@ -330,7 +330,7 @@ export class ContextReader {
   impactSet(files: string[]): { files: string[]; modules: string[]; tests: string[] } {
     const g = this.need();
     const rev = this.reverse();
-    const start = files.map((f) => f.replace(/^\.\//, '')).filter((f) => g.files[f]);
+    const start = files.map((f) => f.replace(/^\.\//, '')).filter((f) => Object.hasOwn(g.files, f));
     const seen = new Set(start);
     const queue = start.map((f) => ({ f, level: 0 }));
     while (queue.length) {
@@ -353,8 +353,8 @@ export class ContextReader {
 
   impact(files: string[]): string {
     const g = this.need();
-    const known = files.map((f) => f.replace(/^\.\//, '')).filter((f) => g.files[f]);
-    const unknown = files.filter((f) => !g.files[f.replace(/^\.\//, '')]);
+    const known = files.map((f) => f.replace(/^\.\//, '')).filter((f) => Object.hasOwn(g.files, f));
+    const unknown = files.filter((f) => !Object.hasOwn(g.files, f.replace(/^\.\//, '')));
     if (!known.length) return `None of these files are indexed: ${files.join(', ')}`;
     const r = this.impactSet(known);
     const out = [`Changed: ${known.join(', ')}`];

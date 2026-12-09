@@ -187,3 +187,11 @@ describe('context export', () => {
     expect(upsertContextBlock('', 'x')).toContain(EXPORT_START);
   });
 });
+
+describe('sync with the daily budget spent', () => {
+  it('rejects instead of throwing synchronously', async () => {
+    const svc = new ContextService({ root: repo(), settings: settings(), generator: () => fakeGenerator(), dayRemaining: () => 0 });
+    const p = svc.sync({ cards: true });
+    await expect(p).rejects.toThrow(/budget/);
+  });
+});

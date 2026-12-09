@@ -4,7 +4,10 @@ export function plainText(md: string, max = 180): string {
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/^\s*\|.*\|\s*$/gm, ' ') // tables
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1') // links/images → their text
-    .replace(/[#>*_`~|]/g, '')
+    .replace(/^\s*(?:#{1,6}|>)+\s*/gm, '')
+    .replace(/(\*{1,3}|~~)(?=\S)([^\n]*?\S)\1/g, '$2')
+    .replace(/(?<![\w])(_{1,3})(?=\S)([^\n]*?\S)\1(?![\w])/g, '$2')
+    .replace(/`/g, '')
     .replace(/^\s*[-+]\s+/gm, '')
     .replace(/\s+/g, ' ')
     .trim();

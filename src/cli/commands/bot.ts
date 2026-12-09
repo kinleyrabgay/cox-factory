@@ -118,7 +118,7 @@ export function registerBot(program: Command) {
     run(async (name: string, o: EditFlags & { skill?: string[] }) => {
       const client = await connect(o);
       let b = await client.post<Bot>('/bots', { name, role: o.role ?? 'custom', reportsTo: o.reportsTo && clearable(o.reportsTo) ? o.reportsTo : 'team-lead' });
-      const patch: Record<string, unknown> = patchOf({ ...o, role: undefined, reportsTo: undefined });
+      const patch: Record<string, unknown> = patchOf({ ...o, role: undefined, reportsTo: o.reportsTo !== undefined && !clearable(o.reportsTo) ? o.reportsTo : undefined });
       if (o.skill?.length) patch['skills'] = o.skill;
       if (Object.keys(patch).length) b = await client.patch<Bot>(`/bots/${enc(b.id)}`, patch);
       print(o, b, () => `✔ Added ${b.name} (${b.id}). Talk to it: cox chat ${b.id}`);

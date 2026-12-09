@@ -12,7 +12,7 @@ import { label, type IntakeService } from '../intake.service.js';
 import { outgoingReply, workflowMessage, type CardSpec } from './cards.js';
 
 export const TEAMS_INBOUND_PATH = '/teams/inbound';
-const BODY_MAX = 64 * 1024;
+export const BODY_MAX = 64 * 1024;
 const RATE_WINDOW_MS = 60_000;
 const RATE_MAX = 30;
 const SEEN_MAX = 500;
@@ -111,7 +111,6 @@ export class TeamsService {
     writeJson(this.deps.configFile, parsed.data);
     this.audit(by, 'Teams settings changed', { enabled: parsed.data.enabled, users: parsed.data.users.map((u) => `${u.name} (${u.role})`) });
     if (patch.users) {
-      // Someone just added is no longer "unknown".
       this.state.unknown = this.state.unknown.filter((u) => !ids.has(u.id));
       this.save();
     }
@@ -324,8 +323,10 @@ export function cleanTeamsText(html: string): string {
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (all, e: string) => {
       const k = e.toLowerCase();
       if (k in ENTITIES) return ENTITIES[k]!;
-      if (k.startsWith('#x')) return String.fromCodePoint(parseInt(k.slice(2), 16));
-      if (k.startsWith('#')) return String.fromCodePoint(Number(k.slice(1)));
+      if (k.startsWith('#')) {
+        const cp = k.startsWith('#x') ? parseInt(k.slice(2), 16) : Number(k.slice(1));
+        return cp <= 0x10ffff ? String.fromCodePoint(cp) : all;
+      }
       return all;
     })
     .replace(/[ \t ]+/g, ' ')

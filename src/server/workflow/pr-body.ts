@@ -29,8 +29,10 @@ export function testsLine(tasks: Task[]): string | null {
   return done === qa.length ? `QA passed (${qa.length} ${qa.length === 1 ? 'task' : 'tasks'})` : `QA: ${done} of ${qa.length} tasks passed`;
 }
 
-/** Default PR body: the Team Lead's report, what it closes/fixes, security and test status. */
-/** `sections` (e.g. the Proof section) go after the checks, before the footer. */
+/**
+ * Default PR body: the Team Lead's report, what it closes/fixes, security and test status.
+ * `sections` (e.g. the Proof section) go after the checks, before the footer.
+ */
 export function buildPrBody(goal: Goal, tasks: Task[], openFindings: number, prRepo?: string, sections: string[] = []): string {
   const parts: string[] = [];
   const report = goal.summary.trim() || goal.plan.trim() || goal.brief.trim();

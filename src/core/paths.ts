@@ -62,11 +62,11 @@ export class ProjectPaths {
   get schedulesFile() { return path.join(this.dir, 'schedules.json'); }
   /** Team triggers (committed; each runs on its owner's machine). */
   get triggersFile() { return path.join(this.dir, 'triggers.json'); }
-  /** Scheduler/trigger bookkeeping: last runs, seen issues, presence (local). */
   /** Personal schedules (local, default). */
   get personalSchedulesFile() { return path.join(this.runs, 'schedules.json'); }
   /** Personal triggers (local, default). */
   get personalTriggersFile() { return path.join(this.runs, 'triggers.json'); }
+  /** Scheduler/trigger bookkeeping: last runs, seen issues, presence (local). */
   get automationStateFile() { return path.join(this.runs, 'automation-state.json'); }
   /** One row per automation run (local). */
   get automationHistoryFile() { return path.join(this.runs, 'automation.jsonl'); }

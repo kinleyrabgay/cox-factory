@@ -97,7 +97,7 @@ function NewGoalForm({ onDone, initialBrief }: { onDone: () => void; initialBrie
   /** Same goal, started by a schedule instead of now. */
   const scheduleGoal = async () => {
     const what = brief.trim() || template?.name || ""
-    if (!what) return
+    if (!what || busy || budgetBad) return
     setBusy(true)
     try {
       await automationApi.createSchedule({

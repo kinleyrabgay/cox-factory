@@ -11,7 +11,7 @@ import { detectApp, portArgs } from '../src/server/proof/devserver.js';
 import { decodePng, diffPercent, encodeGif, fit, type Bitmap } from '../src/server/proof/image.js';
 import { PROOF_MARK, ProofService } from '../src/server/proof/proof.service.js';
 import { PROOF_BRANCH, publishProof, rawUrl } from '../src/server/proof/publish.js';
-import { cleanScenario, isAppPath, parseScenarios, stepLabel } from '../src/server/proof/scenario.js';
+import { cleanScenario, isAppPath, parseScenarios, resolveAppUrl, stepLabel } from '../src/server/proof/scenario.js';
 import { buildPrBody } from '../src/server/workflow/pr-body.js';
 
 const tmp = (p: string) => fs.mkdtempSync(path.join(os.tmpdir(), p));
@@ -153,6 +153,10 @@ describe('proof scenarios', () => {
     expect(cleanScenario({ name: 'x', path: 'https://evil.example/' })).toBeNull();
     expect(isAppPath('http://localhost:3000/a')).toBe(true);
     expect(isAppPath('//evil.example')).toBe(false);
+    expect(isAppPath('/\\evil.example')).toBe(false);
+    expect(isAppPath('/a\nb')).toBe(false);
+    expect(resolveAppUrl('/a', 'http://localhost:3000')).toBe('http://localhost:3000/a');
+    expect(() => resolveAppUrl('//evil.example', 'http://localhost:3000')).toThrow(/outside/);
     expect(stepLabel({ action: 'click', target: 'text=Save' })).toBe('Click Save');
   });
 });

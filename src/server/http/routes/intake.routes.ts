@@ -1,11 +1,12 @@
 import type { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { AuditKind } from '../../../shared/enums.js';
 import type { PrReviewComment, PrReviewEvent, TeamsConfig, TrackerHandoffInput, TrackerId, TrackerIssueFilters } from '../../../shared/types/index.js';
 import type { HumanAudit } from '../../services/audit.service.js';
 import type { TrackerService } from '../../integrations/issues/tracker.service.js';
 import { TrackerError } from '../../integrations/issues/tracker-client.js';
 import type { TeamsService } from '../../intake/teams/teams.service.js';
-import { TEAMS_INBOUND_PATH } from '../../intake/teams/teams.service.js';
+import { BODY_MAX, TEAMS_INBOUND_PATH } from '../../intake/teams/teams.service.js';
 import type { PrReviewService } from '../../review/pr-review.service.js';
 import { body, respond } from '../respond.js';
 
@@ -80,7 +81,7 @@ export function teamsRoutes(api: Hono, teams: TeamsService, humanName: () => str
  * signature (and the allow-list behind it) is the authentication.
  */
 export function teamsPublicRoutes(app: Hono, teams: TeamsService) {
-  app.post(TEAMS_INBOUND_PATH, async (c) => {
+  app.post(TEAMS_INBOUND_PATH, bodyLimit({ maxSize: BODY_MAX, onError: (c) => c.json({ error: 'too large' }, 413) }), async (c) => {
     const key = c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
     if (!teams.allow(key)) return c.json({ error: 'Too many requests' }, 429);
     const raw = Buffer.from(await c.req.arrayBuffer());

@@ -127,8 +127,13 @@ function ToggleRow({ id, label, hint, checked, onChange }: { id: string; label: 
   )
 }
 
-function copy(text: string) {
-  void navigator.clipboard.writeText(text).then(() => toast.success("Copied"))
+async function copy(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success("Copied")
+  } catch {
+    toast.error("Couldn't copy. Select the text and copy it manually.")
+  }
 }
 
 function PublicUrlStep({ status, onSave }: { status: TeamsStatus; onSave: (url: string) => Promise<boolean> }) {

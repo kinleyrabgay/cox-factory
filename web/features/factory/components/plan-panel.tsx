@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { FileTextIcon, FolderOpenIcon, PencilIcon, SaveIcon } from "lucide-react"
 import type { Goal, PlanFileName, PlanFolder } from "@shared"
@@ -31,15 +31,21 @@ export function PlanPanel({ goal }: { goal: Goal }) {
   const [draft, setDraft] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
+  const loaded = useRef(false)
+
   const load = useCallback(
     () =>
       factoryApi
         .plan(goal.id)
         .then((f) => {
+          loaded.current = true
           setFolder(f)
           setError(null)
         })
-        .catch((e: Error) => setError(e.message)),
+        .catch((e: Error) => {
+          if (loaded.current) toast.error("Couldn't refresh the plan", { description: e.message })
+          else setError(e.message)
+        }),
     [goal.id]
   )
 

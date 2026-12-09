@@ -40,14 +40,18 @@ export function ReviewDetail({ id }: { id: string }) {
   const review = useReviewStore((s) => s.reviews.find((r) => r.id === id))
   const detail = useReviewStore((s) => s.details[id])
   const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const back = () => setReviews({ openId: null })
 
   useEffect(() => {
     if (detail || (review && isRunning(review))) return
     loadReviewDetail(id).catch((e: Error) => setError(e.message))
-  }, [id, detail, review])
+  }, [id, detail, review, attempt])
 
-  if (error && !detail) return <ErrorState title="Couldn't load this review" error={error} onRetry={() => setError(null)} className="h-full" />
+  if (error && !detail) return <ErrorState title="Couldn't load this review" error={error} onRetry={() => {
+    setError(null)
+    setAttempt((n) => n + 1)
+  }} className="h-full" />
   if (!review) return <LoadingState className="h-full" />
 
   return (

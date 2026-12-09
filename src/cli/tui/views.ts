@@ -1,10 +1,10 @@
-import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { AgentEventType, BotStatus, ClientMessageType, FindingStatus, GoalStatus, TaskStatus } from '../../shared/enums.js';
 import type { Bot, ClientMessage, Goal, InboxApproval, InboxGoal, InboxQuestion, MemorySuggestion, PlanFolder, Todo, ScheduleView, SecurityFinding, StampedEvent, Task } from '../../shared/types/index.js';
 import type { GoalChanges } from '../../shared/types/index.js';
 import { READBACK, sections } from '../../core/blueprint/plan-folder.js';
 import type { CoxClient } from '../factory/client.js';
+import { openInEditor } from '../factory/kit.js';
 import { sendFeedback, ship } from '../factory/ops.js';
 import { ago, changesText, eventLine, isFinished, needsHuman, STATUS_LABEL } from '../factory/render.js';
 import { c, clickable, fg, fit, THEME, width, wrapText, type Canvas } from './screen.js';
@@ -77,7 +77,6 @@ export interface ViewDef {
   chat?: boolean;
   /** Keep the cursor on the newest item when new ones arrive (Activity). */
   follow?: boolean;
-  /** Draws its whole body itself (Flow). */
   /** Returns the panes it drew, so a click can select the item each one shows. */
   render?(cv: Canvas, area: { x: number; y: number; w: number; h: number }, s: TuiState, sel: string | undefined): { x: number; y: number; w: number; h: number; key: string }[];
 }
@@ -287,12 +286,15 @@ const goalActions = (idOf: (s: TuiState, key: string | undefined) => string | un
         const id = idOf(ctx.state(), k)!;
         const folder = await ctx.client.get<PlanFolder>(`/goals/${id}/plan`);
         if (!folder.exists) return ctx.flash(`${id} has no plan folder yet.`, 'err');
-        const editor = process.env.VISUAL || process.env.EDITOR || 'vi';
-        let status: number | null = 0;
+        let failure = '';
         await ctx.suspend(() => {
-          status = spawnSync(editor, [path.join(folder.abs, 'plan.md')], { stdio: 'inherit', shell: process.platform === 'win32' }).status;
+          try {
+            openInEditor(path.join(folder.abs, 'plan.md'));
+          } catch (err) {
+            failure = (err as Error).message;
+          }
         });
-        if (status !== 0) return ctx.flash(`${editor} exited with ${status}.`, 'err');
+        if (failure) return ctx.flash(failure, 'err');
         const after = await ctx.client.get<PlanFolder>(`/goals/${id}/plan`);
         ctx.flash(after.edited ? `Saved. ${id} follows your edits from its next step.` : 'No changes.', after.edited ? 'ok' : undefined);
       },
@@ -1002,13 +1004,13 @@ const activityView: ViewDef = {
   listShare: 0.62,
   items: (s) =>
     s.events
-      .map((e: StampedEvent, i) => {
+      .map((e: StampedEvent) => {
         const l = eventLine(e, botName(s));
-        return l ? { key: String(i), line: `${c.gray(hhmmss(e.ts))}  ${e.goalId ? c.cyan(e.goalId.padEnd(5)) + ' ' : ''}${l.trim()}` } : null;
+        return l ? { key: String(e.seq), line: `${c.gray(hhmmss(e.ts))}  ${e.goalId ? c.cyan(e.goalId.padEnd(5)) + ' ' : ''}${l.trim()}` } : null;
       })
       .filter((x): x is Item => !!x),
   detail: (s, key, w) => {
-    const e = key ? s.events[Number(key)] : undefined;
+    const e = key ? s.events.find((x) => String(x.seq) === key) : undefined;
     if (!e) return [c.gray('Waiting for activity…')];
     return wrapText(JSON.stringify(e, null, 2), w).map((l) => c.soft(l));
   },

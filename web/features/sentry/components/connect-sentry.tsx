@@ -162,6 +162,8 @@ function ConfigStep({ initialOrgs, onChangeToken }: { initialOrgs: SentryOrg[] |
   const [org, setOrg] = useState<string>(current?.org ?? initialOrgs?.[0]?.slug ?? "")
   const [projectsByOrg, setProjectsByOrg] = useState<Record<string, SentryProject[]>>({})
   const projects = projectsByOrg[org] ?? null
+  const [projectErrors, setProjectErrors] = useState<Record<string, string>>({})
+  const projectsError = projectErrors[org]
   const [picked, setPicked] = useState<string[]>(current?.projects ?? [])
   const [environment, setEnvironment] = useState(current?.environment ?? "")
   const [busy, setBusy] = useState(false)
@@ -178,12 +180,12 @@ function ConfigStep({ initialOrgs, onChangeToken }: { initialOrgs: SentryOrg[] |
   }, [orgs])
 
   useEffect(() => {
-    if (!org || projectsByOrg[org]) return
+    if (!org || projectsByOrg[org] || projectErrors[org]) return
     sentryApi
       .projects(org)
       .then((list) => setProjectsByOrg((m) => ({ ...m, [org]: list })))
-      .catch((e) => toast.error((e as Error).message))
-  }, [org, projectsByOrg])
+      .catch((e) => setProjectErrors((m) => ({ ...m, [org]: (e as Error).message })))
+  }, [org, projectsByOrg, projectErrors])
 
   const chooseOrg = (slug: string) => {
     setOrg(slug)
@@ -250,7 +252,14 @@ function ConfigStep({ initialOrgs, onChangeToken }: { initialOrgs: SentryOrg[] |
           <Label>Projects</Label>
           <span className="text-xs text-muted-foreground">{picked.length ? `${picked.length} selected` : "All projects"}</span>
         </div>
-        {!projects ? (
+        {!projects && projectsError ? (
+          <div className="space-y-2 text-sm">
+            <p className="tone-danger tone-text">{projectsError}</p>
+            <Button size="sm" variant="outline" onClick={() => setProjectErrors((m) => ({ ...m, [org]: "" }))}>
+              Retry
+            </Button>
+          </div>
+        ) : !projects ? (
           <div className="space-y-1.5">
             {[0, 1, 2].map((i) => <Skeleton key={i} className="h-8 w-full rounded-lg" />)}
           </div>

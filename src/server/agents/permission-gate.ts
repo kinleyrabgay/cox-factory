@@ -96,6 +96,7 @@ export class PermissionGate {
     const decision = forced ? ({ action: 'ask', reason: forced, sticky: true, group: tool } as const) : decide(tool, input, this.config(), this.sessionAllowed, this.mcp);
     // Only publishing shell commands are scanned; everything else stays synchronous up to the approval event.
     const hold = tool === ToolName.Bash && this.security ? await this.securityHold(botId, tool, input) : null;
+    if (signal.aborted) return { allow: false, message: 'Aborted.' };
     if (decision.action === 'allow' && !hold) {
       // Auto-allowed reads aren't logged; commands, writes and page actions are.
       if (classifyToolCall(tool, input)) {
@@ -126,6 +127,7 @@ export class PermissionGate {
     });
 
     return new Promise((resolve) => {
+      const onAbort = () => this.answer(requestId, { allow: false, message: 'Aborted.' });
       this.pending.set(requestId, {
         botId,
         tool,
@@ -133,11 +135,12 @@ export class PermissionGate {
         ...(hold ? { findings: hold.findings } : {}),
         group: sticky ? `${STICKY_PREFIX}${requestId}` : (asked?.group ?? tool),
         resolve: (a) => {
+          signal.removeEventListener('abort', onAbort);
           if (prev) this.hub.emit({ type: AgentEventType.BotStatus, botId, status: BotStatus.Working, activity: prev.activity });
           resolve(a);
         },
       });
-      signal.addEventListener('abort', () => this.answer(requestId, { allow: false, message: 'Aborted.' }), { once: true });
+      signal.addEventListener('abort', onAbort, { once: true });
     });
   }
 

@@ -342,7 +342,6 @@ export class PackManager {
       } else changes.push({ path: rel, action: 'kept', note: 'dropped from the pack, but you edited it' });
     }
 
-    // Settings.
     const partial = readJson<Record<string, unknown> | null>(path.join(dir, 'settings.partial.json'), null);
     const incoming = partial ? flatten(partial) : {};
     const { patch, applied, kept } = mergeSettings(this.project, incoming, prev?.settings ?? {});

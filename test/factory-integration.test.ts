@@ -133,6 +133,19 @@ describe('plan folder', () => {
     expect(folder.files['plan.md']).toContain('T-2 built');
   });
 
+  it('does not overwrite the person’s plan.md when the team replans', () => {
+    const root = tmp();
+    const g = goal();
+    const dir = writePlanFolder(root, g, [task()]);
+    const plan = fs.readFileSync(path.join(dir, 'plan.md'), 'utf8');
+    savePlan(root, g, plan.replace('Add a button.', 'Add a button in the toolbar.'));
+    const mine = fs.readFileSync(path.join(dir, 'plan.md'), 'utf8');
+    writePlanFolder(root, g, [task({ title: 'Something new' })]);
+    expect(fs.readFileSync(path.join(dir, 'plan.md'), 'utf8')).toBe(mine);
+    expect(fs.readFileSync(path.join(dir, AGENT_COPY), 'utf8')).toBe(plan);
+    expect(personEdits(root, g)!.added).toEqual(['Add a button in the toolbar.']);
+  });
+
   it('keeps the folder when the title changes, and refuses edits before a plan exists', () => {
     const root = tmp();
     writePlanFolder(root, goal(), []);

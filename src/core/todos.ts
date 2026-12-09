@@ -1,16 +1,24 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Todo } from '../shared/types/index.js';
+import { setAsideCorrupt } from './fs/json.js';
 
 /** Your todos for one project, in `.cox/runs/todos.json` (personal: runs/ is never committed). */
 export class TodoStore {
   constructor(private readonly file: string) {}
 
   list(): Todo[] {
+    let text: string;
     try {
-      const raw = JSON.parse(fs.readFileSync(this.file, 'utf8')) as { todos?: Todo[] };
-      return Array.isArray(raw.todos) ? raw.todos : [];
+      text = fs.readFileSync(this.file, 'utf8');
     } catch {
+      return [];
+    }
+    try {
+      const raw = JSON.parse(text) as { todos?: Todo[] };
+      return Array.isArray(raw.todos) ? raw.todos : [];
+    } catch (err) {
+      setAsideCorrupt(this.file, err);
       return [];
     }
   }
@@ -68,6 +76,8 @@ export class TodoStore {
 
   private write(todos: Todo[]) {
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    fs.writeFileSync(this.file, JSON.stringify({ version: 1, todos }, null, 2) + '\n');
+    const tmp = `${this.file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ version: 1, todos }, null, 2) + '\n');
+    fs.renameSync(tmp, this.file);
   }
 }

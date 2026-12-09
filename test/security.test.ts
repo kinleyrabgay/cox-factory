@@ -32,7 +32,7 @@ import { changedDependencies, minVersion } from '../src/server/security/dependen
 import { editDistance, typosquatOf } from '../src/server/security/dependency/typosquat.js';
 import { newFileDiff, parseUnifiedDiff } from '../src/server/security/diff.js';
 import { FindingsStore } from '../src/server/security/findings.store.js';
-import { gitActionOf } from '../src/server/security/git-action.js';
+import { gitActionOf, gitActionsOf } from '../src/server/security/git-action.js';
 import type { GitReader } from '../src/server/security/git.js';
 import { globToRegExp } from '../src/server/security/glob.js';
 import { detectInjection, wrapUntrusted } from '../src/server/security/injection.js';
@@ -129,6 +129,21 @@ describe('secret & risk scanner', () => {
     expect(gitActionOf('git -C repo push origin main')).toBe('push');
     expect(gitActionOf('gh pr create --fill')).toBe('pull_request');
     expect(gitActionOf('git status')).toBeNull();
+  });
+
+  it('sees every action in a compound command, behind &, shell -c and wrappers', () => {
+    expect(gitActionsOf('git add -A && git commit -m x && git push')).toEqual(['commit', 'push']);
+    expect(gitActionsOf('echo x & git push')).toEqual(['push']);
+    expect(gitActionsOf('sudo -E git push')).toEqual(['push']);
+    expect(gitActionsOf("bash -c 'git push'")).toEqual(['push']);
+    expect(gitActionsOf('echo "git push"')).toEqual([]);
+  });
+
+  it('scans added lines that look like diff headers', () => {
+    const diff = ['diff --git a/k.txt b/k.txt', '--- a/k.txt', '+++ b/k.txt', '@@ -1,1 +1,2 @@', ' keep', '+++ AKIAABCDEFGHIJKLMNOP'].join('\n');
+    const [f] = parseUnifiedDiff(diff);
+    expect(f!.path).toBe('k.txt');
+    expect(f!.added).toEqual([{ line: 2, text: '++ AKIAABCDEFGHIJKLMNOP' }]);
   });
 });
 

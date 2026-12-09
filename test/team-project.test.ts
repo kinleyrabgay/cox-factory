@@ -184,3 +184,37 @@ describe('map staleness', () => {
     expect(mapCommitsBehind(root)).toBe(1);
   });
 });
+
+describe('untrusted .cox/project.json', () => {
+  const write = (root: string, repo: Record<string, unknown>) => {
+    fs.mkdirSync(path.join(root, '.cox'), { recursive: true });
+    fs.writeFileSync(sharedProjectFile(root), JSON.stringify({ version: 1, name: 'app', workspace: 'sbh', primary: 'api', repos: [{ id: 'api', path: '.' }, { id: 'web', ...repo }] }));
+  };
+
+  it('rejects a remote that git would read as an option or a command transport', () => {
+    machine();
+    const api = gitRepo(path.join(tmp('evil-'), 'api'));
+    for (const remote of ['--upload-pack=touch /tmp/pwned', '-u', 'ext::sh -c touch% /tmp/pwned']) {
+      write(api, { path: '../web', remote });
+      expect(() => readShared(api)).toThrow(/safe git remote/);
+    }
+    for (const remote of ['https://github.com/org/web.git', 'ssh://git@github.com/org/web.git', 'git@github.com:org/web.git', '/srv/git/web.git']) {
+      write(api, { path: '../web', remote });
+      expect(readShared(api)!.repos[1]!.remote).toBe(remote);
+    }
+  });
+
+  it('never clones to a path outside the folder next to the repo, and passes -- before the remote', () => {
+    machine();
+    const api = gitRepo(path.join(tmp('evil-'), 'api'));
+    const calls: string[] = [];
+    write(api, { path: '../../../.ssh/x', remote: 'https://github.com/org/web.git' });
+    expect(() => syncFromShared(api, { clone: true, gitClone: (r) => calls.push(r) })).toThrow(/leaves the folder/);
+    expect(calls).toEqual([]);
+
+    write(api, { path: '../web', remote: 'https://github.com/org/web.git' });
+    const r = syncFromShared(api, { clone: true, gitClone: (remote, into) => (calls.push(remote), gitRepo(into, remote)) });
+    expect(calls).toEqual(['https://github.com/org/web.git']);
+    expect(r.cloned).toEqual(['web']);
+  });
+});

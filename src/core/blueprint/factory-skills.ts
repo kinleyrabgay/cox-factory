@@ -6,9 +6,9 @@ import { parseFrontmatter, stringifyFrontmatter } from '../fs/frontmatter.js';
 import type { Project } from '../project.js';
 
 /**
- * cox-factory's skills in Cox. One copy of each method (plan, build-slice, review, prove,
- * security-pass, debug, readback, blueprint) lives in packages/cox-factory/skills; Claude Code
- * loads it as a plugin and Cox installs it into `.cox/skills/` and gives it to bots by role.
+ * cox-factory's skills in Cox. One copy of each method lives in packages/cox-factory/skills;
+ * Claude Code loads it as a plugin and Cox installs every factory skill except cox-mode and
+ * cox-lite into `.cox/skills/` and gives it to bots by role.
  */
 
 const here = path.dirname(fileURLToPath(import.meta.url));

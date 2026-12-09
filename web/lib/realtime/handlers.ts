@@ -35,6 +35,8 @@ export function handleServerMessage(msg: ServerMessage) {
         consoles: msg.consoles,
         notifications: msg.notifications ?? [],
         queues: msg.queues ?? {},
+        // A reply that finished while the socket was down would otherwise stay on screen half-streamed.
+        live: {},
       })
       return
 

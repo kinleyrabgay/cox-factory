@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { ArrowUpIcon, CornerDownRightIcon, CrosshairIcon, FileIcon, RotateCcwIcon, XIcon } from "lucide-react"
 import { ClientMessageType, type Bot } from "@shared"
 import { botApi, filesApi } from "@/lib/api/endpoints"
@@ -24,13 +24,17 @@ const DEFAULT_FILES_PROMPT = "(see attachments)"
 /** `running`: Enter queues the message and ⌘/Ctrl Enter steers it into the running turn. */
 export function Composer({ bot, running }: { bot: Bot; running: boolean }) {
   const [text, setText] = useState("")
-  // A draft handed over from elsewhere ("Ask a bot about this module") fills the box once.
+  // A draft handed over from elsewhere ("Ask a bot about this module") fills the box once, then is
+  // cleared from the store so a remount doesn't paste an already-sent draft back in.
   const draft = useAppStore((s) => (s.chatDraft?.botId === bot.id ? s.chatDraft : null))
   const [draftSeen, setDraftSeen] = useState(0)
   if (draft && draft.at !== draftSeen) {
     setDraftSeen(draft.at)
     setText(draft.text)
   }
+  useEffect(() => {
+    if (draft) useAppStore.setState({ chatDraft: null })
+  }, [draft])
   const picked = useAppStore((s) => s.attachments[bot.id]) ?? []
   const library = useAppStore((s) => s.skills)
   const files = useAttachments()

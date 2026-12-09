@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as gg from '../git/goal-git.js';
@@ -28,6 +28,19 @@ const RUNNERS: RegExp[] = [
   /^dotnet test\b/,
   /^mix test\b/,
 ];
+
+/** Runners that execute a package.json script, which the bot may have edited. */
+const SCRIPT_RUNNER = /^(?!bun test\b)(npm|pnpm|yarn|bun)( run)? test\b/;
+
+/** Whether package.json on the fix is byte-identical to the one at the starting commit. */
+export async function packageJsonUnchanged(head: string, baseRef: string): Promise<boolean> {
+  const base = await new Promise<string | null>((resolve) => {
+    execFile('git', ['show', `${baseRef}:package.json`], { cwd: head, maxBuffer: 16 * 1024 * 1024 }, (err, out) => resolve(err ? null : out));
+  });
+  const file = path.join(head, 'package.json');
+  const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+  return base === current;
+}
 
 const SHELL_META = /[;&|`$<>(){}\\\n\r*?!~]/;
 
@@ -65,7 +78,7 @@ export async function runTest(argv: string[], cwd: string, timeoutMs: number, si
   return new Promise((resolve) => {
     let child;
     try {
-      child = spawn(argv[0], argv.slice(1), { cwd, shell: false, env: { ...process.env, CI: '1', FORCE_COLOR: '0', NO_COLOR: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      child = spawn(argv[0], argv.slice(1), { cwd, shell: false, detached: true, env: { ...process.env, CI: '1', FORCE_COLOR: '0', NO_COLOR: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     } catch (err) {
       resolve({ code: null, tail: (err as Error).message });
       return;
@@ -78,11 +91,18 @@ export async function runTest(argv: string[], cwd: string, timeoutMs: number, si
     child.stdout?.on('data', keep);
     child.stderr?.on('data', keep);
     let timedOut = false;
+    const kill = () => {
+      try {
+        process.kill(-child.pid!, 'SIGKILL');
+      } catch {
+        child.kill('SIGKILL');
+      }
+    };
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill('SIGKILL');
+      kill();
     }, timeoutMs);
-    const onAbort = () => child.kill('SIGKILL');
+    const onAbort = kill;
     signal?.addEventListener('abort', onAbort, { once: true });
     child.on('error', (err) => lines.push(err.message));
     child.on('close', (code) => {
@@ -123,6 +143,9 @@ export async function verifyFailPass(input: FailPassInput): Promise<FailPass> {
   if ('error' in cmd) return { failsOnBase: null, passesOnHead: null, detail: cmd.error };
   const file = safeTestFile(input.head, input.test.file);
   if ('error' in file) return { failsOnBase: null, passesOnHead: null, detail: file.error };
+  if (SCRIPT_RUNNER.test(cmd.argv.join(' ')) && !(await packageJsonUnchanged(input.head, input.baseRef))) {
+    return { failsOnBase: null, passesOnHead: null, detail: 'package.json changed in this goal, so Cox won\'t run its test script on its own. Use a test runner command (npx vitest run <file>) or run it yourself.' };
+  }
   const run = input.run ?? runTest;
   const timeout = input.timeoutMs ?? 5 * 60_000;
 

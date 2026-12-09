@@ -35,8 +35,9 @@ export async function loadBoard(refresh: boolean) {
 export async function loadDetail(id: string) {
   try {
     const detail = await githubApi.item(id)
-    setGithub((s) => ({ details: { ...s.details, [id]: detail } }))
+    setGithub((s) => ({ details: { ...s.details, [id]: detail }, detailErrors: { ...s.detailErrors, [id]: "" } }))
   } catch (e) {
+    setGithub((s) => ({ detailErrors: { ...s.detailErrors, [id]: message(e) } }))
     toast.error(message(e))
   }
 }

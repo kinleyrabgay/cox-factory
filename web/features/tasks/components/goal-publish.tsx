@@ -14,6 +14,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ToneBadge } from "@/components/kit/badge"
+import { Callout } from "@/components/kit/callout"
 import { isRunning } from "../lib/goal-phase"
 import { useGoalParts } from "@/features/workspaces/lib/use-goal-parts"
 import type { GoalPart } from "@/features/workspaces/lib/workspace-store"
@@ -158,6 +159,8 @@ function PrDialog({ goal, repo, branch, repoName, onClose }: { goal: Goal; repo?
   const [body, setBody] = useState("")
   const [isDraft, setIsDraft] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [draftError, setDraftError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -169,11 +172,13 @@ function PrDialog({ goal, repo, branch, repoName, onClose }: { goal: Goal; repo?
         setTitle(d.title)
         setBody(d.body)
       })
-      .catch((e: Error) => toast.error(e.message))
+      .catch((e: Error) => {
+        if (!cancelled) setDraftError(e.message)
+      })
     return () => {
       cancelled = true
     }
-  }, [goal.id, repo])
+  }, [goal.id, repo, attempt])
 
   const submit = async () => {
     setBusy(true)
@@ -202,7 +207,26 @@ function PrDialog({ goal, repo, branch, repoName, onClose }: { goal: Goal; repo?
             {repoName ? " The goal's other PRs get a link to it." : ""}
           </DialogDescription>
         </DialogHeader>
-        {!draft ? (
+        {!draft && draftError ? (
+          <Callout
+            tone="danger"
+            title="Couldn't prepare the description"
+            action={
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setDraftError(null)
+                  setAttempt((n) => n + 1)
+                }}
+              >
+                Retry
+              </Button>
+            }
+          >
+            <span className="break-words">{draftError}</span>
+          </Callout>
+        ) : !draft ? (
           <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground">
             <Loader2Icon className="size-4 animate-spin" /> Preparing the description…
           </div>

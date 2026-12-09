@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { ChartNoAxesColumnIcon, TableIcon } from "lucide-react"
 import type { Insights, InsightsPeriod } from "@shared"
 import { cn } from "@/lib/utils"
@@ -46,17 +46,21 @@ export function InsightsPage() {
   const [data, setData] = useState<Insights | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(
-    (p: InsightsPeriod) =>
-      insightsApi
-        .get(p)
-        .then((d) => {
-          setData(d)
-          setError(null)
-        })
-        .catch((e: Error) => setError(e.message)),
-    []
-  )
+  const seq = useRef(0)
+
+  const load = useCallback((p: InsightsPeriod) => {
+    const mine = ++seq.current
+    return insightsApi
+      .get(p)
+      .then((d) => {
+        if (mine !== seq.current) return
+        setData(d)
+        setError(null)
+      })
+      .catch((e: Error) => {
+        if (mine === seq.current) setError(e.message)
+      })
+  }, [])
 
   useEffect(() => {
     void load(period)

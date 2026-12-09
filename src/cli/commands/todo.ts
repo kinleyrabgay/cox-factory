@@ -1,10 +1,9 @@
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Command } from 'commander';
 import type { Goal, Todo } from '../../shared/types/index.js';
-import { CoxClient } from '../factory/client.js';
+import { connect, openInEditor, run } from '../factory/kit.js';
 import { ago } from '../factory/render.js';
 
 /** `cox todo`: notes to yourself for next time in this project. The web UI and `cox ui` show the same list. */
@@ -13,25 +12,6 @@ interface Common {
   project?: string;
   json?: boolean;
 }
-
-const connect = (o: Common) =>
-  CoxClient.connect({
-    ...(o.project ? { project: o.project } : {}),
-    onStart: (t) => {
-      if (!o.json) console.error(`  Starting Cox for ${t.ref ?? t.root} in the background…`);
-    },
-  });
-
-const run =
-  <A extends unknown[]>(fn: (...a: A) => Promise<void>) =>
-  async (...a: A) => {
-    try {
-      await fn(...a);
-    } catch (err) {
-      console.error(`✖ ${(err as Error).message}`);
-      process.exitCode = 1;
-    }
-  };
 
 const common = (c: Command) => c.option('--project <ref>', 'a saved project (workspace/project) instead of this folder').option('--json', 'machine-readable output');
 
@@ -119,9 +99,7 @@ export function registerTodo(program: Command) {
         if (!cur) throw new Error(`No todo #${id}.`);
         const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cox-todo-')), `todo-${cur.id}.md`);
         fs.writeFileSync(file, cur.text + '\n');
-        const editor = process.env.VISUAL || process.env.EDITOR || 'vi';
-        const r = spawnSync(editor, [file], { stdio: 'inherit', shell: process.platform === 'win32' });
-        if (r.status !== 0) throw new Error(`${editor} exited with ${r.status}.`);
+        openInEditor(file);
         next = fs.readFileSync(file, 'utf8').trim();
         if (next === cur.text) return void console.log('  No changes.');
       }

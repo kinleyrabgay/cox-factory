@@ -30,23 +30,27 @@ export function parseUnifiedDiff(diff: string): FileDiff[] {
   const files: FileDiff[] = [];
   let cur: FileDiff | null = null;
   let newLine = 0;
+  let inHunk = false;
   for (const raw of diff.split('\n')) {
     if (raw.startsWith('diff --git ')) {
       const m = /^diff --git a\/(.+?) b\/(.+)$/.exec(raw);
       cur = { path: m ? m[2] : raw.slice(11), isNew: false, isDeleted: false, isBinary: false, added: [], removed: 0 };
       files.push(cur);
+      inHunk = false;
       continue;
     }
     if (!cur) continue;
     if (raw.startsWith('new file mode')) cur.isNew = true;
     else if (raw.startsWith('deleted file mode')) cur.isDeleted = true;
     else if (raw.startsWith('Binary files')) cur.isBinary = true;
-    else if (raw.startsWith('+++ ')) {
+    else if (!inHunk && raw.startsWith('+++ ')) {
       const p = raw.slice(4).trim();
       if (p !== '/dev/null') cur.path = p.replace(/^b\//, '');
-    } else if (raw.startsWith('--- ')) continue;
-    else if (HUNK.test(raw)) newLine = Number(HUNK.exec(raw)![1]);
-    else if (raw.startsWith('+')) cur.added.push({ line: newLine++, text: raw.slice(1) });
+    } else if (!inHunk && raw.startsWith('--- ')) continue;
+    else if (HUNK.test(raw)) {
+      inHunk = true;
+      newLine = Number(HUNK.exec(raw)![1]);
+    } else if (raw.startsWith('+')) cur.added.push({ line: newLine++, text: raw.slice(1) });
     else if (raw.startsWith('-')) cur.removed++;
     else if (raw.startsWith(' ')) newLine++;
   }

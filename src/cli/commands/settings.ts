@@ -17,7 +17,7 @@ import type {
   Suggestion,
 } from '../../shared/types/index.js';
 import { goalId } from '../factory/client.js';
-import { clip, collect, common, connect, many, parseBool, parsePairs, print, readStdin, run, table, type Common } from '../factory/kit.js';
+import { clip, collectFor, common, connect, many, parseBool, parsePairs, print, readStdin, run, table, type Common } from '../factory/kit.js';
 import { byPrefix, duration, usd, when } from './oversight.js';
 
 /** Terminal parity for Settings, Integrations, Models, Alerts, Engine and MCP servers. */
@@ -493,8 +493,8 @@ export function registerServers(program: Command) {
       .option('--type <type>', 'http (default) or sse')
       .option('--command <cmd>', 'a local server to run')
       .option('--arg <arg>', 'argument for --command (repeatable)', many)
-      .option('--env <k=v>', 'environment for --command, e.g. TOKEN=${secret:TOKEN} (repeatable)', collect)
-      .option('--header <k=v>', 'header for --url, e.g. Authorization="Bearer ${secret:TOKEN}" (repeatable)', collect)
+      .option('--env <k=v>', 'environment for --command, e.g. TOKEN=${secret:TOKEN} (repeatable)', collectFor('--env'))
+      .option('--header <k=v>', 'header for --url, e.g. Authorization="Bearer ${secret:TOKEN}" (repeatable)', collectFor('--header'))
       .option('--scope <scope>', 'team (committed) or personal (default)')
       .option('--bot <id>', 'give it only to this bot (repeatable; default: all)', many)
       .option('--description <text>'),

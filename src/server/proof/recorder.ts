@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { ProofFrame, ProofScenario, ProofScenarioResult, ProofStep } from '../../shared/types/index.js';
 import type { A11yIssue, PageMetrics } from './checks.js';
 import type { PwBrowser, PwLocator, PwPage } from './browser.js';
-import { stepLabel } from './scenario.js';
+import { resolveAppUrl, stepLabel } from './scenario.js';
 
 export const VIEWPORT = { width: 1280, height: 800 };
 const STEP_TIMEOUT_MS = 10_000;
@@ -48,7 +48,7 @@ export async function recordScenario(browser: PwBrowser, scenario: ProofScenario
 
   let failed: { step: number; error: string } | null = null;
   try {
-    await page.goto(new URL(scenario.path ?? '/', opts.baseUrl).href, { waitUntil: 'load', timeout: NAV_TIMEOUT_MS });
+    await page.goto(resolveAppUrl(scenario.path ?? '/', opts.baseUrl), { waitUntil: 'load', timeout: NAV_TIMEOUT_MS });
     await settle(page);
     await shot(scenario.path && scenario.path !== '/' ? `Open ${scenario.path}` : 'Page loaded', -1, true);
     const steps = opts.pagesOnly ? scenario.steps.filter((s) => s.action === 'goto') : scenario.steps;
@@ -88,7 +88,7 @@ async function runStep(page: PwPage, step: ProofStep, baseUrl: string) {
   const t = { timeout: STEP_TIMEOUT_MS };
   switch (step.action) {
     case 'goto':
-      await page.goto(new URL(step.target!, baseUrl).href, { waitUntil: 'load', timeout: NAV_TIMEOUT_MS });
+      await page.goto(resolveAppUrl(step.target!, baseUrl), { waitUntil: 'load', timeout: NAV_TIMEOUT_MS });
       break;
     case 'click':
       await find(page, step.target!).click(t);

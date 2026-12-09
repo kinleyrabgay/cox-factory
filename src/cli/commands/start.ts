@@ -1,6 +1,5 @@
 import { Option, type Command } from 'commander';
 import open from 'open';
-import { ProviderId } from '../../shared/enums.js';
 import { startServer } from '../../server/index.js';
 import { currentProject, ensureInitialized } from '../context.js';
 import { liveSession } from '../../server/runner/background.js';
@@ -15,7 +14,7 @@ export function registerStart(program: Command) {
   program
     .command('start')
     .description('start the Cox UI for this project')
-    .option('-p, --provider <name>', 'agent provider', ProviderId.Claude)
+    .option('-p, --provider <name>', 'agent provider (default: the one in config)')
     .option('-m, --model <id>', 'default model for bots')
     .option('--port <n>', 'port (default from config)')
     .option('--no-open', 'do not open the browser')
@@ -46,11 +45,11 @@ export function registerStart(program: Command) {
         process.exit(0);
       }
       try {
-        const { url, close } = await startServer({ root: project.root, port, provider: opts.provider, model: opts.model, ...(label ? { project: label } : {}) });
+        const { url, close } = await startServer({ root: project.root, port, provider: opts.provider ?? project.config.get().provider, model: opts.model, ...(label ? { project: label } : {}) });
         console.log(`\n  Cox running for ${saved ? `project ${label} (${saved.repos.map((r) => r.id).join(', ')})` : project.info().name}`);
         if (process.env.COX_DAEMON === '1') {
           // Background mode writes stdout to a log file: never put the session token there.
-          // `cox start` (or `cox open`) reads it from runs/session.json instead.
+          // `cox start` reads it from runs/session.json instead.
           console.log(`  ${url.split('?')[0]}  (background mode; run \`cox start\` to open it)\n`);
         } else {
           console.log(`  ${url}\n`);

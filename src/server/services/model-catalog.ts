@@ -1,7 +1,7 @@
 import type { ModelOption, ProviderModels } from '../../shared/types/index.js';
 import type { Provider } from '../providers/provider.js';
 
-/** The provider's model list, fetched once and cached. Callers during the fetch share it. */
+/** The provider's model list, fetched once and cached; an empty list is not cached and is retried. Callers during the fetch share it. */
 export class ModelCatalog {
   private inflight: Promise<ProviderModels> | null = null;
 

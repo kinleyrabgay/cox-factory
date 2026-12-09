@@ -56,7 +56,6 @@ const BINARY_EXT = new Set(
 
 const GENERATED = [/\.min\.(js|css)$/, /\.map$/, /\.generated\./, /\.g\.dart$/, /\.freezed\.dart$/, /\.pb\.go$/, /_pb2(_grpc)?\.py$/, /(^|\/)next-env\.d\.ts$/];
 
-/** Whether a repo-relative path is worth indexing, by name alone. */
 /**
  * Files that commonly hold secrets. Never indexed, so they are never sent to the card writer
  * or shown in a code peek, even when someone committed one.
@@ -75,6 +74,7 @@ export function isSecretPath(rel: string): boolean {
   return SECRET_FILE.some((r) => r.test(base));
 }
 
+/** Whether a repo-relative path is worth indexing, by name alone. */
 export function isIndexablePath(rel: string): boolean {
   const parts = rel.split('/');
   const base = parts[parts.length - 1]!;

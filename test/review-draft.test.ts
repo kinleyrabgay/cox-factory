@@ -32,6 +32,16 @@ describe('review draft in $EDITOR', () => {
     expect(p.comments[0]!.body).toContain('Hide the item');
     expect(describeChanges(rev, p)).toBe('event comment, 1 finding dropped, 1 added, 1 edited');
   });
+  it('keeps "##"/"###" lines inside a finding body or the summary', () => {
+    const tricky = {
+      ...rev,
+      summary: 'Overview.\n\n### Why\n\nBecause.',
+      comments: [{ ...rev.comments[0]!, body: 'Broken.\n\n### Suggested fix\n\nWire it.\n\n## Aside\n\nmore' }],
+    } as unknown as PrReview;
+    const p = textToDraft(draftToText(tricky), tricky);
+    expect(p.summary).toBe(tricky.summary);
+    expect(p.comments).toEqual(tricky.comments);
+  });
   it('says what is wrong, by line', () => {
     expect(() => textToDraft(draftToText(rev).replace('event: request-changes', 'event: lgtm'), rev)).toThrow(/Line \d+: event must be/);
     expect(() => textToDraft(draftToText(rev).replace('### [blocker]', '### [urgent]'), rev)).toThrow(/finding heading is/);

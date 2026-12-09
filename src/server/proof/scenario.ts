@@ -64,6 +64,7 @@ function cleanStep(raw: unknown): ProofStep | null {
 
 /** Scenarios only browse the app itself: relative paths, or localhost URLs. */
 export function isAppPath(p: string): boolean {
+  if (/[\\\u0000-\u001f\u007f]/.test(p)) return false;
   if (p.startsWith('/') && !p.startsWith('//')) return true;
   try {
     const u = new URL(p);
@@ -71,6 +72,13 @@ export function isAppPath(p: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Resolve a scenario path against the app, refusing anything that lands on another origin. */
+export function resolveAppUrl(target: string, baseUrl: string): string {
+  const url = new URL(target, baseUrl);
+  if (url.origin !== new URL(baseUrl).origin) throw new Error(`${target} is outside the app`);
+  return url.href;
 }
 
 /** Caption for the frame after a step. */

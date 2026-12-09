@@ -190,7 +190,6 @@ const jsExtract: Extractor = (c) => {
     const at = m.index! + m[0].indexOf(word);
     return c.bare[at] === code[at];
   };
-  // import/export … from 'x'
   for (const m of code.matchAll(/(?:^|[^.\w$])(import|export)\s+((?:type\s+)?[^'"`;]*?)\s+from\s*(['"])([^'"\n]+)\3/g)) {
     if (!live(m, m[1]!)) continue;
     const names = m[1] === 'import' ? jsImportNames(m[2]!) : m[2]!.trim().startsWith('*') ? ['*'] : jsImportNames(m[2]!);
@@ -267,7 +266,6 @@ const pyExtract: Extractor = (c) => {
     let m = line.match(/^\s*from\s+(\.*[\w.]*)\s+import\s+(.+)$/);
     if (m) {
       let names = m[2]!.replace(/[()\\]/g, '');
-      // Parenthesised multi-line import list.
       if (m[2]!.includes('(') && !m[2]!.includes(')')) {
         for (let k = idx + 1; k < c.codeLines.length && k < idx + 40; k++) {
           names += ',' + c.codeLines[k]!.replace(/[()\\]/g, '');
@@ -343,7 +341,7 @@ const goExtract: Extractor = (c) => {
 
 const rustExtract: Extractor = (c) => {
   for (const m of c.code.matchAll(/^\s*(?:pub(?:\([^)]*\))?\s+)?use\s+([^;]+);/gm)) {
-    const body = m[1]!.replace(/\s+/g, '');
+    const body = m[1]!.replace(/\s+as\s+/g, '\u0000').replace(/\s+/g, '').replace(/\u0000/g, ' as ');
     const brace = body.match(/^(.*?)::\{(.*)\}$/);
     if (brace) c.raw.push({ spec: brace[1]!, names: splitNames(brace[2]!).map((n) => n.split('::')[0]!.split(' as ')[0]!) });
     else {

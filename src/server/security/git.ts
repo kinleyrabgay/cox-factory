@@ -34,7 +34,7 @@ export class CliGitReader implements GitReader {
 
   async workingDiff(base = 'HEAD') {
     const tracked = (await this.git(['diff', '--no-color', '--no-ext-diff', base])) ?? '';
-    const untracked = ((await this.git(['ls-files', '--others', '--exclude-standard'])) ?? '').split('\n').filter(Boolean);
+    const untracked = ((await this.git(['ls-files', '-z', '--others', '--exclude-standard'])) ?? '').split('\0').filter(Boolean);
     const extra: string[] = [];
     for (const rel of untracked) {
       try {

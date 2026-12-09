@@ -76,7 +76,7 @@ export function textToDraft(text: string, rev: PrReview): DraftPatch {
     }
     const f = FINDING.exec(line);
     if (f) return void blocks.push({ severity: f[1] as PrReviewComment['severity'], path: f[2]!.trim(), line: Number(f[3]), id: f[4], body: [] });
-    if (/^### /.test(line)) throw new Error(`Line ${i + 1}: a finding heading is "### [${SEVERITIES.join('|')}] path:line" (got "${line}").`);
+    if (/^### \[/.test(line)) throw new Error(`Line ${i + 1}: a finding heading is "### [${SEVERITIES.join('|')}] path:line" (got "${line}").`);
     blocks.at(-1)?.body.push(raw);
   });
 

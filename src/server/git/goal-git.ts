@@ -170,16 +170,16 @@ export async function revertCommits(cwd: string, commits: string[]): Promise<str
 /** Files changed in the folder relative to `base`, including uncommitted and untracked files. */
 export async function changedFiles(cwd: string, base: string): Promise<ChangedFile[]> {
   const uncommitted = new Set(
-    ((await tryGit(cwd, ['diff', '--name-only', 'HEAD'])) ?? '').split('\n').filter(Boolean),
+    ((await tryGit(cwd, ['-c', 'core.quotepath=false', 'diff', '--name-only', 'HEAD'])) ?? '').split('\n').filter(Boolean),
   );
   const status = new Map<string, ChangedFileStatus>();
-  for (const line of ((await tryGit(cwd, ['diff', '--name-status', '--no-renames', base])) ?? '').split('\n')) {
+  for (const line of ((await tryGit(cwd, ['-c', 'core.quotepath=false', 'diff', '--name-status', '--no-renames', base])) ?? '').split('\n')) {
     const [code, p] = line.split('\t');
     if (!code || !p) continue;
     status.set(p, code.startsWith('A') ? 'added' : code.startsWith('D') ? 'deleted' : 'modified');
   }
   const counts = new Map<string, [number, number]>();
-  for (const line of ((await tryGit(cwd, ['diff', '--numstat', '--no-renames', base])) ?? '').split('\n')) {
+  for (const line of ((await tryGit(cwd, ['-c', 'core.quotepath=false', 'diff', '--numstat', '--no-renames', base])) ?? '').split('\n')) {
     const [add, del, ...rest] = line.split('\t');
     if (!rest.length) continue;
     counts.set(rest.join('\t'), [Number(add) || 0, Number(del) || 0]);
@@ -191,7 +191,7 @@ export async function changedFiles(cwd: string, base: string): Promise<ChangedFi
     const [additions, deletions] = counts.get(p) ?? [0, 0];
     files.push({ path: p, status: st, additions, deletions, ...bounded(diff), uncommitted: uncommitted.has(p) });
   }
-  for (const rel of ((await tryGit(cwd, ['ls-files', '--others', '--exclude-standard'])) ?? '').split('\n').filter(Boolean)) {
+  for (const rel of ((await tryGit(cwd, ['-c', 'core.quotepath=false', 'ls-files', '--others', '--exclude-standard'])) ?? '').split('\n').filter(Boolean)) {
     if (rel.startsWith(`${PROJECT_DIR}/`) || status.has(rel)) continue;
     try {
       const abs = path.join(cwd, rel);

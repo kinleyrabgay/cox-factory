@@ -5,7 +5,7 @@ import type { NotificationService } from '../services/notification.service.js';
 import { diffStats, parseUnifiedDiff, type DiffStats, type FileDiff } from './diff.js';
 import type { DependencyGuard } from './dependency/dependency-guard.js';
 import { blocks, type FindingsStore } from './findings.store.js';
-import { commitsAll, GitAction, gitActionOf } from './git-action.js';
+import { commandSegments, commitsAll, GitAction, gitActionsOf } from './git-action.js';
 import type { GitReader } from './git.js';
 import { detectInjection, injectionFinding, injectionWarning, wrapUntrusted } from './injection.js';
 import { assessRisk, sensitiveTouched } from './risk.js';
@@ -159,8 +159,11 @@ export class SecurityService {
    * open findings reach the configured threshold (settings.security.blockOn), else null.
    */
   async gate(command: string, scope: FindingScope): Promise<GateHold | null> {
-    const action = gitActionOf(command);
-    if (!action) return null;
+    const actions = gitActionsOf(command);
+    if (!actions.length) return null;
+    const compound = commandSegments(command).length > 1;
+    const commits = actions.includes(GitAction.Commit);
+    const pushes = actions.includes(GitAction.Push);
     // In a workspace the command may run in any of the goal's repos (the bot can `cd`), so every part is checked.
     const parts: { git: GitReader; base?: string; scope: FindingScope }[] = [
       { git: this.gitOf(scope.goalId), ...(scope.goalId && this.deps.goalBase?.(scope.goalId) ? { base: this.deps.goalBase(scope.goalId) } : {}), scope },
@@ -168,13 +171,12 @@ export class SecurityService {
     ];
     const found: SecurityFinding[] = [];
     for (const part of parts) {
-      let diff: string;
-      if (action === GitAction.Commit) {
-        diff = await part.git.stagedDiff();
-        if (commitsAll(command)) diff = `${diff}\n${await part.git.workingDiff('HEAD')}`;
-      } else {
-        diff = await part.git.rangeDiff(part.base ? `${part.base}..HEAD` : undefined);
-      }
+      const diffs: string[] = [];
+      if (commits) diffs.push(await part.git.stagedDiff());
+      // In one call `git add && git commit && git push` publishes what is not staged yet when the gate runs.
+      if ((commits && commitsAll(command)) || (compound && (commits || pushes))) diffs.push(await part.git.workingDiff('HEAD'));
+      if (pushes || (!commits && actions.includes(GitAction.PullRequest))) diffs.push(await part.git.rangeDiff(part.base ? `${part.base}..HEAD` : undefined));
+      const diff = diffs.join('\n');
       const files = ownFiles(parseUnifiedDiff(diff));
       if (!files.length) continue;
       const drafts = [...scanFiles(files), ...(this.deps.guard.touchesManifests(files) ? await this.deps.guard.check(files) : [])];
@@ -186,7 +188,7 @@ export class SecurityService {
     const critical = holding.filter((f) => f.severity === FindingSeverity.Critical).length;
     const warnings = holding.length - critical;
     const counts = [critical ? `${critical} critical` : '', warnings ? `${warnings} ${warnings === 1 ? 'warning' : 'warnings'}` : ''].filter(Boolean);
-    const verb = action === GitAction.Commit ? 'commit' : action === GitAction.Push ? 'push' : 'pull request';
+    const verb = commits ? 'commit' : pushes ? 'push' : 'pull request';
     const where = [...new Set(holding.map((f) => f.repo).filter(Boolean))];
     return { reason: `Security: ${counts.join(', ')} in this ${verb}${where.length ? ` (repo ${where.join(', ')})` : ''}`, findings: holding };
   }

@@ -127,7 +127,7 @@ export class ContextService {
   // ── Sync ──────────────────────────────────────────────────────────────────
 
   /** Runs a sync, or joins the one already running. */
-  sync(req: SyncRequest = {}): Promise<SyncSummary> {
+  async sync(req: SyncRequest = {}): Promise<SyncSummary> {
     if (this.current) return this.current;
     const settings = this.deps.settings().context;
     let costUsd = 0;

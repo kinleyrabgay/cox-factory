@@ -58,10 +58,8 @@ export function goalRoutes(app: Hono, goals: GoalRunner, audit: HumanAudit, temp
   });
   app.delete('/goals/:id', (c) => respond(c, () => act(c.req.param('id'), 'Deleted', () => goals.remove(c.req.param('id')))));
 
-  // Budgets
   app.get('/budgets', (c) => respond(c, () => goals.budgetSummary()));
 
-  // Changes (diff review), review comments, per-task revert
   // Multi-repo workspaces: ?repo=<id> picks one of the goal's repos (unset = primary).
   const repoOf = (c: { req: { query: (k: string) => string | undefined } }) => c.req.query('repo') || undefined;
   app.get('/goals/:id/changes', (c) => respond(c, () => goals.changes(c.req.param('id'), repoOf(c))));
@@ -73,7 +71,6 @@ export function goalRoutes(app: Hono, goals: GoalRunner, audit: HumanAudit, temp
   app.post('/goals/:id/request-changes', (c) => respond(c, () => act(c.req.param('id'), 'Sent review comments to the Developer for', () => goals.requestChanges(c.req.param('id')))));
   app.post('/goals/:id/tasks/:taskId/revert', (c) => respond(c, () => goals.revertTask(c.req.param('id'), c.req.param('taskId'), goals.human())));
 
-  // Publish: PR, local merge, folder cleanup
   app.get('/goals/:id/pr-draft', (c) => respond(c, () => goals.prDraft(c.req.param('id'), repoOf(c))));
   app.post('/goals/:id/pr', async (c) => {
     const id = c.req.param('id');

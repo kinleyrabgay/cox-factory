@@ -77,16 +77,21 @@ export async function loadTrackerStatuses() {
   }
 }
 
+const issueSeq: Record<TrackerId, number> = { linear: 0, jira: 0 }
+
 export async function loadTrackerIssues(id: TrackerId, opts: { refresh?: boolean } = {}) {
   const { filters } = useTrackerStore.getState()[id]
+  const mine = ++issueSeq[id]
   setTracker(id, { loading: true })
   try {
     const page = await trackerApi.issues(id, { ...filters, refresh: opts.refresh })
+    if (mine !== issueSeq[id]) return
     setTracker(id, { issues: page.issues, states: page.states, fetchedAt: Date.now(), error: null })
   } catch (e) {
+    if (mine !== issueSeq[id]) return
     setTracker(id, { error: (e as Error).message })
   } finally {
-    setTracker(id, { loading: false })
+    if (mine === issueSeq[id]) setTracker(id, { loading: false })
   }
 }
 

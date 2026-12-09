@@ -14,6 +14,7 @@ type Pending = { resolve: (v: string) => void; reject: (e: Error) => void; timer
  */
 export class PreviewService {
   private proxies = new Map<string, PreviewProxy>();
+  private starting = new Map<string, Promise<PreviewProxy>>();
   private pending = new Map<string, Pending>();
   private readyWaiters = new Map<string, Array<() => void>>();
   private controlWaiters = new Map<string, Array<() => void>>();
@@ -129,8 +130,16 @@ export class PreviewService {
   private async proxyFor(url: URL): Promise<PreviewProxy> {
     const existing = this.proxies.get(url.origin);
     if (existing) return existing;
-    const proxy = await startProxy(new URL(url.origin));
-    this.proxies.set(url.origin, proxy);
-    return proxy;
+    let pending = this.starting.get(url.origin);
+    if (!pending) {
+      pending = startProxy(new URL(url.origin))
+        .then((proxy) => {
+          this.proxies.set(url.origin, proxy);
+          return proxy;
+        })
+        .finally(() => this.starting.delete(url.origin));
+      this.starting.set(url.origin, pending);
+    }
+    return pending;
   }
 }

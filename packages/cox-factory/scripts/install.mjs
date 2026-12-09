@@ -28,6 +28,19 @@ const copyDir = (from, to) => {
   }
 };
 
+const settingsFile = path.join(claude, 'settings.json');
+let settings = {};
+if (hooks && fs.existsSync(settingsFile)) {
+  try {
+    settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+    if (!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new Error('top level is not an object');
+  } catch (e) {
+    console.error(`Not installing: ${settingsFile} is not valid JSON (${e.message}).\nFix or remove it, then run this again; nothing was changed.`);
+    process.exit(1);
+  }
+  fs.copyFileSync(settingsFile, `${settingsFile}.bak`);
+}
+
 for (const skill of fs.readdirSync(path.join(PKG, 'skills'))) {
   copyDir(path.join(PKG, 'skills', skill), path.join(claude, 'skills', skill));
   console.log(`  + skills/${skill}`);
@@ -41,14 +54,6 @@ for (const agent of fs.readdirSync(path.join(PKG, 'agents'))) {
 if (hooks) {
   fs.mkdirSync(path.join(claude, 'hooks'), { recursive: true });
   fs.copyFileSync(path.join(PKG, 'hooks', 'guard.mjs'), path.join(claude, 'hooks', 'cox-guard.mjs'));
-  const settingsFile = path.join(claude, 'settings.json');
-  let settings = {};
-  try {
-    settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
-    fs.copyFileSync(settingsFile, `${settingsFile}.bak`);
-  } catch {
-    /* new file */
-  }
   const command = global ? `node "${path.join(claude, 'hooks', 'cox-guard.mjs')}"` : 'node "$CLAUDE_PROJECT_DIR"/.claude/hooks/cox-guard.mjs';
   settings.hooks ??= {};
   settings.hooks.PreToolUse ??= [];

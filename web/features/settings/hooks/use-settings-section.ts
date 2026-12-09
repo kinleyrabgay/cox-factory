@@ -33,7 +33,10 @@ export function useSettingsSection<K extends Section>(section: K) {
     if (!Object.keys(patch).length) return
     try {
       const next = await settingsApi.update({ [section]: patch } as SettingsPatch, useSaveScope.getState().scope)
-      useAppStore.setState({ settings: next })
+      const edited = pending.current
+      useAppStore.setState({
+        settings: Object.keys(edited).length ? { ...next, [section]: { ...next[section], ...edited } } : next,
+      })
       setStatus(SaveStatus.Saved)
       clearTimeout(savedTimer.current)
       savedTimer.current = setTimeout(() => setStatus(SaveStatus.Idle), SAVED_VISIBLE_MS)

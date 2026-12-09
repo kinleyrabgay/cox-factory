@@ -190,7 +190,6 @@ function flows(input: DocInput): string {
     out.push('');
   }
 
-  // HTTP routes and pages, grouped by module.
   const routes: { mod: string; name: string; file: string; line: number }[] = [];
   for (const m of code)
     for (const f of m.files)

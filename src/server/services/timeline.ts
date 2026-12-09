@@ -56,7 +56,6 @@ export function buildTimeline({ goal, ledger, events, notifications, audit }: Ti
   const markers: TimelineMarker[] = [];
   const out: TimelineEvent[] = [];
 
-  // Bot runs, from the ledger.
   for (const r of ledger) {
     const start = Date.parse(r.startedAt);
     const end = Date.parse(r.ts);
@@ -73,7 +72,6 @@ export function buildTimeline({ goal, ledger, events, notifications, audit }: Ti
     if (failed) markers.push({ ts: end, kind: 'failure', label: `${r.botId}: ${r.error ?? 'run failed'}` });
   }
 
-  // Waiting on the human: permission requests until answered.
   const asked = new Map<string, Extract<StampedEvent, { type: typeof AgentEventType.PermissionRequest }>>();
   for (const e of events) {
     switch (e.type) {
@@ -113,7 +111,6 @@ export function buildTimeline({ goal, ledger, events, notifications, audit }: Ti
     if (lastTs && lastTs > req.ts) lane(HUMAN_LANE).segments.push({ start: req.ts, end: lastTs, kind: 'waiting', label: `Waiting: ${req.tool} ${req.summary}` });
   }
 
-  // Waiting on the human: plan review (plan ready → approved).
   const approvedAt = goal.approvedAt ? Date.parse(goal.approvedAt) : NaN;
   for (const n of notifications) {
     if (n.goalId !== goal.id || n.kind !== NotificationKind.PlanReady) continue;
@@ -124,7 +121,6 @@ export function buildTimeline({ goal, ledger, events, notifications, audit }: Ti
     }
   }
 
-  // Commits (checkpoints) and pull requests, from the audit log.
   for (const a of audit) {
     const ts = Date.parse(a.ts);
     if (!Number.isFinite(ts) || a.decision === 'denied') continue;

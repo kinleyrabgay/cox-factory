@@ -150,12 +150,20 @@ export class AutomationService {
   start() {
     this.wasActive = this.deps.isActive();
     this.deps.onPresence?.(() => this.presence());
-    const tick = setInterval(() => void this.tick(), TICK_MS);
-    const poll = setInterval(() => void this.poll(), POLL_MS);
-    const first = setTimeout(() => void this.poll(), FIRST_POLL_MS);
+    const tick = setInterval(() => this.tickSafely(), TICK_MS);
+    const poll = setInterval(() => this.pollSafely(), POLL_MS);
+    const first = setTimeout(() => this.pollSafely(), FIRST_POLL_MS);
     for (const t of [tick, poll, first]) t.unref();
     this.timers.push(tick, poll, first);
-    void this.tick();
+    this.tickSafely();
+  }
+
+  private tickSafely() {
+    this.tick().catch((err: Error) => console.warn('[cox] automation tick failed:', err.message));
+  }
+
+  private pollSafely() {
+    this.poll().catch((err: Error) => console.warn('[cox] automation poll failed:', err.message));
   }
 
   stop() {
@@ -460,7 +468,7 @@ export class AutomationService {
     }
 
     this.autoBuildPending();
-    this.goalFailures();
+    await this.goalFailures();
     await this.digest(now);
     this.save();
     this.push();
@@ -554,7 +562,7 @@ export class AutomationService {
   }
 
   /** Goal-failed triggers (from the goals themselves, no polling of anything external). */
-  private goalFailures() {
+  private async goalFailures() {
     const triggers = this.deps.repo.triggers().filter((t) => t.when.source === 'goal' && this.here(t));
     const failed = this.deps.goals().filter((g) => g.status === GoalStatus.Failed);
     if (!this.state.failedGoalsSeen) {
@@ -565,7 +573,15 @@ export class AutomationService {
     const fresh = failed.filter((g) => !seen.has(g.id));
     if (!fresh.length) return;
     this.state.failedGoalsSeen = [...seen, ...fresh.map((g) => g.id)].slice(-500);
-    for (const g of fresh) for (const t of triggers) void this.fireTrigger(t, { title: `${g.id} ${g.title}`, url: `#/work/${g.id}`, reason: g.reason ?? '' });
+    for (const g of fresh) {
+      for (const t of triggers) {
+        try {
+          await this.fireTrigger(t, { title: `${g.id} ${g.title}`, url: `#/work/${g.id}`, reason: g.reason ?? '' });
+        } catch (err) {
+          console.warn('[cox] goal trigger failed:', (err as Error).message);
+        }
+      }
+    }
   }
 
   /** Check Sentry and the GitHub board for trigger events. */
@@ -762,8 +778,10 @@ function defaultText(t: Trigger): string {
   return 'Look into {title}. {url}';
 }
 
-const fill = (text: string, ev: { title: string; url: string; reason?: string }) =>
-  text.replaceAll('{title}', ev.title).replaceAll('{url}', ev.url).replaceAll('{reason}', ev.reason ?? '').trim();
+const fill = (text: string, ev: { title: string; url: string; reason?: string }) => {
+  const values: Record<string, string> = { title: ev.title, url: ev.url, reason: ev.reason ?? '' };
+  return text.replace(/\{(title|url|reason)\}/g, (_, key: string) => values[key]!).trim();
+};
 
 function describeThen(t: Trigger): string {
   const who = t.then.botId ?? 'the Team Lead';

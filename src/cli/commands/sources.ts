@@ -23,7 +23,7 @@ import type {
   TrackerScope,
   TrackerStatus,
 } from '../../shared/types/index.js';
-import { common, connect, many, parseBool, print, readStdin, run, table, type Common } from '../factory/kit.js';
+import { common, connect, many, openInEditor, parseBool, print, readStdin, run, table, type Common } from '../factory/kit.js';
 import { ask, confirm, originRepo, pickByName, prUrl, readSecret, splitList } from '../sources/helpers.js';
 import { describeChanges, draftToText, textToDraft } from '../sources/review-draft.js';
 import {
@@ -539,13 +539,10 @@ async function editInEditor(client: Client, rev: PrReview): Promise<PrReview> {
   const fs = await import('node:fs');
   const os = await import('node:os');
   const path = await import('node:path');
-  const { spawnSync } = await import('node:child_process');
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cox-review-')), `${rev.id}.md`);
   fs.writeFileSync(file, draftToText(rev));
-  const editor = process.env.VISUAL || process.env.EDITOR || 'vi';
   for (;;) {
-    const r = spawnSync(editor, [file], { stdio: 'inherit', shell: process.platform === 'win32' });
-    if (r.status !== 0) throw new Error(`${editor} exited with ${r.status}.`);
+    openInEditor(file);
     try {
       const patch = textToDraft(fs.readFileSync(file, 'utf8'), rev);
       const what = describeChanges(rev, patch);

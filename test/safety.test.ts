@@ -11,6 +11,11 @@ describe('matchesAlwaysAsk', () => {
     expect(matchesAlwaysAsk('npm test && git push', ['git push'])).toBe('git push');
     expect(matchesAlwaysAsk('FOO=1 sudo rm -rf /tmp/x', ['rm -rf'])).toBe('rm -rf');
   });
+  it('sees pushes behind &, substitutions, shell -c and wrappers', () => {
+    for (const c of ['echo x & git push', 'sudo -E git push', 'bash -c \'git push\'', 'time git push', 'env X=1 git push', 'echo $(git push)', 'echo `git push`', '(git push)', 'sudo -u root nice -n 5 git push', 'sh -c "npm test && git push"']) {
+      expect(matchesAlwaysAsk(c, ['git push']), c).toBe('git push');
+    }
+  });
   it('ignores lookalikes', () => {
     expect(matchesAlwaysAsk('git pushx', ['git push'])).toBeNull();
     expect(matchesAlwaysAsk('echo "git push"', ['git push'])).toBeNull();

@@ -28,7 +28,6 @@ function ownerOnly(): Principal {
 
 /** Team room: admin (owner), and what every member needs (me, presence, comments, notifications). */
 export function roomRoutes(app: Hono, room: RoomService) {
-  // ----- admin (owner) -----
   app.get('/room', (c) => act(c, () => (ownerOnly(), room.status())));
   app.post('/room/enable', (c) => act(c, () => (ownerOnly(), room.setEnabled(true))));
   app.post('/room/disable', (c) => act(c, () => (ownerOnly(), room.setEnabled(false))));
@@ -55,7 +54,6 @@ export function roomRoutes(app: Hono, room: RoomService) {
   app.delete('/room/members/:id', (c) => act(c, () => (ownerOnly(), room.revoke(c.req.param('id')))));
   app.post('/room/rotate', (c) => act(c, () => (ownerOnly(), room.rotate())));
 
-  // ----- everyone in the room -----
   app.get('/room/me', (c) => act(c, () => room.me(me())));
   app.get('/room/presence', (c) => act(c, () => (me(), room.presence())));
   app.get('/room/goal-owners', (c) => act(c, () => (me(), room.goalOwners())));

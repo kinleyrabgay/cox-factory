@@ -49,7 +49,7 @@ If one fails, say which in one line and ask: `This is bigger than lite (<reason>
 
 ## 3. ⛔ Plan (one stop)
 
-Write `.plan/<issue>-<slug>/plan.md` yourself, short (`.plan/<slug>/` with no issue). It is the only file in the folder besides `evidence/`:
+Write `.plan/<issue>-<slug>/plan.md` yourself, short (`.plan/<slug>/` with no issue). It is the only file in the folder besides `evidence/` and `.agent-copy.md`:
 
 ```
 # <title>
@@ -72,7 +72,7 @@ TC2 (AC2) …   (UI: the states that matter - empty, error, loading - not every 
 ## Rulings
 ```
 
-Show it in one message (goal, ACs, files, questions) and wait for "yes" or edits. The person's edits to `plan.md` win, now and later (law 8). With `--go`, don't wait: write each question's default under `## Rulings` as `Ruling: <what> — <why> — <cost if wrong>` and keep going.
+Show it in one message (goal, ACs, files, questions) and wait for "yes" or edits. The person's edits to `plan.md` win, now and later (law 8): once it is written, copy it to `.agent-copy.md`, and before build, review and ship compare the two as `../cox-mode/references/plan-folder.md` describes. With `--go`, don't wait: write each question's default under `## Rulings` as `Ruling: <what> — <why> — <cost if wrong>` and keep going.
 
 Announce the route first:
 
@@ -83,7 +83,7 @@ goal: <one sentence>
 
 ## 4. Build (you)
 
-1. Record the base: `git rev-parse HEAD` → write it in `plan.md` as `Base: <sha>` (for a follow-up, in its `## Follow-up <n>` section).
+1. Record the base: `git rev-parse HEAD` → write it in `plan.md` as `Base: <sha>` (for a follow-up, in its `## Follow-up <n>` section), then refresh `.agent-copy.md`.
 2. For each AC: the failing test at the agreed seam first (save its output to `evidence/red.txt`), then the minimal code, following the blueprint's mirror files and rules (cite rule ids when a rule shapes a decision). Don't commit a red test on its own: pre-commit hooks reject it.
 3. Run **all** blueprint `commands` for the touched project in one shell call: `{ cmd1; cmd2; …; } > .plan/<slug>/evidence/checks.txt 2>&1`. Fix what fails in your files. A failure in a file you didn't touch is existing debt: note it in one line and move on.
 
@@ -106,7 +106,7 @@ If the change shows on screen and the blueprint has a UI `surface`: one capture 
 `git diff <base> > .plan/<slug>/evidence/diff.patch`, then start **one** fresh `cox-reviewer`. Its brief, and nothing else from your context: `Read <cox-mode folder>/worker.md first. Method: <plugin>/skills/review/SKILL.md.` + the goal, the ACs and test cases, the rule ids in play, the mirror files, the diff file, and "final review: spec, quality and intent verdicts".
 
 - Fix its findings yourself and run the checks again.
-- Rounds left and a Blocker or Major was found → next round gets the previous report and **only the fix diff** (`git diff <round-start>`), per `../cox-mode/references/fix-loop.md`. Minor-only findings get no next round.
+- Rounds left and a Critical or Important finding was open → next round gets the previous report and **only the fix diff** (`git diff <round-start>`), per `../cox-mode/references/fix-loop.md`. Minor-only findings get no next round.
 - Rounds used up with something still open → park it under `## Rulings` with its reason, and list it in the reply.
 - Intent ❌ → one question to the person: change the plan or the build?
 

@@ -6,7 +6,7 @@ import { proofAvailability } from '../../server/proof/browser.js';
 import { providerStatuses } from '../../server/providers/status.js';
 import { SecretsStore } from '../../server/services/secrets.store.js';
 
-const MIN_NODE = 20;
+const MIN_NODE = 22;
 
 function check(label: string, cmd: string, args: string[]) {
   try {

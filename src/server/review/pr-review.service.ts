@@ -299,7 +299,10 @@ export class PrReviewService {
     const fromDefault = !!r.rulesBranch;
     const fetched = await this.exec('git', ['fetch', '--quiet', 'origin', branch], { cwd: dir });
     const sha = fetched.code === 0 ? (await this.exec('git', ['rev-parse', 'FETCH_HEAD'], { cwd: dir })).stdout.trim() : '';
-    if (!sha) return { context: '', checks: [], changesRules, from: null };
+    if (!sha) {
+      fs.rmSync(path.join(dir, BLUEPRINT_DIR), { recursive: true, force: true });
+      return { context: '', checks: [], changesRules, from: null };
+    }
     fs.rmSync(path.join(dir, BLUEPRINT_DIR), { recursive: true, force: true });
     // Fails when that branch has no blueprint: then there are no project rules to apply.
     await this.exec('git', ['checkout', sha, '--', BLUEPRINT_DIR], { cwd: dir });
@@ -308,6 +311,18 @@ export class PrReviewService {
     const checks = new Map<string, string[]>();
     for (const rule of rulesOf(bp)) if (typeof rule.check === 'string' && rule.check.trim()) checks.set(rule.check.trim(), [...(checks.get(rule.check.trim()) ?? []), rule.id]);
     return { context: blueprintContext(bp), checks: [...checks].map(([cmd, ids]) => ({ cmd, ids })), changesRules, from: branch, fromDefault };
+  }
+
+  private strictRuns = new Map<string, Map<string, string>>();
+
+  /** Strictness is per bot, so it holds while any of the bot's review runs needs it. */
+  private setStrict(botId: string, reviewId: string, reason: string | null) {
+    const runs = this.strictRuns.get(botId) ?? new Map<string, string>();
+    if (reason) runs.set(reviewId, reason);
+    else runs.delete(reviewId);
+    if (runs.size) this.strictRuns.set(botId, runs);
+    else this.strictRuns.delete(botId);
+    this.deps.strict(botId, runs.values().next().value ?? null);
   }
 
   /** Run (or re-run) the bot on a prepared PR. */
@@ -336,12 +351,12 @@ export class PrReviewService {
           : r.fork
             ? `${r.repo}#${r.number} comes from a fork: its scripts and tests run only if you allow each command.`
             : null;
-      this.deps.strict(r.botId, strictReason);
+      this.setStrict(r.botId, id, strictReason);
       let out: { ok: boolean; text: string };
       try {
         out = await this.deps.dispatch(r.botId, reviewPrompt(r, r.description ?? '', diff, rules), { cwd: dir });
       } finally {
-        this.deps.strict(r.botId, null);
+        this.setStrict(r.botId, id, null);
       }
       if (!out.ok) throw new Error(out.text || 'The review run failed.');
       const draft = parseDraft(out.text, diff);
@@ -392,8 +407,20 @@ export class PrReviewService {
   /** Post the review to GitHub. Only ever called from the human's click. */
   async post(id: string, input: { event: PrReviewEvent; by: string }): Promise<PrReview> {
     const r = this.get(id);
+    if (this.posting.has(id)) throw new Error('Already posting.');
     if (r.state !== 'ready') throw new Error(r.state === 'posted' ? 'Already posted.' : 'The review isn’t ready yet.');
     if (!EVENTS.includes(input.event)) throw new Error('Unknown review type.');
+    this.posting.add(id);
+    try {
+      return await this.submit(id, r, input);
+    } finally {
+      this.posting.delete(id);
+    }
+  }
+
+  private posting = new Set<string>();
+
+  private async submit(id: string, r: PrReview, input: { event: PrReviewEvent; by: string }): Promise<PrReview> {
     const body = [r.summary.trim(), ...(r.general.length ? ['', '**Other notes**', ...r.general.map((g) => `- ${g}`)] : []), '', '_Drafted with Cox, reviewed by a human before posting._']
       .join('\n')
       .trim();
@@ -506,6 +533,8 @@ function dirSize(dir: string): number {
   return total;
 }
 
+const oneLine = (s: string) => String(s ?? '').replace(/\s+/g, ' ').trim();
+
 function reviewPrompt(r: PrReview, description: string, diff: string, rules: BaseRules = { context: '', checks: [], changesRules: false, from: null }): string {
   const cut = diff.length > DIFF_PROMPT_MAX;
   const shown = cut ? `${diff.slice(0, DIFF_PROMPT_MAX)}\n… (diff cut; read the remaining files in your folder)` : diff;
@@ -526,7 +555,8 @@ function reviewPrompt(r: PrReview, description: string, diff: string, rules: Bas
       ].filter(Boolean)
     : [];
   return [
-    `Review pull request ${r.repo}#${r.number}: "${r.title}" by @${r.author} (${r.headRef} → ${r.baseRef}).`,
+    `Review pull request ${r.repo}#${r.number} by @${oneLine(r.author)} (${oneLine(r.headRef)} → ${oneLine(r.baseRef)}).`,
+    wrapUntrusted(oneLine(r.title), `PR ${r.repo}#${r.number} title`),
     `Your working folder is a checkout of the PR head. ${r.changedFiles} files changed (+${r.additions} −${r.deletions}).`,
     untrusted && !r.allowScripts
       ? `This PR ${r.externalClone ? `is in ${r.repo}, not this project` : 'comes from a fork'}. Do NOT run its scripts, tests, builds or package installs: review by reading the code. Any command you try will need the human’s approval.`

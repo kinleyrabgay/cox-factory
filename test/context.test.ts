@@ -146,6 +146,10 @@ describe('extract', () => {
       { spec: 'crate::db', names: ['Conn', 'Pool'] },
       { spec: 'mod:util', names: ['*'] },
     ]);
+    expect(extractFile('src/lib.rs', 'use foo::bar as baz;\nuse a::{b as c, d};').raw).toEqual([
+      { spec: 'a', names: ['b', 'd'] },
+      { spec: 'foo', names: ['bar'] },
+    ]);
 
     const java = 'package com.acme.web;\nimport com.acme.core.UserService;\npublic class UserController {\n    @GetMapping("/users")\n    public List<User> list() {}\n}';
     const je = extractFile('src/main/java/com/acme/web/UserController.java', java);
@@ -389,5 +393,17 @@ describe('index and queries', () => {
     expect(imp.tests).toEqual(['test/user.test.ts']);
     expect(r.overview()).toBe(fs.readFileSync(contextPaths(root).index, 'utf8'));
     expect(r.module('src/core/db.ts')).toContain('No card yet');
+  });
+
+  it('treats prototype member names as unknown targets', async () => {
+    const root = sampleRepo();
+    await syncContext(root, {});
+    const r = new ContextReader(root);
+    for (const key of ['constructor', 'toString', '__proto__']) {
+      expect(r.resolveModule(key)).toBeNull();
+      expect(() => r.deps(key)).not.toThrow();
+      expect(() => r.impactSet([key])).not.toThrow();
+      expect(() => r.module(key)).not.toThrow();
+    }
   });
 });

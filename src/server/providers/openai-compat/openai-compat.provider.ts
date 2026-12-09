@@ -100,7 +100,13 @@ export class OpenAICompatProvider implements Provider {
           messages.push({ role: 'tool', tool_call_id: call.id, content: `Error: unknown tool ${call.function.name}.` });
           continue;
         }
-        const gate = tool.gate(args);
+        let gate: ReturnType<LoopTool['gate']>;
+        try {
+          gate = tool.gate(args);
+        } catch (err) {
+          messages.push({ role: 'tool', tool_call_id: call.id, content: `Error: ${(err as Error).message}` });
+          continue;
+        }
         events.toolCall(call.id, gate.tool, gate.input);
         const answer = await req.askPermission(gate.tool, gate.input, req.signal);
         let output: string;
@@ -158,8 +164,16 @@ function hostLoopTool(t: HostToolDef): LoopTool {
 export function insideCwd(cwd: string, p: unknown): string {
   if (typeof p !== 'string' || !p) throw new Error('path is required');
   const abs = path.resolve(cwd, p);
-  const rel = path.relative(cwd, abs);
-  if (rel.startsWith('..') || path.isAbsolute(rel)) throw new Error(`${p} is outside the working folder`);
+  const outside = (root: string, target: string) => {
+    const rel = path.relative(root, target);
+    return rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel);
+  };
+  if (outside(cwd, abs)) throw new Error(`${p} is outside the working folder`);
+  // A symlink inside the folder must not lead out of it: resolve the nearest existing parent.
+  let probe = abs;
+  while (!fs.existsSync(probe) && path.dirname(probe) !== probe) probe = path.dirname(probe);
+  const real = path.join(fs.realpathSync(probe), path.relative(probe, abs));
+  if (outside(fs.realpathSync(cwd), real)) throw new Error(`${p} is outside the working folder`);
   return abs;
 }
 

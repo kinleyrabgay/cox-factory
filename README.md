@@ -12,7 +12,7 @@ and schedule work for later: wake up to a reviewed branch and a PR, not surprise
 
 [![npm](https://img.shields.io/npm/v/@kinleyrabgay/coxswain.svg?logo=npm)](https://www.npmjs.com/package/@kinleyrabgay/coxswain)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%3E%3D20-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
+[![Node](https://img.shields.io/badge/node-%3E%3D22-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg?logo=typescript&logoColor=white)](tsconfig.json)
 [![Claude Agent SDK](https://img.shields.io/badge/runtime-Claude%20Agent%20SDK-d97757.svg)](https://docs.claude.com/en/api/agent-sdk/overview)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -122,7 +122,7 @@ A single coding agent in a terminal is hard to supervise. You can't see what it'
 
 | Requirement | Why | Check |
 |---|---|---|
-| **Node.js 20+** | Runs the CLI and server | `node -v` |
+| **Node.js 22+** | Runs the CLI and server | `node -v` |
 | **git** | Bots commit on goal branches | `git --version` |
 | **Claude Code login** *or* `ANTHROPIC_API_KEY` | Auth for the Claude Agent SDK | `claude --version` |
 | **GitHub CLI** *(optional)* | GitHub board, PRs | `gh auth status` |

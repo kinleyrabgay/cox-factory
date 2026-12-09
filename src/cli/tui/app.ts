@@ -451,13 +451,16 @@ export async function runTui(client: CoxClient): Promise<void> {
     schedule();
   };
 
+  let lastSocketError = '';
   async function openSocket() {
     while (!quitting) {
       try {
         socket = await client.socket(onMessage);
+        lastSocketError = '';
         await socket.closed;
-      } catch {
-        /* retry below */
+      } catch (err) {
+        if (!quitting && (err as Error).message !== lastSocketError) showFlash((err as Error).message, 'err');
+        lastSocketError = (err as Error).message;
       }
       socket = null;
       state = { ...state, connected: false };
@@ -512,12 +515,12 @@ export async function runTui(client: CoxClient): Promise<void> {
     suspend: async (fn) => {
       suspended = true;
       if (process.stdin.isTTY) process.stdin.setRawMode(false);
-      out.write((mouse ? ansi.mouseOff : '') + ansi.show + ansi.altOff);
+      out.write(ansi.pasteOff + (mouse ? ansi.mouseOff : '') + ansi.show + ansi.altOff);
       try {
         fn();
       } finally {
         if (process.stdin.isTTY) process.stdin.setRawMode(true);
-        out.write(ansi.altOn + ansi.clear + ansi.hide + (mouse ? ansi.mouseOn : ''));
+        out.write(ansi.altOn + ansi.clear + ansi.hide + ansi.pasteOn + (mouse ? ansi.mouseOn : ''));
         suspended = false;
         schedule();
       }
@@ -732,14 +735,55 @@ export async function runTui(client: CoxClient): Promise<void> {
     if (process.stdin.isTTY) process.stdin.setRawMode(false);
     process.stdin.pause();
     socket?.close();
-    out.write((mouse ? ansi.mouseOff : '') + ansi.show + ansi.altOff);
+    out.write(ansi.pasteOff + (mouse ? ansi.mouseOff : '') + ansi.show + ansi.altOff);
+    process.off('SIGTERM', onSignal);
+    process.off('SIGHUP', onSignal);
     resolveDone();
   }
 
+  const onSignal = () => {
+    if (process.stdin.isTTY) process.stdin.setRawMode(false);
+    out.write(ansi.pasteOff + ansi.mouseOff + ansi.show + ansi.altOff);
+    process.exit(0);
+  };
+
   // Mouse reports are taken out of the input first; everything else goes on to readline as keys.
   const keys = new PassThrough();
+  let pasting = false;
+  let pasted = '';
   const onData = (buf: Buffer | string) => {
-    const rest = String(buf).replace(MOUSE_RE, (_m, b: string, mx: string, my: string, kind: string) => {
+    let s = String(buf);
+    while (s) {
+      if (pasting) {
+        const end = s.indexOf(PASTE_END);
+        if (end < 0) {
+          pasted += s;
+          return;
+        }
+        pasted += s.slice(0, end);
+        pasting = false;
+        insertPasted(pasted);
+        pasted = '';
+        s = s.slice(end + PASTE_END.length);
+        continue;
+      }
+      const start = s.indexOf(PASTE_START);
+      if (start < 0) return feedKeys(s);
+      feedKeys(s.slice(0, start));
+      pasting = true;
+      s = s.slice(start + PASTE_START.length);
+    }
+  };
+  /** Pasted text goes into the open prompt as one line; it is never a key, so it can't submit or run a hotkey. */
+  const insertPasted = (text: string) => {
+    if (!input || input.confirm) return;
+    const add = text.replace(/[\r\n]+/g, ' ').replace(/[\x00-\x1f\x7f]/g, '');
+    input.text = input.text.slice(0, input.cursor) + add + input.text.slice(input.cursor);
+    input.cursor += add.length;
+    schedule();
+  };
+  const feedKeys = (data: string) => {
+    const rest = data.replace(MOUSE_RE, (_m, b: string, mx: string, my: string, kind: string) => {
       if (kind === 'M') onMouse(Number(b), Number(mx) - 1, Number(my) - 1);
       return '';
     });
@@ -751,8 +795,10 @@ export async function runTui(client: CoxClient): Promise<void> {
   process.stdin.on('data', onData);
   keys.on('keypress', keypress);
   out.on('resize', onResize);
-  process.once('exit', () => out.write(ansi.mouseOff + ansi.show + ansi.altOff));
-  out.write(ansi.altOn + ansi.clear + ansi.hide + (mouse ? ansi.mouseOn : ''));
+  process.once('exit', () => out.write(ansi.pasteOff + ansi.mouseOff + ansi.show + ansi.altOff));
+  process.on('SIGTERM', onSignal);
+  process.on('SIGHUP', onSignal);
+  out.write(ansi.altOn + ansi.clear + ansi.hide + ansi.pasteOn + (mouse ? ansi.mouseOn : ''));
   draw();
   await refresh().catch((err: Error) => showFlash(err.message, 'err'));
   const left = state.todos.filter((t) => !t.done).length;
@@ -760,6 +806,9 @@ export async function runTui(client: CoxClient): Promise<void> {
   void openSocket();
   await done;
 }
+
+const PASTE_START = '\x1b[200~';
+const PASTE_END = '\x1b[201~';
 
 /** An SGR mouse report: ESC [ < button ; column ; row (M press | m release). */
 export const MOUSE_RE = /\x1b\[<(\d+);(\d+);(\d+)([Mm])/g;

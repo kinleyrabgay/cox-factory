@@ -1,14 +1,15 @@
 import { AuditKind, HostTool, ToolName } from '../../shared/enums.js';
 import { HOST_TOOL_PREFIX } from '../config/constants.js';
 import { MCP_TOOL_PREFIX } from '../../shared/constants.js';
+import { GitAction, gitActionsOf } from '../security/git-action.js';
 
 const FILE_WRITES = new Set<string>([ToolName.Edit, ToolName.Write, ToolName.MultiEdit, ToolName.NotebookEdit]);
 const BROWSER_ACTIONS = new Set<string>([HostTool.BrowserClick, HostTool.BrowserType, HostTool.BrowserPress, HostTool.BrowserEval]);
 
 /** True when any command segment runs `git push`. */
-export const isPush = (cmd: string) => /(^|[;&|]\s*|\s)git\s+(\S+\s+)*push(\s|$)/.test(cmd);
+export const isPush = (cmd: string) => gitActionsOf(cmd).includes(GitAction.Push);
 /** True when any command segment runs `gh pr create`. */
-export const isPrCreate = (cmd: string) => /(^|[;&|]\s*|\s)gh\s+pr\s+create(\s|$)/.test(cmd);
+export const isPrCreate = (cmd: string) => gitActionsOf(cmd).includes(GitAction.PullRequest);
 
 /**
  * Which tool calls belong in the audit log, and how to summarize them. Reads and

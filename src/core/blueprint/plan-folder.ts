@@ -110,7 +110,8 @@ function ensureIgnore(cwd: string) {
 }
 
 /**
- * Write (or refresh) the plan folder after the team plans. brief.md and plan.md are rewritten;
+ * Write (or refresh) the plan folder after the team plans. brief.md and plan.md are rewritten
+ * (plan.md only when the person hasn't edited it: their edits win until the team takes them in);
  * the build log already in plan.md is kept; decisions.md and review.md are only created.
  */
 export function writePlanFolder(cwd: string, goal: Goal, tasks: Task[]): string {
@@ -118,10 +119,12 @@ export function writePlanFolder(cwd: string, goal: Goal, tasks: Task[]): string 
   fs.mkdirSync(path.join(dir, 'evidence'), { recursive: true });
   ensureIgnore(cwd);
   fs.writeFileSync(path.join(dir, 'brief.md'), renderBrief(goal));
-  const oldLog = read(path.join(dir, 'plan.md')).split(/^## Build log\s*$/m)[1]?.trim();
-  const plan = renderPlan(goal, tasks) + (oldLog ? `${oldLog}\n` : '');
-  fs.writeFileSync(path.join(dir, 'plan.md'), plan);
-  fs.writeFileSync(path.join(dir, AGENT_COPY), plan);
+  if (!personEdits(cwd, goal)) {
+    const oldLog = read(path.join(dir, 'plan.md')).split(/^## Build log\s*$/m)[1]?.trim();
+    const plan = renderPlan(goal, tasks) + (oldLog ? `${oldLog}\n` : '');
+    fs.writeFileSync(path.join(dir, 'plan.md'), plan);
+    fs.writeFileSync(path.join(dir, AGENT_COPY), plan);
+  }
   const decisions = path.join(dir, 'decisions.md');
   if (!fs.existsSync(decisions)) fs.writeFileSync(decisions, `# Decisions · ${goal.id}\n\nRulings and plan edits, newest last.\n\n`);
   const review = path.join(dir, 'review.md');

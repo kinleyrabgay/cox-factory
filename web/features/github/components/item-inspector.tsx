@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ToneBadge } from "@/components/kit/badge"
+import { Callout } from "@/components/kit/callout"
 import { OPTION_COLORS } from "../constants"
 import { loadDetail, setAssigned } from "../lib/actions"
 import { itemRef } from "../lib/board-view"
@@ -35,6 +36,7 @@ export function githubItemLabel(id: string): string {
 export function GithubItemInspector({ id }: { id: string }) {
   const board = useGithubStore((s) => s.board)
   const detail = useGithubStore((s) => s.details[id])
+  const detailError = useGithubStore((s) => s.detailErrors[id])
   const item = board?.items.find((i) => i.id === id) ?? detail?.item
   const viewer = board?.viewer
   const column = board?.project.columns.find((c) => c.id === item?.statusId)
@@ -46,7 +48,13 @@ export function GithubItemInspector({ id }: { id: string }) {
 
   const close = () => setGithub({ openItemId: null })
   if (!item) {
-    return (
+    return detailError ? (
+      <div className="p-5">
+        <Callout tone="danger" title="Couldn't load this card" action={<Button size="sm" variant="outline" onClick={close}>Close</Button>}>
+          {detailError}
+        </Callout>
+      </div>
+    ) : (
       <div className="space-y-3 p-5">
         <Skeleton className="h-4 w-40" />
         <Skeleton className="h-7 w-3/4" />

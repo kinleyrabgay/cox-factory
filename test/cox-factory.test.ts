@@ -273,3 +273,56 @@ describe('plugin layout', () => {
     }
   });
 });
+
+describe('guard: reviewed fixes', () => {
+  const asks = (c: string) => expect(bash(c), c).toHaveProperty('ask');
+  const blocks = (c: string) => expect(bash(c), c).toHaveProperty('block');
+  const allows = (c: string) => expect(bash(c), c).toBeNull();
+
+  it('treats ${…} as part of the word', () => {
+    blocks('rm -rf ${HOME}');
+    blocks('rm -rf ${HOME}/');
+  });
+  it('sees the command behind timeout -s / -k', () => {
+    blocks('timeout -s KILL 5 rm -rf /');
+    blocks('timeout --signal=KILL 5 rm -rf /');
+    blocks('timeout -k 2 5 rm -rf /');
+  });
+  it('blocks every .env.* variant but not templates', () => {
+    blocks('cat .env.development.local');
+    expect(decide({ tool_name: 'Read', tool_input: { file_path: `${ROOT}/.env.production.local` } }, ROOT, YAML)).toHaveProperty('block');
+    allows('cat .env.local.example');
+  });
+  it('a heredoc inside $( … ) does not hide the command after it', () => {
+    blocks("git commit -m \"$(cat <<'EOF'\nDon't break\nEOF\n)\" && git push origin main");
+    allows("git commit -m \"$(cat <<'EOF'\nDon't break\nEOF\n)\" && git push origin feat");
+  });
+  it('message text, patterns and jq filters are not file paths', () => {
+    allows('git commit -m "document .env setup"');
+    allows('gh pr create --body "uses .env"');
+    allows('gh pr create --title "fix .env" --body "x"');
+    allows('grep -rn ".env" src');
+    allows("grep -n -A 3 '.env' README");
+    allows("jq '.key'");
+    allows("jq -r '.key' file.json");
+    allows("sed -n '/.env/p' notes");
+  });
+  it('real secret-file arguments stay blocked', () => {
+    for (const c of ['cat .env', 'cp .env x', 'git add .env', 'cat < .env', 'source .env', 'grep SECRET .env', "jq '.a' .env", 'git commit -m x .env', 'echo hi > .env']) blocks(c);
+  });
+  it('a bare glob at the project root is the root', () => {
+    for (const c of ['rm -rf ./*', 'rm -rf .*', 'rm -rf .[!.]*']) blocks(c);
+    allows('rm -rf src/*');
+  });
+  it('asks before checkout -f and switch -f', () => {
+    for (const c of ['git checkout -f main', 'git switch -f main', 'git switch --discard-changes main']) asks(c);
+    allows('git checkout -b topic');
+  });
+  it('reads block lists without indented dashes and glob braces', () => {
+    expect(readList('protected:\n- package.json\n- .github/**\ngenerated:\n- x\n', 'protected')).toEqual(['package.json', '.github/**']);
+    expect(readList('protected: ["src/**/*.{ts,tsx}", other.txt]', 'protected')).toEqual(['src/**/*.{ts,tsx}', 'other.txt']);
+    const re = globToRegExp('src/**/*.{ts,tsx}');
+    expect(re.test('src/a/b.tsx')).toBe(true);
+    expect(re.test('src/a/b.js')).toBe(false);
+  });
+});
