@@ -41,13 +41,13 @@ Skipping this step works too. `/cox-mode` falls back to a stack preset, but it c
 ## 3. What happens
 
 ```
-cox-mode · feature · 4 tasks · plan .plan/840-bulk-price-import/plan.md
+cox-mode · feature · 4 tasks · plan .plans/840-bulk-price-import/plan.md
 goal: shop admins can import prices from a CSV · smallest change: upload dialog + parser + one mutation
 ```
 
 1. **Scout.** An agent reads the code and the blueprint and writes a short brief with `file:line` references. You do not see the exploration, only the result.
 2. **⛔ Clarify.** At most 5 questions, each with a recommended answer. Reply `defaults` to accept them all.
-3. **Plan.** A folder at `.plan/840-bulk-price-import/`. `plan.md` holds the goal, out of scope, acceptance criteria, test seams, phases, and a test case for every criterion.
+3. **Plan.** A folder at `.plans/840-bulk-price-import/`. `plan.md` holds the goal, out of scope, acceptance criteria, test seams, phases, and a test case for every criterion.
 4. **⛔ Approve.** Read `plan.md`. Edit it directly if you like, then reply `go`. Or tell it what to change.
 5. **Build.** One fresh agent per task, test first, following the blueprint's example files. Lint and tests run after every slice.
 6. **Review.** A different agent reviews each task: does it meet the spec, and does it follow the rules? Up to 3 fix rounds.
@@ -78,7 +78,7 @@ Your edits always win over decisions the factory made on its own.
 ```
 Goal:     shop admins can import prices from a CSV
 Playbook: feature · 4 tasks
-Plan:     .plan/840-bulk-price-import/ (1 edit by you, applied)
+Plan:     .plans/840-bulk-price-import/ (1 edit by you, applied)
 Tests:    14/14 (2 manual pending)
 Review:   5 round(s) · 0 parked
 Proof:    browser at 375/768/1440 · 4 manual cases pass
@@ -93,8 +93,8 @@ You review and merge. The factory never merges for you.
 | Path | What | Commit it? |
 |---|---|---|
 | `.cox/blueprint/` | your architecture, rules, commands | yes |
-| `.plan/<issue>-<slug>/` | `plan.md`, `decisions.md`, `review.md`, `evidence/`: the record of each run | yes: the PR carries it |
-| `.plan/**/.agent-copy.md` | the factory's last copy of `plan.md`, used to spot your edits | no: add it to `.gitignore` |
+| `.plans/<issue>-<slug>/` | `plan.md`, `decisions.md`, `review.md`, `evidence/`: the record of each run | yes: the PR carries it |
+| `.plans/**/.agent-copy.md` | the factory's last copy of `plan.md`, used to spot your edits | no: add it to `.gitignore` |
 
 The factory commits on the branch you run it from and never makes its own; for parallel work, give each task its own worktree. Fixes after the PR is open: `/cox-lite <fix>` on the same branch updates that PR.
 

@@ -31,7 +31,7 @@ flowchart LR
     subgraph Repo["Your repo"]
         direction TB
         bp[".cox/blueprint/<br/>blueprint.yaml · ARCHITECTURE.md<br/>PRODUCT.md · areas/ · adr/"]
-        plan[".plan/issue-slug/<br/>brief.md · plan.md · decisions.md<br/>review.md · evidence/"]
+        plan[".plans/issue-slug/<br/>brief.md · plan.md · decisions.md<br/>review.md · evidence/"]
         code["Source code + tests"]
     end
 
@@ -66,7 +66,7 @@ flowchart LR
 | `guard.mjs` | Deterministic brake on every tool call. Does not depend on the model following instructions. |
 | `.cox/blueprint/` | Framework knowledge and house rules. Committed; the same for every run. |
 | Branches | Yours. Runs commit on the branch they start on and never create or switch one; run parallel work in worktrees you make. An open PR on the branch is updated, not duplicated. |
-| `.plan/<slug>/` | The record of one goal. Committed with its PR. The person's edits to `plan.md` win. |
+| `.plans/<slug>/` | The record of one goal. Committed with its PR. The person's edits to `plan.md` win. |
 
 ## Pipeline
 
@@ -154,7 +154,7 @@ flowchart LR
 | Show | A throwaway prototype or sample output when a picture settles a question faster than words. |
 | Keep alive | `plan.md` edits are instructions; the factory re-plans what they touch and logs each one. |
 | Verify | QA proves each "Done looks like" outcome the way a user meets it; the final review's intent verdict blocks work that passes every AC but misses the point. |
-| Remember | `PRODUCT.md` and earlier `.plan/` folders, so each readback starts better informed. |
+| Remember | `PRODUCT.md` and earlier `.plans/` folders, so each readback starts better informed. |
 
 ## What runs where
 
@@ -166,4 +166,4 @@ flowchart LR
 | Protected and generated files | `blueprint.yaml` | guard hook |
 | Secrets, force-push, `--no-verify` | built into `guard.mjs` | guard hook |
 | Evidence standard | `references/evidence.md` | every agent via `worker.md` |
-| The record of a run | `.plan/<slug>/` | planner, builder, QA, reviewer |
+| The record of a run | `.plans/<slug>/` | planner, builder, QA, reviewer |

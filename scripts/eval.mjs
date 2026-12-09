@@ -113,7 +113,7 @@ export function prepare(task) {
 /** Everything that changed since `base`: commits on any branch the agent made plus uncommitted work. */
 export function changedSince(work, base) {
   git(['add', '-A'], work);
-  return parseNumstat(git(['diff', '--cached', '--numstat', base], work).stdout);
+  return parseNumstat(git(['diff', '--cached', '--no-renames', '--numstat', base], work).stdout);
 }
 
 /**

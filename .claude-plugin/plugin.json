@@ -1,6 +1,6 @@
 {
   "name": "cox-factory",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "A software factory for coding agents: /cox-mode routes any task to a playbook, plans it against your project blueprint, builds in verified slices, reviews it independently, proves it on the real surface and opens a PR; /cox-lite is the short cycle for small, clear work. Framework-agnostic; your blueprint says how your stack is built.",
   "author": { "name": "Kinley Rabgay" },
   "homepage": "https://github.com/kinleyrabgay/cox-factory",

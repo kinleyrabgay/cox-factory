@@ -27,7 +27,7 @@ Do step 0 of `../cox-mode/SKILL.md` (blueprint, area docs for the paths you will
 
 Work happens on the branch you were started on: never create or switch branches (the person owns them; see "Branches are the person's" in `../cox-mode/SKILL.md`). Then look at that branch:
 
-- **Follow-up:** the branch is not the base, it has an open PR (`gh pr view --json number,url,title,body`), and usually a `.plan/<slug>/` folder from the run that built it (`git diff --name-only <base>...HEAD -- .plan/`). This is a fix or tweak to work already in review. Announce `cox-lite · follow-up on #<n> · plan .plan/<slug>/`, and:
+- **Follow-up:** the branch is not the base, it has an open PR (`gh pr view --json number,url,title,body`), and usually a `.plans/<slug>/` folder from the run that built it (`git diff --name-only <base>...HEAD -- .plans/`). This is a fix or tweak to work already in review. Announce `cox-lite · follow-up on #<n> · plan .plans/<slug>/`, and:
   - Read that `plan.md` (and `brief.md`, `decisions.md` if present) first: its goal, ACs and rulings are your context. No plan folder: the PR description is.
   - The size check in step 2 is about **this** change, not the whole branch.
   - The plan in step 3 is a `## Follow-up <n>` section **appended** to that `plan.md` (ACs `F<n>-AC1…`, test cases `F<n>-TC1…`); show only that section at the stop. Earlier ACs still hold: a follow-up must not break them.
@@ -49,7 +49,7 @@ If one fails, say which in one line and ask: `This is bigger than lite (<reason>
 
 ## 3. ⛔ Plan (one stop)
 
-Write `.plan/<issue>-<slug>/plan.md` yourself, short (`.plan/<slug>/` with no issue). It is the only file in the folder besides `evidence/`:
+Write `.plans/<issue>-<slug>/plan.md` yourself, short (`.plans/<slug>/` with no issue). It is the only file in the folder besides `evidence/` and `.agent-copy.md`:
 
 ```
 # <title>
@@ -72,20 +72,20 @@ TC2 (AC2) …   (UI: the states that matter - empty, error, loading - not every 
 ## Rulings
 ```
 
-Show it in one message (goal, ACs, files, questions) and wait for "yes" or edits. The person's edits to `plan.md` win, now and later (law 8). With `--go`, don't wait: write each question's default under `## Rulings` as `Ruling: <what> — <why> — <cost if wrong>` and keep going.
+Show it in one message (goal, ACs, files, questions) and wait for "yes" or edits. The person's edits to `plan.md` win, now and later (law 8): once it is written, copy it to `.agent-copy.md`, and before build, review and ship compare the two as `../cox-mode/references/plan-folder.md` describes. With `--go`, don't wait: write each question's default under `## Rulings` as `Ruling: <what> — <why> — <cost if wrong>` and keep going.
 
 Announce the route first:
 
 ```
-cox-lite · <n> files · rounds <N> · plan .plan/<slug>/plan.md
+cox-lite · <n> files · rounds <N> · plan .plans/<slug>/plan.md
 goal: <one sentence>
 ```
 
 ## 4. Build (you)
 
-1. Record the base: `git rev-parse HEAD` → write it in `plan.md` as `Base: <sha>` (for a follow-up, in its `## Follow-up <n>` section).
+1. Record the base: `git rev-parse HEAD` → write it in `plan.md` as `Base: <sha>` (for a follow-up, in its `## Follow-up <n>` section), then refresh `.agent-copy.md`.
 2. For each AC: the failing test at the agreed seam first (save its output to `evidence/red.txt`), then the minimal code, following the blueprint's mirror files and rules (cite rule ids when a rule shapes a decision). Don't commit a red test on its own: pre-commit hooks reject it.
-3. Run **all** blueprint `commands` for the touched project in one shell call: `{ cmd1; cmd2; …; } > .plan/<slug>/evidence/checks.txt 2>&1`. Fix what fails in your files. A failure in a file you didn't touch is existing debt: note it in one line and move on.
+3. Run **all** blueprint `commands` for the touched project in one shell call: `{ cmd1; cmd2; …; } > .plans/<slug>/evidence/checks.txt 2>&1`. Fix what fails in your files. A failure in a file you didn't touch is existing debt: note it in one line and move on.
 
 ## 5. Risk (computed, not judged)
 
@@ -103,16 +103,16 @@ If the change shows on screen and the blueprint has a UI `surface`: one capture 
 
 ## 7. Review (one reviewer)
 
-`git diff <base> > .plan/<slug>/evidence/diff.patch`, then start **one** fresh `cox-reviewer`. Its brief, and nothing else from your context: `Read <cox-mode folder>/worker.md first. Method: <plugin>/skills/review/SKILL.md.` + the goal, the ACs and test cases, the rule ids in play, the mirror files, the diff file, and "final review: spec, quality and intent verdicts".
+`git diff <base> > .plans/<slug>/evidence/diff.patch`, then start **one** fresh `cox-reviewer`. Its brief, and nothing else from your context: `Read <cox-mode folder>/worker.md first. Method: <plugin>/skills/review/SKILL.md.` + the goal, the ACs and test cases, the rule ids in play, the mirror files, the diff file, and "final review: spec, quality and intent verdicts".
 
 - Fix its findings yourself and run the checks again.
-- Rounds left and a Blocker or Major was found → next round gets the previous report and **only the fix diff** (`git diff <round-start>`), per `../cox-mode/references/fix-loop.md`. Minor-only findings get no next round.
+- Rounds left and a Critical or Important finding was open → next round gets the previous report and **only the fix diff** (`git diff <round-start>`), per `../cox-mode/references/fix-loop.md`. Minor-only findings get no next round.
 - Rounds used up with something still open → park it under `## Rulings` with its reason, and list it in the reply.
 - Intent ❌ → one question to the person: change the plan or the build?
 
 ## 8. Ship
 
-One shell call: `git add` the change, its tests and `.plan/<slug>/`, and commit on the current branch. Then follow "Where it lands" in `../cox-mode/references/pr-body.md`: no PR yet → open one (mark it `cox-lite`); a follow-up → push to the open PR and add its `## Follow-up` section. Stop before merge. The stops after the plan are the same four as `/cox-mode` (section 4): destructive, security-sensitive, outside side effects, a broken plan.
+One shell call: `git add` the change, its tests and `.plans/<slug>/`, and commit on the current branch. Then follow "Where it lands" in `../cox-mode/references/pr-body.md`: no PR yet → open one (mark it `cox-lite`); a follow-up → push to the open PR and add its `## Follow-up` section. Stop before merge. The stops after the plan are the same four as `/cox-mode` (section 4): destructive, security-sensitive, outside side effects, a broken plan.
 
 ## Reply
 

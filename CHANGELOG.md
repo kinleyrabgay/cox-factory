@@ -4,6 +4,28 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09
+
+Business-analysis skills (BA mode, shipped with Cox 0.0.5), plan folders renamed to `.plans/`, and a round of guard and `risk.mjs` fixes.
+
+### Added
+
+- `story-review` (a ready / not-ready verdict per story against the project's STORY rules, INVEST and the request; never rewrites) and `ba-ops` (work across the GitHub board, wiki, Asana and team capacity: summaries, release notes, wiki updates, Asana sync, grooming, sprint planning).
+- Business analyst skills: `discover` (requirements pack), `user-stories` (INVEST, splitting), `process-map` (as-is/to-be mermaid swimlanes), `gap-analysis` (MoSCoW gaps) and `acceptance` (UAT with a pass/fail verdict), and the `cox-analyst` agent. Cox runs them as the Discover and Accept steps of a goal.
+
+### Changed
+
+- **Plan folders are now `.plans/<slug>/`** (was `.plan/`), in every skill, agent and doc, `/cox-lite` included. `risk.mjs` and the evals leave both `.plans/` and an old `.plan/` out of the code count.
+
+### Fixed
+
+- **Guard bypasses closed.** `rm -rf ${HOME}` (braced variables), `timeout -s KILL 5 rm -rf /` (option values), `rm -rf ./*` at the project root, a `git push origin main` hidden after a heredoc inside `$(…)`, and `.env.development.local`-style files are now caught. `git checkout -f` and `git switch -f` / `--discard-changes` ask first, like `git checkout .`.
+- **Guard false positives.** Commit messages, PR titles and bodies, grep/rg/sed/awk patterns and jq filters are no longer read as file paths, so `git commit -m "document .env setup"` and `jq '.key' file.json` are allowed. Real secret-file arguments and redirects stay blocked.
+- **Blueprint lists** work without indented dashes, and globs support `{a,b}` (`src/**/*.{ts,tsx}`), in both the guard and `risk.mjs`. Before, such `protected`, `generated`, `security_paths` and `high_risk_paths` entries were silently ignored.
+- **`risk.mjs`** sees new dotfiles (`.github/workflows/*`, `.env.*`) and delete-only changes (removing `src/auth/login.ts` now needs the security pass), works with `diff.noprefix` set, uses `origin/<base>` when the base branch isn't local, and fails loudly instead of reporting an empty, safe-looking diff when git fails.
+- `scripts/install.mjs` stops with a clear message on an unparseable `settings.json` instead of replacing it. Evals see renamed files by their real paths, so a forbidden-path rename is no longer scored as a pass.
+- `/cox-lite` uses the review skill's severity names (Critical / Important) and keeps `.agent-copy.md`, so your edits to its `plan.md` are detected like in `/cox-mode`.
+
 ## [0.4.1] - 2026-12-09
 
 ### Added
@@ -26,6 +48,8 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 - `scripts/publish.mjs` (maintainers): syncs the package from Cox to the standalone repo in one step: committed files only, history kept, removed files removed, a scan that refuses to publish home paths or any string in `~/.config/cox-factory/deny`, then commit, tag `v<plugin version>` and push with `--push`. Dry run by default.
 
 ### Changed
+
+- **Plan folders are now `.plans/<slug>/`** (was `.plan/`), in every skill, agent and doc. `risk.mjs` and the evals leave both `.plans/` and an old `.plan/` out of the code count.
 
 - **Cheaper bug-fix fast lane**, from profiling a real run (43 Lead tool calls, a third of them overhead): the failing test's red output is saved to `evidence/red.txt` instead of being committed alone (pre-commit hooks reject red commits, and working around them cost 4 calls); all checks run in one call; lint debt in files the fix doesn't touch is noted, not investigated; test, fix and plan folder ship in one commit.
 - **Re-reviews cover only the fix.** A fix-loop round's reviewer gets the previous report and that round's diff, not the whole branch again; Minor-only findings get no second round in the fast lane.
@@ -97,7 +121,8 @@ First public release.
 - `scripts/install.mjs` for project or global installs with short command names.
 - Docs: installation, getting started, examples, writing a blueprint, troubleshooting.
 
-[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kinleyrabgay/cox-factory/releases/tag/v0.1.0

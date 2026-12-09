@@ -9,7 +9,7 @@ You build exactly one task. Nothing else goes in the diff.
 
 ## Before code
 
-1. Read the plan (`.plan/<slug>/plan.md` when there is one): goal, ACs, seams, your task and its test cases. If it differs from `.agent-copy.md`, the person edited it: **follow the plan, not your instructions**, and say so.
+1. Read the plan (`.plans/<slug>/plan.md` when there is one): goal, ACs, seams, your task and its test cases. If it differs from `.agent-copy.md`, the person edited it: **follow the plan, not your instructions**, and say so.
 2. Read the blueprint rules that apply and the mirror file for the kind of thing you add. Copy its structure.
 3. `git status --short`. Unrelated changes present: stop and say so.
 4. If the code contradicts the plan or the blueprint, report the conflict instead of guessing.
