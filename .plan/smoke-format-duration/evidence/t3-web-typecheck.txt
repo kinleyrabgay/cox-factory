@@ -1,5 +1,0 @@
-
-> web@0.0.4 typecheck
-> tsc --noEmit
-
-exit 0

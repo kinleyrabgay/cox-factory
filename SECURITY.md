@@ -1,7 +1,6 @@
 # Security Policy
 
-Cox runs AI agents that can edit files and run commands on your machine, so we take security
-reports seriously.
+cox-factory directs AI agents that edit files and run commands on your machine, and ships a hook that decides which tool calls are allowed. We take security reports seriously.
 
 ## Supported versions
 
@@ -11,30 +10,21 @@ reports seriously.
 
 ## Reporting a vulnerability
 
-**Please don't open a public issue.** Report privately through
-[GitHub Security Advisories](https://github.com/kinleyrabgay/coxswain/security/advisories/new).
+**Please do not open a public issue.** Report privately through [GitHub Security Advisories](https://github.com/kinleyrabgay/cox-factory/security/advisories/new).
 
-Include:
+Include what you found, how to reproduce it, and the impact. You will get a reply within 7 days, and we will keep you updated until it is fixed. We credit reporters in the release notes unless you prefer otherwise.
 
-- What the issue is and what an attacker could do with it
-- Steps to reproduce, or a proof of concept
-- Affected version or commit
-- Any suggested fix
+## In scope
 
-You'll get an acknowledgement within 72 hours and an initial assessment within 7 days. We'll keep you
-updated while we fix it and credit you in the release notes unless you'd rather stay anonymous.
+- Ways to get past the guard hook (`hooks/guard.mjs`): a command or edit it should block or ask about, but allows.
+- Prompts in this repo that lead agents to leak secrets, disable safety checks, or act outside the working copy.
+- The installer (`scripts/install.mjs`) writing outside `.claude/` or damaging existing settings.
 
-## Scope
+## Out of scope
 
-In scope:
+- Behavior of Claude Code itself or of the models. Report those to Anthropic.
+- A user's own blueprint rules or permissions configuration.
 
-- Bypassing approvals, the permission gate or `alwaysAsk`
-- Accessing the server without the per-run token, or from another origin or host
-- The preview proxy or bridge script being used to reach or run code on unintended sites
-- Leaking credentials, tokens or local secrets
+## What the guard is, and is not
 
-Out of scope:
-
-- Actions a bot takes after you approved them, or while `permissionMode` is `auto`
-- Issues in third-party dependencies with no Cox-specific impact (report those upstream)
-- Attacks that need prior local access to your user account
+The guard is a safety net, not a sandbox. It catches common mistakes (force-push, `--no-verify`, reading `.env`, editing generated files) using pattern checks. A determined agent or an unusual shell construct can get around pattern checks. Keep Claude Code's own permission settings on, and do not run agents with credentials they do not need.

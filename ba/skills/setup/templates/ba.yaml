@@ -1,0 +1,39 @@
+# How this team writes stories. The cox-ba skills follow it and cite rule ids (STORY-n).
+# Edit freely: add, remove or reword rules. `level: block` stops a story from being ready;
+# `level: warn` is reported but doesn't block.
+version: 1
+name: my-product
+
+stories:
+  # The sections every story has, in this order.
+  template: [story, context, acceptance_criteria, unhappy_paths, business_rules, out_of_scope, open_questions]
+  acceptance_format: given-when-then
+  # Board status a story gets as a draft, and when it is ready to build.
+  status:
+    draft: Backlog
+    ready: Ready
+  labels: [story]
+
+# Definition of ready: a story is ready only when all of these hold.
+ready:
+  - Every acceptance criterion is Given/When/Then and checkable without reading code.
+  - Unhappy paths are covered (errors, empty states, permissions, limits).
+  - No open question blocks building it.
+  - It fits in one sprint; otherwise it is split.
+
+rules:
+  - id: STORY-1
+    level: block
+    rule: "Every acceptance criterion is Given/When/Then with an observable result a tester can check."
+  - id: STORY-2
+    level: block
+    rule: "A story names a specific user (a persona from PRODUCT.md), never 'the user' or 'the system'."
+  - id: STORY-3
+    level: block
+    rule: "Terms follow GLOSSARY.md; a new term is added there in the same change."
+  - id: STORY-4
+    level: warn
+    rule: "A story that touches money states the currency, rounding and what happens at zero and negative amounts."
+  - id: STORY-5
+    level: warn
+    rule: "No implementation detail in a story: no class names, endpoints, table names or UI component names."

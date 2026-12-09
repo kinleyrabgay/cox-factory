@@ -1,15 +1,13 @@
-## What and why
+## Why
 
-<!-- What does this change, and why? Link the issue: Closes #123 -->
+<!-- The problem this solves. Link the issue. -->
 
-## How to test
+## What changed
 
-<!-- Steps a reviewer can follow. Screenshots or a recording for UI changes. -->
+## How I checked it
 
-## Checklist
+<!-- The real task you ran before and after the change, and what was different. For guard changes, the cases you tested. -->
 
-- [ ] `npm run check` passes
-- [ ] Tests added or updated for behavior changes
-- [ ] `CHANGELOG.md` updated under `[Unreleased]` (user-facing changes)
-- [ ] Commits are signed off (`git commit -s`)
-- [ ] Touches approvals, permission gate, preview proxy or auth? Called out above
+- [ ] `claude plugin validate .` passes
+- [ ] Docs and CHANGELOG updated if behavior changed
+- [ ] Commits signed off (`git commit -s`)

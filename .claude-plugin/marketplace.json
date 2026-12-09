@@ -1,13 +1,17 @@
 {
-  "name": "coxswain",
+  "name": "cox-factory",
   "owner": { "name": "Kinley Rabgay" },
-  "metadata": { "description": "Cox: a software factory of Claude bots, driven from Claude Code." },
+  "description": "Cox plugins for Claude Code: cox-factory for developers and QA, cox-ba for business analysts.",
   "plugins": [
     {
-      "name": "cox",
-      "source": "./plugins/cox",
-      "description": "Hand work to the Cox team of bots (plan, build, test, proof, PR) and answer what they need, without leaving Claude Code.",
-      "version": "0.0.2"
+      "name": "cox-factory",
+      "source": "./",
+      "description": "Developers and QA: /cox-mode software factory, /cox-lite short cycle, /blueprint project rules, /tasks, and QA skills with a real browser."
+    },
+    {
+      "name": "cox-ba",
+      "source": "./ba",
+      "description": "Business analysts: /setup, /discover, /user-stories, /story-review, /process-map, /gap-analysis, /acceptance and /ba-ops. No code."
     }
   ]
 }

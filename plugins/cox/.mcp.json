@@ -1,5 +1,0 @@
-{
-  "mcpServers": {
-    "cox": { "command": "cox", "args": ["mcp"] }
-  }
-}

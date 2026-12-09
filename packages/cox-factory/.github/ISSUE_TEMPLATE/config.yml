@@ -1,8 +1,0 @@
-blank_issues_enabled: false
-contact_links:
-  - name: Security vulnerability
-    url: https://github.com/kinleyrabgay/cox-factory/security/advisories/new
-    about: Report security issues privately, not as a public issue.
-  - name: Cox (the control room app)
-    url: https://github.com/kinleyrabgay/coxswain/issues
-    about: Issues with the Cox app itself go here.

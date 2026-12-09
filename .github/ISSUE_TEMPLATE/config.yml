@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Report a security vulnerability
-    url: https://github.com/kinleyrabgay/coxswain/security/advisories/new
-    about: Please report security issues privately.
+  - name: Security vulnerability
+    url: https://github.com/kinleyrabgay/cox-factory/security/advisories/new
+    about: Report security issues privately, not as a public issue.

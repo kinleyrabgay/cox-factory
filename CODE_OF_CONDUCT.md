@@ -2,40 +2,33 @@
 
 ## Our pledge
 
-We want Cox to be a welcoming, harassment-free community for everyone, regardless of age, body
-size, disability, ethnicity, sex characteristics, gender identity and expression, level of experience,
-education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity
-and orientation.
+We want cox-factory to be a welcoming, harassment-free community for everyone, regardless of age, body size, disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.
 
 ## Our standards
 
-Expected behavior:
+Good behavior includes:
 
-- Be kind and respectful, and assume good intent
-- Give and accept constructive feedback gracefully
-- Focus on what's best for the community and the project
-- Take responsibility for mistakes and learn from them
+- Being kind and patient with others.
+- Respecting different viewpoints and experiences.
+- Giving and accepting constructive feedback gracefully.
+- Taking responsibility for mistakes and learning from them.
+- Focusing on what is best for the community.
 
-Unacceptable behavior:
+Unacceptable behavior includes:
 
-- Harassment, insults, or derogatory comments
-- Sexualized language or imagery, or unwelcome advances
-- Publishing others' private information without permission
-- Trolling or sustained disruption of discussions
-- Other conduct that would be inappropriate in a professional setting
+- Sexualized language or imagery, and unwelcome sexual attention.
+- Trolling, insulting or derogatory comments, and personal or political attacks.
+- Public or private harassment.
+- Publishing others' private information without their permission.
+- Other conduct that would reasonably be considered inappropriate in a professional setting.
 
 ## Scope
 
-This applies in all project spaces (issues, pull requests, discussions) and when representing the
-project in public.
+This code applies in all project spaces (issues, pull requests, discussions) and when someone represents the project in public.
 
 ## Enforcement
 
-Report unacceptable behavior to the maintainers through a
-[private security advisory](https://github.com/kinleyrabgay/coxswain/security/advisories/new) or by
-contacting a maintainer directly. Reports are reviewed promptly and kept confidential. Maintainers may
-remove, edit or reject contributions, and may temporarily or permanently ban contributors who violate
-this code.
+Report unacceptable behavior privately to the maintainer through [GitHub](https://github.com/kinleyrabgay). All reports are reviewed promptly and kept confidential. Maintainers may remove, edit or reject contributions that break this code, and may ban contributors temporarily or permanently.
 
 ## Attribution
 

@@ -1,0 +1,10 @@
+{
+  "name": "cox-ba",
+  "version": "0.1.0",
+  "description": "Business analysis for any product team: discover requirements, write and review user stories, map processes, find gaps, run acceptance, and keep the board, wiki and Asana in step. No code. /cox-ba:setup creates the team's story rules, product notes and glossary in .cox/ba/.",
+  "author": { "name": "Kinley Rabgay" },
+  "homepage": "https://github.com/kinleyrabgay/cox-factory",
+  "repository": "https://github.com/kinleyrabgay/cox-factory",
+  "license": "MIT",
+  "keywords": ["business-analysis", "user-stories", "requirements", "acceptance", "product"]
+}
