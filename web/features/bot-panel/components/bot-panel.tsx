@@ -18,7 +18,7 @@ import { MemoryTab, MemoryTabLabel } from "@/features/memory/components/memory-t
 import { BotPanelHeader } from "./bot-panel-header"
 
 /** Side panel for one bot: chat, activity, skills, browser and config. */
-export function BotPanel({ botId }: { botId: string }) {
+export function BotPanel({ botId, aboveComposer }: { botId: string; /** Passed to the chat tab, above the message box. */ aboveComposer?: React.ReactNode }) {
   const bot = useAppStore((s) => s.bots.find((b) => b.id === botId))
   const status = useAppStore((s) => s.statuses[botId]?.status ?? BotStatus.Idle)
   const tab = useAppStore((s) => s.botTab)
@@ -53,7 +53,7 @@ export function BotPanel({ botId }: { botId: string }) {
           </TabsList>
         </div>
         <TabsContent value={BotTab.Chat} className="flex min-h-0 flex-col">
-          <Chat bot={bot} running={isBusy(status)} />
+          <Chat bot={bot} running={isBusy(status)} aboveComposer={aboveComposer} />
         </TabsContent>
         <TabsContent value={BotTab.Activity} className="min-h-0">
           <Activity botId={bot.id} />

@@ -1,12 +1,13 @@
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { BookOpenIcon, CircleCheckBigIcon, FileTextIcon, KanbanSquareIcon, UsersIcon, ScrollTextIcon } from "lucide-react"
 import { BotStatus, ClientMessageType } from "@shared"
 import { isBusy } from "@/lib/constants"
 import { send } from "@/lib/realtime/socket"
 import { useAppStore } from "@/lib/store/app-store"
-import { useGithubStore } from "@/features/github/lib/github-store"
+import { SetupState, useGithubStore } from "@/features/github/lib/github-store"
+import { loadProject } from "@/features/github/lib/actions"
 
 interface Action {
   label: string
@@ -35,6 +36,11 @@ function run(botId: string, a: Action) {
 export function ChatQuickActions({ botId }: { botId: string }) {
   const links = useAppStore((s) => s.info?.config.links)
   const board = useGithubStore((s) => !!s.project)
+  // The board's connection lives in .cox/github, not in Links: read it so board actions show
+  // even when the Board page hasn't been opened yet.
+  useEffect(() => {
+    if (useGithubStore.getState().setup === SetupState.Loading) void loadProject()
+  }, [])
   const busy = useAppStore((s) => isBusy(s.statuses[botId]?.status ?? BotStatus.Idle))
   const have = useMemo(
     () => ({
@@ -49,14 +55,14 @@ export function ChatQuickActions({ botId }: { botId: string }) {
   const shown = ACTIONS.filter((a) => have[a.needs] && (a.needs !== "asana" || have.board))
   if (shown.length === 0) return null
   return (
-    <div className="flex flex-wrap gap-1.5 border-b px-3 py-2" role="group" aria-label="Quick actions">
+    <div className="flex shrink-0 flex-wrap gap-1.5 px-3 pt-2 pb-1" role="group" aria-label="Quick actions">
       {shown.map((a) => (
         <button
           key={a.label}
           type="button"
           onClick={() => run(botId, a)}
           title={a.draft ? "Fills the message box" : a.text}
-          className="inline-flex h-7 items-center gap-1.5 rounded-full border bg-surface px-2.5 text-[12px] text-foreground/80 transition-colors outline-none hover:bg-sunken hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border bg-surface px-2.5 text-[12px] text-foreground/80 transition-colors outline-none hover:bg-sunken hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
         >
           <a.icon className="size-3.5 text-muted-foreground" />
           {a.label}

@@ -47,8 +47,7 @@ function ChatPage() {
   return (
     <div className="absolute inset-0 flex flex-col">
       <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col">
-        <ChatQuickActions botId={ba.id} />
-        <BotPanel botId={ba.id} />
+        <BotPanel botId={ba.id} aboveComposer={<ChatQuickActions botId={ba.id} />} />
       </div>
     </div>
   )

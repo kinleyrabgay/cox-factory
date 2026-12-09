@@ -21,7 +21,16 @@ import { ApprovalBar } from "./approval-bar"
 import { QueuePanel } from "./queue-panel"
 import { FindContext, ThreadFindBar, useThreadFind } from "./thread-find"
 
-export function Chat({ bot, running }: { bot: Bot; running: boolean }) {
+export function Chat({
+  bot,
+  running,
+  aboveComposer,
+}: {
+  bot: Bot
+  running: boolean
+  /** Shown just above the message box (e.g. the BA quick actions). */
+  aboveComposer?: React.ReactNode
+}) {
   const evs = useBotEvents(bot.id)
   const live = useAppStore((s) => s.live[bot.id])
   const bots = useAppStore((s) => s.bots)
@@ -91,6 +100,7 @@ export function Chat({ bot, running }: { bot: Bot; running: boolean }) {
       </div>
       <ApprovalBar approvals={pending.approvals} />
       <QueuePanel bot={bot} />
+      {aboveComposer}
       <Composer bot={bot} running={running} />
     </FindContext.Provider>
   )
