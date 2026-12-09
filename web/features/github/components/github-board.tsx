@@ -9,13 +9,13 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Callout } from "@/components/kit/callout"
 import { LoadingState } from "@/components/kit/state-view"
 import { HandoffDialog } from "@/components/shared/handoff-dialog"
-import { SelectionBar } from "@/components/shared/selection-bar"
 import { AssigneeFilter } from "../constants"
 import { useGithubBoard } from "../hooks/use-github-board"
 import { groupByColumn, itemRef, matches } from "../lib/board-view"
 import { clearSelection, setAssignee, setGithub, SetupState, toggleSelect, useGithubStore } from "../lib/github-store"
 import { useGoalsBySource } from "../lib/source-goal"
 import { BoardActions, BoardToolbar } from "./board-toolbar"
+import { BulkBar } from "./bulk-bar"
 import { GhError } from "./gh-error"
 import { GithubColumn } from "./github-column"
 import { ItemTypeIcon } from "./item-type-icon"
@@ -123,7 +123,7 @@ function ConnectedBoard() {
           </div>
         </div>
       )}
-      <SelectionBar count={selectedIds.length} noun={["card", "cards"]} onClear={clearSelection} onHandoff={() => setGithub({ handoffOpen: true })} />
+      <BulkBar picked={picked} onHandoff={() => setGithub({ handoffOpen: true })} />
       <HandoffDialog
         open={handoffOpen}
         onOpenChange={(o) => setGithub({ handoffOpen: o })}

@@ -6,6 +6,7 @@ import type { Goal, GithubItem } from "@shared"
 import { cn } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
 import { itemRef } from "../lib/board-view"
+import { CARD_MIME, endDrag, startDrag } from "../lib/dnd"
 import { Avatars } from "./avatars"
 import { GoalBadge } from "./goal-badge"
 import { ItemTypeIcon } from "./item-type-icon"
@@ -38,6 +39,14 @@ export const GithubCard = memo(function GithubCard({ item, selected, selecting, 
     <div
       role="button"
       tabIndex={0}
+      draggable
+      data-card-id={item.id}
+      onDragStart={(e) => {
+        e.dataTransfer.setData(CARD_MIME, item.id)
+        e.dataTransfer.effectAllowed = "move"
+        startDrag(item.id)
+      }}
+      onDragEnd={endDrag}
       aria-pressed={selected}
       aria-label={`${itemRef(item)} ${item.title}`}
       onClick={(e) => (e.shiftKey || e.metaKey || e.ctrlKey ? onToggle(item.id, e.shiftKey) : onOpen(item.id))}

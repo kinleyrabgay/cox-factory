@@ -1,28 +1,26 @@
 "use client"
 
-/* eslint-disable @next/next/no-img-element -- static export: avatars are remote GitHub images */
 import { useEffect } from "react"
-import { ExternalLinkIcon, GitPullRequestIcon, MessageSquareIcon, UserMinusIcon, UserPlusIcon } from "lucide-react"
-import type { Goal, GithubItem, GithubUser } from "@shared"
-import { cn } from "@/lib/utils"
-import { timeAgo } from "@/lib/time"
+import { ExternalLinkIcon, GitPullRequestIcon, ListTreeIcon, MessageSquareIcon, UserMinusIcon, UserPlusIcon } from "lucide-react"
+import type { Goal, GithubItem } from "@shared"
 import { githubApi } from "@/lib/api/endpoints"
-import { Markdown } from "@/components/shared/markdown"
 import { DetailSection, HandoffSection, InspectorPanel, JumpToHandoff } from "@/components/shared/inspector-panel"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ToneBadge } from "@/components/kit/badge"
-import { OPTION_COLORS } from "../constants"
 import { loadDetail, setAssigned } from "../lib/actions"
 import { itemRef } from "../lib/board-view"
 import { setGithub, useGithubStore } from "../lib/github-store"
 import { useGoalsBySource } from "../lib/source-goal"
 import { GoalBadge } from "./goal-badge"
 import { ItemTypeIcon } from "./item-type-icon"
-import { LabelPill } from "./label-pill"
+import { ItemActions } from "./item-actions-menu"
+import { CommentList } from "./inspector-comments"
+import { EditableProperties } from "./inspector-properties"
+import { SubIssues } from "./inspector-sub-issues"
+import { BodyEdit } from "./inspector-text-edit"
 
-const COMMENTS_SHOWN = 5
 const HANDOFF_ID = "github-handoff"
 
 /** Short name for the Inspector switch: "#4503" or "Card". */
@@ -37,7 +35,6 @@ export function GithubItemInspector({ id }: { id: string }) {
   const detail = useGithubStore((s) => s.details[id])
   const item = board?.items.find((i) => i.id === id) ?? detail?.item
   const viewer = board?.viewer
-  const column = board?.project.columns.find((c) => c.id === item?.statusId)
   const goal = useGoalsBySource("github").get(id)
 
   useEffect(() => {
@@ -77,54 +74,13 @@ export function GithubItemInspector({ id }: { id: string }) {
               {mine ? "Unassign me" : "Assign me"}
             </Button>
           )}
+          <ItemActions item={item} />
           <JumpToHandoff targetId={HANDOFF_ID} />
         </>
       }
     >
       <div className="space-y-5 p-4">
-        {/* Compact property rows: one line each, so the card's facts fit above the fold. */}
-        <dl className="divide-y rounded-xl border bg-sunken/40 px-3">
-          <PropRow label="Status">
-            <span className="flex items-center gap-1.5">
-              <span className="size-2 shrink-0 rounded-full" style={{ background: OPTION_COLORS[column?.color ?? "GRAY"] ?? OPTION_COLORS.GRAY }} aria-hidden />
-              <span className="truncate">{column?.name ?? "No status"}</span>
-            </span>
-          </PropRow>
-          {item.priority && <PropRow label="Priority">{item.priority}</PropRow>}
-          {item.iteration && <PropRow label="Sprint">{item.iteration}</PropRow>}
-          <PropRow label="Assignees">
-            {item.assignees.length ? (
-              <span className="flex flex-wrap gap-1">
-                {item.assignees.map((u) => (
-                  <UserChip key={u.login} user={u} you={u.login === viewer?.login} />
-                ))}
-              </span>
-            ) : (
-              <span className="text-muted-foreground">No one</span>
-            )}
-          </PropRow>
-          {item.labels.length > 0 && (
-            <PropRow label="Labels">
-              <span className="flex flex-wrap gap-1">
-                {item.labels.map((l) => (
-                  <LabelPill key={l.name} label={l} />
-                ))}
-              </span>
-            </PropRow>
-          )}
-          <PropRow label="Repository">
-            {item.repo ? (
-              <span className="font-mono text-xs" title={item.repo}>
-                {item.repo.split("/").pop()}
-              </span>
-            ) : (
-              "Draft"
-            )}
-          </PropRow>
-          <PropRow label="Updated">
-            <span title={new Date(item.updatedAt).toLocaleString()}>{timeAgo(Date.parse(item.updatedAt))}</span>
-          </PropRow>
-        </dl>
+        <EditableProperties item={item} />
 
         {item.linkedPrs.length > 0 && (
           <DetailSection icon={GitPullRequestIcon} title="Linked pull requests" count={item.linkedPrs.length}>
@@ -151,50 +107,22 @@ export function GithubItemInspector({ id }: { id: string }) {
         )}
 
         <DetailSection title="Description">
-          <div className="rounded-xl border p-4">
-            {!detail ? (
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-5/6" />
-              </div>
-            ) : detail.body.trim() ? (
-              <Markdown text={detail.body} />
-            ) : (
-              <p className="text-sm text-muted-foreground">No description.</p>
-            )}
-          </div>
+          <BodyEdit item={item} body={detail?.body} />
         </DetailSection>
 
-        {detail && detail.comments.length > 0 && (
-          <DetailSection
-            icon={MessageSquareIcon}
-            title="Recent comments"
-            count={detail.comments.length}
-            hint={detail.comments.length > COMMENTS_SHOWN ? `latest ${COMMENTS_SHOWN}` : undefined}
-          >
-            <ol className="space-y-4">
-              {detail.comments.slice(-COMMENTS_SHOWN).map((c, i) => (
-                <li key={i} className="flex gap-3">
-                  <img
-                    src={`https://github.com/${encodeURIComponent(c.author)}.png?size=64`}
-                    alt=""
-                    className="mt-0.5 size-7 shrink-0 rounded-full border bg-muted"
-                  />
-                  <div className="min-w-0 flex-1 overflow-hidden rounded-xl border">
-                    <div className="flex items-center gap-2 border-b bg-sunken/60 px-3 py-1.5 text-xs">
-                      <span className="font-medium">{c.author}</span>
-                      <span className="text-muted-foreground" title={new Date(c.createdAt).toLocaleString()}>
-                        {timeAgo(Date.parse(c.createdAt))}
-                      </span>
-                    </div>
-                    <div className="px-3 py-2.5">
-                      <Markdown text={c.body} />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
+        {item.type === "Issue" && detail && (
+          <DetailSection icon={ListTreeIcon} title="Sub-issues" count={detail.subIssues?.length}>
+            <SubIssues item={item} detail={detail} />
+          </DetailSection>
+        )}
+
+        {detail && (
+          <DetailSection icon={MessageSquareIcon} title="Comments" count={detail.comments.length}>
+            {item.type === "DraftIssue" ? (
+              <p className="text-sm text-muted-foreground">Drafts can&apos;t have comments. Convert it to an issue first.</p>
+            ) : (
+              <CommentList itemId={item.id} comments={detail.comments} />
+            )}
           </DetailSection>
         )}
 
@@ -246,25 +174,5 @@ function RefLine({ item, goal }: { item: GithubItem; goal?: Goal }) {
       )}
       {goal && <GoalBadge goal={goal} />}
     </div>
-  )
-}
-
-/** One property: a fixed label column and its value, one line high where it fits. */
-function PropRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-9 items-center gap-3 py-1.5">
-      <dt className="w-24 shrink-0 text-xs text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 flex-1 text-[13px]">{children}</dd>
-    </div>
-  )
-}
-
-function UserChip({ user, you }: { user: GithubUser; you: boolean }) {
-  return (
-    <span className={cn("flex h-6 items-center gap-1.5 rounded-full border pr-2.5 pl-0.5 text-xs", you ? "tone-brand tone-soft text-foreground" : "bg-surface")}>
-      <img src={user.avatarUrl} alt="" className="size-5 rounded-full bg-muted" />
-      {user.login}
-      {you && <span className="text-muted-foreground">(you)</span>}
-    </span>
   )
 }
