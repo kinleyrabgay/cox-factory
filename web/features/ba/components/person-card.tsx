@@ -6,6 +6,7 @@ import { ChevronDownIcon, ExternalLinkIcon } from "lucide-react"
 import type { CapacityItem, CapacityLoad, PersonCapacity } from "@shared"
 import { cn } from "@/lib/utils"
 import { ToneBadge } from "@/components/kit/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import type { Tone } from "@/components/kit/tone"
 import { CARD_MIME } from "@/features/github/lib/dnd"
 
@@ -83,8 +84,11 @@ function Stat({
 export function PersonCard({
   person,
   onDropCard,
+  partial = false,
 }: {
   person: PersonCapacity
+  /** Board-only numbers so far: no load yet, org-wide counts on the way. */
+  partial?: boolean
   onDropCard: (person: PersonCapacity, itemId: string) => void
 }) {
   const [over, setOver] = useState(false)
@@ -175,9 +179,13 @@ export function PersonCard({
           />
         </span>
         <span className="w-24 shrink-0 text-right">
-          <ToneBadge tone={LOAD_TONE[person.load]} size="sm">
-            {LOAD_LABEL[person.load]}
-          </ToneBadge>
+          {partial ? (
+            <Skeleton className="ml-auto h-5 w-16 rounded-full" />
+          ) : (
+            <ToneBadge tone={LOAD_TONE[person.load]} size="sm">
+              {LOAD_LABEL[person.load]}
+            </ToneBadge>
+          )}
         </span>
         <ChevronDownIcon
           className={cn(

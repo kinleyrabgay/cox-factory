@@ -61,7 +61,7 @@ describe('CapacityService', () => {
 
   it("ranks people by load from org-wide GitHub data and this board's active columns", async () => {
     const { svc, queries } = setup();
-    const team = await svc.team();
+    const team = await svc.team({ wait: true });
     expect(team.scope).toBe('org:acme');
     // People are the board's assignees only (no repo lookups when a board is connected).
     expect(team.people.map((p) => [p.login, p.load])).toEqual([['kamal', 'busy']]);
@@ -71,8 +71,17 @@ describe('CapacityService', () => {
     expect(kamal.elsewhere).toEqual([{ ref: 'acme/api#501', title: 'Other project', url: 'https://github.com/acme/api/issues/501' }]);
     expect(queries.some((q) => q.includes('assignableUsers'))).toBe(false);
     // Cached for a while.
-    await svc.team();
+    await svc.team({ wait: true });
     expect(queries.filter((q) => q.includes('_active:'))).toHaveLength(1);
+  });
+
+  it('answers at once with board-only numbers while GitHub is searched, then serves the full result', async () => {
+    const { svc } = setup();
+    const quick = await svc.team();
+    expect(quick.people.map((p) => p.login)).toEqual(['kamal']);
+    const full = await svc.team({ wait: true });
+    expect(full.partial).toBeUndefined();
+    expect((await svc.team()).people[0]!.assignedOpen).toBe(9);
   });
 
   it('gives BA bots a team_capacity tool', async () => {

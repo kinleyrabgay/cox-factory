@@ -77,6 +77,10 @@ export interface TeamCapacity {
   /** Least loaded first. */
   people: PersonCapacity[];
   fetchedAt: string;
+  /** Board-only numbers while the GitHub searches run (no org-wide counts yet). */
+  partial?: boolean;
+  /** Older numbers shown while fresh ones load in the background. */
+  refreshing?: boolean;
 }
 
 /** A page of a linked GitHub wiki. */

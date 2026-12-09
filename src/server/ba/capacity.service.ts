@@ -5,6 +5,8 @@ import type { GithubProjectService } from '../integrations/github/github-project
 
 const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 const PER_QUERY = 4;
+/** Batches in flight at once. */
+const PARALLEL = 3;
 const MAX_PEOPLE = 40;
 const CACHE_MS = 10 * 60_000;
 const WINDOW_DAYS = 14;
@@ -25,6 +27,10 @@ export interface CapacityDeps {
 type SearchHit = { number?: number; title?: string; url?: string; isDraft?: boolean; repository?: { nameWithOwner: string } };
 type Search = { issueCount: number; nodes?: (SearchHit | null)[] };
 type UserRow = { name?: string | null; avatarUrl?: string } | null;
+
+const LOAD_ORDER: Record<CapacityLoad, number> = { free: 0, light: 1, busy: 2, overloaded: 3 };
+const sortPeople = (people: PersonCapacity[]) =>
+  [...people].sort((a, b) => LOAD_ORDER[a.load] - LOAD_ORDER[b.load] || a.assignedOpen - b.assignedOpen || a.login.localeCompare(b.login));
 
 /** Load from the numbers, with the reasons behind it (so people can disagree with it). */
 export function loadOf(p: Pick<PersonCapacity, 'assignedOpen' | 'inProgress' | 'openPrs' | 'reviewRequests' | 'activity14d'>): { load: CapacityLoad; reasons: string[] } {
@@ -64,9 +70,42 @@ export class CapacityService {
     return repo ? { login: repo.split('/')[0]!, type: 'org' } : null;
   }
 
-  async team({ refresh = false } = {}): Promise<TeamCapacity> {
+  private pending: Promise<TeamCapacity> | null = null;
+
+  /**
+   * Stale-while-revalidate: a cached result is returned at once (and refreshed in the background
+   * when older than 10 minutes); with no cache, a quick board-only result (`partial: true`) comes
+   * back while the GitHub searches run; call again for the full one. `wait` blocks for the full
+   * result (CLI, bot tool, tests).
+   */
+  async team({ refresh = false, wait = false } = {}): Promise<TeamCapacity> {
     const cached = readJson<TeamCapacity | null>(this.deps.cacheFile, null);
-    if (!refresh && cached && this.now() - Date.parse(cached.fetchedAt) < CACHE_MS) return cached;
+    const fresh = cached && this.now() - Date.parse(cached.fetchedAt) < CACHE_MS;
+    if (cached && fresh && !refresh) return cached;
+    const full = (this.pending ??= this.compute().finally(() => (this.pending = null)));
+    if (wait) return full;
+    if (cached && !refresh) {
+      full.catch(() => {});
+      return { ...cached, refreshing: true };
+    }
+    // Nothing cached (or a refresh was asked): answer with what the board knows, fill in later.
+    full.catch(() => {});
+    const quick = await Promise.race([full, new Promise<null>((r) => setTimeout(() => r(null), 1500))]);
+    return quick ?? (await this.boardOnly());
+  }
+
+  /** People and their cards from the board alone (no GitHub searches): instant, marked partial. */
+  private async boardOnly(): Promise<TeamCapacity> {
+    const owner = this.owner();
+    if (!owner) throw new Error('Link a GitHub board or repo to this project first (Settings → Links).');
+    const items = this.deps.board.config() ? (await this.deps.board.board()).items : [];
+    const logins = await this.people(items);
+    const scope = owner.type === 'org' ? `org:${owner.login}` : `user:${owner.login}`;
+    const people = logins.map((login) => this.person(login, {}, 0, items));
+    return { owner: owner.login, scope, windowDays: WINDOW_DAYS, people: sortPeople(people), fetchedAt: new Date(this.now()).toISOString(), partial: true };
+  }
+
+  private async compute(): Promise<TeamCapacity> {
     const owner = this.owner();
     if (!owner) throw new Error('Link a GitHub board or repo to this project first (Settings → Links).');
     if (!LOGIN.test(owner.login)) throw new Error(`Unexpected GitHub owner "${owner.login}".`);
@@ -77,11 +116,15 @@ export class CapacityService {
     const from = new Date(this.now() - WINDOW_DAYS * 86_400_000);
     const scope = owner.type === 'org' ? `org:${owner.login}` : `user:${owner.login}`;
     const vars = { from: from.toISOString(), to: to.toISOString() };
+    const batches: string[][] = [];
+    for (let i = 0; i < logins.length; i += PER_QUERY) batches.push(logins.slice(i, i + PER_QUERY));
+    // A few GitHub calls at once: much faster than one after another, gentle on rate limits.
     const people: PersonCapacity[] = [];
-    for (let i = 0; i < logins.length; i += PER_QUERY) people.push(...(await this.batch(logins.slice(i, i + PER_QUERY), scope, vars, items)));
-    const order: Record<CapacityLoad, number> = { free: 0, light: 1, busy: 2, overloaded: 3 };
-    people.sort((a, b) => order[a.load] - order[b.load] || a.assignedOpen - b.assignedOpen || a.login.localeCompare(b.login));
-    const out: TeamCapacity = { owner: owner.login, scope, windowDays: WINDOW_DAYS, people, fetchedAt: to.toISOString() };
+    for (let i = 0; i < batches.length; i += PARALLEL) {
+      const done = await Promise.all(batches.slice(i, i + PARALLEL).map((b) => this.batch(b, scope, vars, items)));
+      people.push(...done.flat());
+    }
+    const out: TeamCapacity = { owner: owner.login, scope, windowDays: WINDOW_DAYS, people: sortPeople(people), fetchedAt: to.toISOString() };
     writeJson(this.deps.cacheFile, out);
     return out;
   }

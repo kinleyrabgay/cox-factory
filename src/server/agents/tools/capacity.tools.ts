@@ -11,7 +11,7 @@ export function capacityTools(capacity: CapacityService): HostToolDef[] {
         "Each person's workload from GitHub, least loaded first: free / light / busy / overloaded, with the reasons (in-progress cards on this board, open PRs, reviews waiting, open issues across the org, activity in the last 14 days, estimate on the board). Use before suggesting who should take a story; assign with github_board_update add_assignees after the person agrees.",
       schema: { refresh: z.boolean().optional(), login: z.string().optional() },
       handler: async ({ refresh, login }) => {
-        const team = await capacity.team({ refresh: !!refresh });
+        const team = await capacity.team({ refresh: !!refresh, wait: true });
         const people = login ? team.people.filter((p) => p.login.toLowerCase() === login.replace(/^@/, '').toLowerCase()) : team.people;
         if (!people.length) return login ? `No one called ${login} in ${team.scope}.` : `No people found in ${team.scope}.`;
         return [

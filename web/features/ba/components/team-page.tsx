@@ -115,8 +115,19 @@ export function TeamPage() {
                   ? `From GitHub: open work across ${data.scope}, the last ${data.windowDays} days`
                   : "From GitHub: open work across your team"}
                 {data &&
+                  !data.partial &&
                   ` · as of ${new Date(data.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
               </p>
+              {data?.partial && (
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-brand-ink">
+                  <Loader2Icon className="size-3 animate-spin" /> Showing the board now; open issues, PRs and reviews across the org are on the way…
+                </p>
+              )}
+              {data?.refreshing && !data.partial && (
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Loader2Icon className="size-3 animate-spin" /> Updating…
+                </p>
+              )}
             </div>
             <Button
               variant="outline"
@@ -211,7 +222,7 @@ export function TeamPage() {
                     </li>
                   )}
                   {shown.map((p) => (
-                    <PersonCard key={p.login} person={p} onDropCard={request} />
+                    <PersonCard key={p.login} person={p} onDropCard={request} partial={!!data?.partial} />
                   ))}
                 </ul>
                 <div className="lg:order-2">

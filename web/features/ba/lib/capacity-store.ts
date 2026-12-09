@@ -19,6 +19,8 @@ export const useCapacityStore = create<CapacityState>(() => ({ data: readCache<T
 
 export const setCapacityFilter = (filter: LoadFilter) => useCapacityStore.setState({ filter })
 
+let followUp: ReturnType<typeof setTimeout> | undefined
+
 /** Load the team's capacity; `refresh` re-reads GitHub instead of the server's 10 minute cache. */
 export async function loadCapacity(refresh = false) {
   if (useCapacityStore.getState().loading) return
@@ -26,7 +28,12 @@ export async function loadCapacity(refresh = false) {
   try {
     const data = await request<TeamCapacity>("GET", `/ba/capacity${refresh ? "?refresh=1" : ""}`)
     useCapacityStore.setState({ data, loading: false })
-    writeCache("capacity", data)
+    if (!data.partial) writeCache("capacity", data)
+    // Board-only numbers, or older ones being refreshed: ask again shortly for the full result.
+    if (data.partial || data.refreshing) {
+      clearTimeout(followUp)
+      followUp = setTimeout(() => void loadCapacity(false), 3000)
+    }
   } catch (e) {
     useCapacityStore.setState({ error: (e as Error).message, loading: false })
   }
