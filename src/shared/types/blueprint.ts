@@ -1,4 +1,4 @@
-/** cox-factory: the project blueprint (.cox/blueprint/) and a goal's plan folder (.plan/<goal>/). */
+/** cox-factory: the project blueprint (.cox/blueprint/) and a goal's plan folder (.plans/<goal>/). */
 
 export interface BlueprintRule {
   id: string;
@@ -44,7 +44,7 @@ export interface PlanEdit {
 }
 
 export interface PlanFolder {
-  /** Path relative to the goal's working folder, e.g. `.plan/g-3-export-csv`. */
+  /** Path relative to the goal's working folder, e.g. `.plans/g-3-export-csv`. */
   path: string;
   /** Absolute path on disk. */
   abs: string;

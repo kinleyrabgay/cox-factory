@@ -130,7 +130,7 @@ export function parseNumstat(out) {
 }
 
 /** Paths that are the run's notes, not its change: the plan folder and Cox state. */
-const notesGlobs = (task) => ['.plan/**', '.cox/**', ...(task.ignore ?? [])];
+const notesGlobs = (task) => ['.plans/**', '.plan/**', '.cox/**', ...(task.ignore ?? [])];
 
 /** Diff lines in code only (plan folders and ignored paths left out), so notes don't read as a bigger change. */
 export function codeLines(diff, task = {}) {

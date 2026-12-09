@@ -31,7 +31,7 @@ describe('risk.mjs: passes decided from the diff', () => {
   it('too many files or lines leaves the fast lane; plan notes do not count', () => {
     expect(assess(Array.from({ length: 5 }, (_, i) => f(`src/f${i}.ts`))).fastLane).toBe(false);
     expect(assess([f('src/a.ts', Array.from({ length: 90 }, () => 'x'))]).fastLane).toBe(false);
-    expect(assess([f('src/a.ts'), f('.plan/x/plan.md', Array.from({ length: 200 }, () => 'note'))]).files).toBe(1);
+    expect(assess([f('src/a.ts'), f('.plans/x/plan.md', Array.from({ length: 200 }, () => 'note'))]).files).toBe(1);
   });
   it('parses a unified=0 diff', () => {
     const d = parseDiff('diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1,2 @@\n-old\n+new\n+more\n');

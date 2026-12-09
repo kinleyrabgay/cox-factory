@@ -1,6 +1,6 @@
 # Ledger
 
-The ledger is the `## Ledger` section of `.plan/<slug>/decisions.md`. It replaces questions with decisions the person can see and undo.
+The ledger is the `## Ledger` section of `.plans/<slug>/decisions.md`. It replaces questions with decisions the person can see and undo.
 
 ## Lines
 

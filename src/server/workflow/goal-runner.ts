@@ -32,7 +32,7 @@ import { workspacePlanSection, workspaceTaskSection } from '../workspaces/prompt
 import { pickBatch } from './scopes.js';
 import { factoryEnabled } from './factory.js';
 import { commandsLine, loadBlueprint } from '../../core/blueprint/blueprint.js';
-import { PLAN_ROOT, acceptEdits, appendBuildLog, appendDecision, appendReview, personEdits, planDir, readPlanFolder, savePlan, writePlanFolder, type PlanFolder } from '../../core/blueprint/plan-folder.js';
+import { acceptEdits, appendBuildLog, appendDecision, appendReview, personEdits, planDir, readPlanFolder, savePlan, writePlanFolder, type PlanFolder } from '../../core/blueprint/plan-folder.js';
 
 export interface GoalRunnerDeps {
   project: Project;
@@ -552,7 +552,9 @@ export class GoalRunner {
     if (this.interrupted(goal.id, out.aborted)) return;
     this.set(goal.id, { status: GoalStatus.Done, summary: out.text, reason: null });
     if (factoryEnabled() && goal.worktree && this.cwdOf(goal) === goal.worktree.path) {
-      await gg.commitPaths(goal.worktree.path, [PLAN_ROOT], `${goal.id}: plan record (${PLAN_ROOT}/)`).catch((err) => console.warn(`[cox] ${goal.id} plan record:`, (err as Error).message));
+      // The goal's own plan folder: .plans/ (or .plan/ in a project that started before the rename).
+      const record = path.relative(goal.worktree.path, path.dirname(planDir(goal.worktree.path, goal)));
+      await gg.commitPaths(goal.worktree.path, [record], `${goal.id}: plan record (${record}/)`).catch((err) => console.warn(`[cox] ${goal.id} plan record:`, (err as Error).message));
     }
     this.deps.notifications.create({
       kind: NotificationKind.GoalDone,
@@ -1286,7 +1288,7 @@ export class GoalRunner {
 
   // ---------- plan folder (cox-factory) ----------
 
-  /** The goal's `.plan/<slug>/` folder: what is in it, and whether the person has edited plan.md. */
+  /** The goal's `.plans/<slug>/` folder: what is in it, and whether the person has edited plan.md. */
   planFolder(id: string): PlanFolder {
     const goal = this.require(id);
     return readPlanFolder(this.cwdOf(goal), goal);

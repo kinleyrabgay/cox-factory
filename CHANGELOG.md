@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Plan folders are now `.plans/`** (was `.plan/`): every goal's brief, plan, decisions, review and evidence. Goals that already have a `.plan/` folder keep using it; new goals use `.plans/`.
+
 ### Fixed
 
 - **PR reviews use the base branch's rules.** `cox pr-review` replaces the checkout's `.cox/blueprint` with the base branch's copy and puts those rules in the prompt, so a PR that loosens a rule is not judged by its own change (that change is reviewed as a proposed rule edit). Before, the rules came from your local checkout, whichever branch it was on.

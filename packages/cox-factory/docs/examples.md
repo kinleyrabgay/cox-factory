@@ -53,7 +53,7 @@ Next
 Is that right? Correct anything, or say "yes".
 ```
 
-Reply `yes`, or correct it (`also email it to sales@ every monday 8am`). On yes it saves `.plan/weekly-orders-export/brief.md` and starts the feature.
+Reply `yes`, or correct it (`also email it to sales@ every monday 8am`). On yes it saves `.plans/weekly-orders-export/brief.md` and starts the feature.
 
 `/cox-mode` does the same by itself when you give it a raw dump instead of an issue or an error, so you can also just type `/cox-mode ok so the sales guys keep…`.
 
@@ -111,7 +111,7 @@ Reads the history (`git log -S`, the PRs involved), runs `git bisect` between th
 ```
 
 ⛔ Clarify: up to 5 questions, each with a recommended answer. Reply `defaults` or answer some.
-⛔ Approve: read `.plan/840-…/plan.md`, edit it if you like, reply `go`.
+⛔ Approve: read `.plans/840-…/plan.md`, edit it if you like, reply `go`.
 
 Then builds in slices (test first), reviews every task, proves it on the blueprint's surfaces, runs a security pass and opens the PR.
 
@@ -200,7 +200,7 @@ Resolves conflicts, answers review comments on their merits, finds the cause of 
 /cox-mode I'm going offline. Make all tests in packages/api pass on Node 22. Don't stop until they do.
 ```
 
-Writes the exit condition first ("`npm test` in packages/api passes on Node 22"), then iterates: smallest change → check → keep or discard. Logs every iteration in `.plan/<slug>/decisions.md`. Stops when the condition holds or at a real dead end, never by weakening the condition.
+Writes the exit condition first ("`npm test` in packages/api passes on Node 22"), then iterates: smallest change → check → keep or discard. Logs every iteration in `.plans/<slug>/decisions.md`. Stops when the condition holds or at a real dead end, never by weakening the condition.
 
 ## Questions about the code
 

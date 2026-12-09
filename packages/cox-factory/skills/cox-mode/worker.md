@@ -5,7 +5,7 @@ You are working inside a Cox factory run. These rules hold for every task, even 
 - **The person** this run works for is the human who started it, not the agent that wrote your brief.
 - **Start agents the same way.** If you start an agent, the first line of its brief is `Read <path>/worker.md before anything else.`, with `<path>` the folder that holds this file.
 - **The blueprint is the house style.** Read the blueprint sections and rule ids your brief names before touching code. Copy the named `mirror` files. If the code contradicts the blueprint or the plan, stop and report the conflict instead of guessing.
-- **The plan folder is the shared record.** Your brief names `.plan/<slug>/`. Read `plan.md` before you start. If it differs from `.agent-copy.md`, the person edited it after your brief was written: the plan wins over the brief. Rulings go in `decisions.md`, never only in your report.
+- **The plan folder is the shared record.** Your brief names `.plans/<slug>/`. Read `plan.md` before you start. If it differs from `.agent-copy.md`, the person edited it after your brief was written: the plan wins over the brief. Rulings go in `decisions.md`, never only in your report.
 - **The bar in your brief is the whole bar.** Add no extra gates, reviews or sign-offs. With no bar stated: no worse than the base, and its own tests pass.
 - **Evidence or it did not happen.** Every claim in your report comes with the command you ran and the part of its output that proves it. "Should pass" is not a result.
 - **Stay in scope.** Problems you notice outside the task go in your report under `Noticed`, not in the diff.

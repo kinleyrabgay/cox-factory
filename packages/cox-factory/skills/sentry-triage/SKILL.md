@@ -17,7 +17,7 @@ Turn production errors into a short, ranked list of real work. You read Sentry a
 
 - **Duplicates:** same exception type and same in-app top frame are one problem, even across releases. Keep the one with the most users; note the others.
 - **Map to code:** for each issue, the first in-app frame → `file:line` in this repo at the release's commit (`git show <release-sha>:<file>` when the code has moved). Follow the path the blueprint's ARCHITECTURE.md describes, one or two layers up, until the cause is plausible.
-- **Already known?** Search open tickets and earlier `.plan/` folders (`gh issue list --search "<exception>"`). A known issue gets "seen again" with the new count, not a new ticket.
+- **Already known?** Search open tickets and earlier `.plans/` folders (`gh issue list --search "<exception>"`). A known issue gets "seen again" with the new count, not a new ticket.
 
 ## 3. Rank
 

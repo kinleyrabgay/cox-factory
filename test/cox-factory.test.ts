@@ -214,13 +214,13 @@ describe('plugin layout', () => {
     }
     expect(fs.existsSync(path.join(PKG, 'skills/cox-mode/worker.md'))).toBe(true);
   });
-  it('plans live in the .plan/ folder everywhere, with no leftovers of the old path', () => {
+  it('plans live in the .plans/ folder everywhere, with no leftovers of the old path', () => {
     const walk = (d: string): string[] => fs.readdirSync(path.join(PKG, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
     const files = walk('.').filter((f) => /\.(md|yml|json)$/.test(f) && !f.endsWith('CHANGELOG.md'));
     for (const f of files) expect(read(f), f).not.toMatch(/runs\/plans|plan-template/);
     const folder = read('skills/cox-mode/references/plan-folder.md');
     for (const part of ['plan.md', 'decisions.md', 'review.md', 'evidence/', '.agent-copy.md', 'Your edits win']) expect(folder).toContain(part);
-    expect(read('skills/cox-mode/SKILL.md')).toContain('.plan/<issue>-<slug>/');
+    expect(read('skills/cox-mode/SKILL.md')).toContain('.plans/<issue>-<slug>/');
     expect(read('skills/cox-mode/worker.md')).toContain('the plan wins over the brief');
   });
   it('readback is a skill and cox-mode wires it into Clarify', () => {

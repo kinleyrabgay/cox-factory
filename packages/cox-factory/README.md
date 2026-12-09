@@ -55,7 +55,7 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 | 🤖 **7 focused agents** | scout, planner, builder, reviewer, QA, security, adversary. Each gets only the context it needs. |
 | 🔁 **Capped review loop** | Up to 3 fix rounds, then a stronger model for 2, then the finding is parked with a written reason. Reviews remember earlier rounds. |
 | 🧪 **Proof on real surfaces** | Browser at your breakpoints, emulator and golden tests, real HTTP calls or CLI runs, as your blueprint says. |
-| 📂 **Editable plan folder** | Each goal gets `.plan/<issue>-<slug>/` with `plan.md`, `decisions.md`, `review.md` and `evidence/`, committed with the PR. Edit `plan.md` any time: the factory picks up your changes before every step, and your edits win. |
+| 📂 **Editable plan folder** | Each goal gets `.plans/<issue>-<slug>/` with `plan.md`, `decisions.md`, `review.md` and `evidence/`, committed with the PR. Edit `plan.md` any time: the factory picks up your changes before every step, and your edits win. |
 | 📒 **Rulings ledger** | Every decision the run makes on its own is written down with its reason and its cost if wrong. |
 | 🛡️ **Guard hook** | Parses every shell command the way bash would (quotes, `&&`, pipes, `$(…)`, `bash -c`, `sudo`, heredocs) and blocks `--no-verify`, every form of force-push, pushes to the base branch (a bare `git push` included), recursive deletes outside the repo, secrets read, written or committed by any command, key literals and edits to generated files. Asks before protected files. Zero dependencies. A seatbelt against mistakes, not a sandbox: it can't see inside a script the agent writes and then runs. |
 | 📏 **Evals** | `node scripts/eval.mjs` runs the same tasks through plain Claude Code and through `/cox-mode` and scores both against hidden acceptance tests. See [Evals](#-evals). |
@@ -123,7 +123,7 @@ Diagrams of the components, the full pipeline and the intent loop: **[docs/archi
 3. A side effect outside the working copy: pushing to a shared branch, merging, deploying, messaging someone.
 4. A plan so broken that every way forward is a guess.
 
-Everything else becomes a ruling in `.plan/<slug>/decisions.md`:
+Everything else becomes a ruling in `.plans/<slug>/decisions.md`:
 
 ```
 Ruling: rows with a blank SKU are reported, not imported — AC3 is silent — cost if wrong: one small follow-up
@@ -154,7 +154,7 @@ Next              /cox-mode feature, about 2 tasks
 Is that right?
 ```
 
-Say `yes` or correct it. Nothing is built until you confirm. The confirmed version is saved to `.plan/<slug>/brief.md` with your original words.
+Say `yes` or correct it. Nothing is built until you confirm. The confirmed version is saved to `.plans/<slug>/brief.md` with your original words.
 
 You can also skip `/readback`: when you give `/cox-mode` a raw dump instead of an issue or an error, it does the readback by itself at the Clarify step, so it never adds an extra stop. Full example: [docs/examples.md](docs/examples.md#a-rough-idea).
 
@@ -163,7 +163,7 @@ You can also skip `/readback`: when you give `/cox-mode` a raw dump instead of a
 Every goal gets a folder at the repo root, committed with its PR, so the reasoning travels with the code:
 
 ```
-.plan/840-bulk-price-import/
+.plans/840-bulk-price-import/
 ├── brief.md        the confirmed readback, with your original words
 ├── plan.md         goal, acceptance criteria, phases, test cases: edit it any time
 ├── decisions.md    clarify answers, rulings, and every edit you made
@@ -177,7 +177,7 @@ Every goal gets a folder at the repo root, committed with its PR, so the reasoni
 Plan edit: AC2 now 10,000 rows (was 5,000) — reopened task 1 and TC9; parser streams instead of loading the file
 ```
 
-Add `.plan/**/.agent-copy.md` to `.gitignore`: it is the factory's private copy of `plan.md`, used to spot your edits.
+Add `.plans/**/.agent-copy.md` to `.gitignore`: it is the factory's private copy of `plan.md`, used to spot your edits.
 
 ## 🧭 Playbooks
 
@@ -315,7 +315,7 @@ cox-factory/
 
 cox-factory is the built-in factory of **[Cox](https://github.com/kinleyrabgay/coxswain)**, a local control room for AI coding agents: live tool calls, approvals, schedules, GitHub and Sentry hand-offs, one-click PRs. It also works on its own in plain Claude Code, as described above.
 
-Inside Cox, every goal started from the web UI, the CLI or Claude Code runs on the factory. Cox installs these skills into the project's skill library (everything except `cox-mode`: in Cox the goal runner is the Lead) and gives each bot its role's skills, so they show in the web UI's `/` menu; `cox skill sync` pulls in updates without touching skills you edited. Beyond that: bots read the same `.cox/blueprint/`, the Planner opens with a readback, each goal keeps an editable `.plan/<goal>/` folder (the **Plan** tab, or `cox goal plan <id> --edit`), QA and the final report check intent, and `guard.mjs` runs in Cox's approval gate. `cox blueprint init` starts a blueprint from the same stack presets.
+Inside Cox, every goal started from the web UI, the CLI or Claude Code runs on the factory. Cox installs these skills into the project's skill library (everything except `cox-mode`: in Cox the goal runner is the Lead) and gives each bot its role's skills, so they show in the web UI's `/` menu; `cox skill sync` pulls in updates without touching skills you edited. Beyond that: bots read the same `.cox/blueprint/`, the Planner opens with a readback, each goal keeps an editable `.plans/<goal>/` folder (the **Plan** tab, or `cox goal plan <id> --edit`), QA and the final report check intent, and `guard.mjs` runs in Cox's approval gate. `cox blueprint init` starts a blueprint from the same stack presets.
 
 ## 🤝 Contributing
 

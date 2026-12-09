@@ -3,7 +3,7 @@
 Every goal gets one folder at the repo root, committed with the code:
 
 ```
-.plan/
+.plans/
   840-bulk-price-import/          # <issue>-<kebab-slug>; no issue: <kebab-slug>
     brief.md                      # the confirmed readback of the request, with the person's original words
     plan.md                       # the plan: the person may edit it at any time
@@ -33,7 +33,7 @@ Rulings never override something the person wrote. When an edit and a blueprint 
 
 ## Committing
 
-`.plan/<slug>/` is a design record. Ship stages it with the goal's files, so the PR carries its plan, decisions and evidence. Never stage `.agent-copy.md` (suggest adding `.plan/**/.agent-copy.md` to `.gitignore`). Keep evidence files small: screenshots and short logs; link long logs instead of committing them.
+`.plans/<slug>/` is a design record. Ship stages it with the goal's files, so the PR carries its plan, decisions and evidence. Never stage `.agent-copy.md` (suggest adding `.plans/**/.agent-copy.md` to `.gitignore`). Keep evidence files small: screenshots and short logs; link long logs instead of committing them.
 
 ## plan.md
 

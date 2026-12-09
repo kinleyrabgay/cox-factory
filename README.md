@@ -260,7 +260,7 @@ Goals run on **[cox-factory](packages/cox-factory)**, the same software factory 
 - **Blueprint, per project.** `.cox/blueprint/` says how this project is built: `blueprint.yaml` (stack, commands, house rules with ids, protected and generated paths, mirror files), `ARCHITECTURE.md` and `PRODUCT.md` (who it is for, what good looks like, what you said no to). Every bot reads it, so the same team follows Angular rules in one repo and Flutter rules in the next. Start one with `cox blueprint init` (8 stack presets, detected from the repo) or `/blueprint init` in Claude Code for a drafted one.
 - **Factory skills, per role.** Cox installs cox-factory's skills into `.cox/skills/` and gives each bot its role's: Planner `readback` + `plan`, Developer `build-slice` + `debug`, QA `prove`, Lead and Reviewer `review`, Security Auditor `security-pass`, plus `blueprint`. They show in the `/` menu like any skill. `cox skill sync` pulls in updates and keeps skills you edited; a skill you remove from a bot stays removed.
 - **Readback before building.** The Planner opens its plan with *What I heard / Why / Done looks like / Not included / I'm assuming*, in its own words. Approving the plan confirms it.
-- **A plan folder you can edit.** Each goal writes `.plan/<goal>-<slug>/` in its folder: `brief.md` (the readback and your original words), `plan.md`, `decisions.md`, `review.md` and `evidence/`. Edit `plan.md` in the goal's **Plan** tab or with `cox goal plan G-4 --edit`: **your edits win**. The team picks them up before its next step and logs them in `decisions.md`. The folder is committed with the PR in its own commit, so reverting a task never touches it.
+- **A plan folder you can edit.** Each goal writes `.plans/<goal>-<slug>/` in its folder: `brief.md` (the readback and your original words), `plan.md`, `decisions.md`, `review.md` and `evidence/`. Edit `plan.md` in the goal's **Plan** tab or with `cox goal plan G-4 --edit`: **your edits win**. The team picks them up before its next step and logs them in `decisions.md`. The folder is committed with the PR in its own commit, so reverting a task never touches it.
 - **Intent checked at the end.** QA checks each "Done looks like" outcome the way you would meet it (`Intent: ✅/❌`), and the Team Lead's report opens with an intent verdict: does it solve what you asked, not just the tasks?
 - **Guard on every tool call.** cox-factory's guard runs in the approval gate: no `--no-verify`, no force-push or push to the base branch, no `rm -r` outside the goal's folder, no secret files or key literals, no edits to generated files; edits to protected paths ask you first.
 
@@ -1202,7 +1202,7 @@ flowchart LR
     subgraph Disk["Your machine"]
         direction TB
         COX[".cox/<br/>bots · skills · blueprint · config"]
-        PLAN[".plan/<br/>one folder per goal"]
+        PLAN[".plans/<br/>one folder per goal"]
         REPO["Your repo<br/>+ goal worktrees"]
         GH["git · gh CLI"]
     end
@@ -1242,12 +1242,12 @@ sequenceDiagram
     participant In as Web UI / CLI / Claude Code
     participant Srv as Cox server
     participant Bots as Bots (via provider)
-    participant Repo as Repo + .plan/
+    participant Repo as Repo + .plans/
 
     You->>In: "Add bulk price import" (or a GitHub card, a Sentry error, a schedule)
     In->>Srv: start goal
     Srv->>Bots: scout · readback · plan
-    Bots->>Repo: .plan/840-…/brief.md, plan.md
+    Bots->>Repo: .plans/840-…/brief.md, plan.md
     Srv-->>You: ⛔ approve the plan (you may edit plan.md)
     You->>Srv: go
     loop each task

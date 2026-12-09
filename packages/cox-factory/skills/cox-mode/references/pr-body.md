@@ -4,7 +4,7 @@
 
 1. Run every blueprint `commands` entry that applies (lint, types, test, build). Keep going after a failure so the report is complete. Any failure: back to Build. Never ship red.
 2. Walk the test cases table. Every row is `pass`, `fail` or `manual-pending`. Any `fail`: back to Build.
-3. Stage only this goal's files by path, plus its `.plan/<slug>/` folder (the PR carries its plan, decisions and evidence). Never stage `.plan/**/.agent-copy.md`, `.env*`, build output or coverage.
+3. Stage only this goal's files by path, plus its `.plans/<slug>/` folder (the PR carries its plan, decisions and evidence). Never stage `.plans/**/.agent-copy.md`, `.env*`, build output or coverage.
 4. Commit messages follow the blueprint's `commit` setting, else `type(scope): subject`. Never `--no-verify`; if a hook fails, fix the cause.
 
 ## The PR
