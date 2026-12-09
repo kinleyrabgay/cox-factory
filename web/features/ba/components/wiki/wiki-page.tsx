@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { BookOpenIcon, Loader2Icon } from "lucide-react"
+import { BookOpenIcon } from "lucide-react"
+import { WikiSkeleton } from "../ba-skeletons"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -85,7 +86,7 @@ function WikiBody() {
   const reading = useWikiPage(wikiId && !creating ? wikiId : "", wikiId && !creating && page ? page : "", nonce)
   const fetchable = !!wikiId && !!page && !creating
 
-  if (!loaded) return <Notice icon={Loader2Icon} title="Loading the wiki">One moment.</Notice>
+  if (!loaded) return <WikiSkeleton />
   if (error && wikis.length === 0)
     return (
       <Notice icon={BookOpenIcon} title="Can't read the wiki" action={<Button size="sm" onClick={() => void useWikiStore.getState().load()}>Try again</Button>}>

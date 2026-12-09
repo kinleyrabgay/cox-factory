@@ -1,5 +1,6 @@
 "use client"
 
+import { DatePicker } from "@/components/kit/date-picker"
 import { useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -70,7 +71,7 @@ export function NewTaskDialog({ project, section, onClose }: Props) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="at-due" className="text-xs">Due</Label>
-              <Input id="at-due" type="date" value={dueOn} onChange={(e) => setDueOn(e.target.value)} className="h-8 rounded-xl text-[13px]" />
+              <DatePicker id="at-due" value={dueOn || null} onChange={(d) => setDueOn(d ?? "")} placeholder="No due date" />
             </div>
           </div>
           <DialogFooter>

@@ -1,5 +1,6 @@
 "use client"
 
+import { TimePicker } from "@/components/kit/date-picker"
 import { useEffect, useState } from "react"
 import { BugIcon, Loader2Icon, MailIcon, MessageSquareIcon, PlugIcon, UsersIcon } from "lucide-react"
 import { toast } from "sonner"
@@ -265,7 +266,7 @@ function DigestSchedule() {
       {value?.enabled && (
         <div className="flex flex-wrap items-center gap-3">
           <Label htmlFor="digest-time" className="text-xs text-muted-foreground">Every day at</Label>
-          <Input id="digest-time" type="time" value={value.time} onChange={(e) => e.target.value && update({ time: e.target.value })} className="w-32" />
+          <TimePicker id="digest-time" value={value.time} onChange={(time) => update({ time })} className="w-36" />
           <span className="text-xs text-muted-foreground">to</span>
           {(["slack", "teams"] as const).map((ch) => (
             <label key={ch} className="flex items-center gap-1.5 text-sm">

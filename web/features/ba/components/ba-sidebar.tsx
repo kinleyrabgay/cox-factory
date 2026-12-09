@@ -105,7 +105,7 @@ function BaRail() {
           label={`${p.name}${p.current ? " · this window" : p.exists ? "" : " · missing"}`}
           active={p.current}
           onClick={() => !p.current && p.exists && open(p.root, p.name)}
-          className={cn("text-[13px] font-semibold", p.current ? "bg-brand/20 text-brand-ink ring-2 ring-brand ring-offset-2 ring-offset-sidebar" : "bg-sidebar-accent", !p.exists && "opacity-50")}
+          className={cn("text-[13px] font-semibold", p.current ? "bg-brand/15 text-brand-ink ring-1 ring-brand/50 ring-inset" : "bg-sidebar-accent", !p.exists && "opacity-50")}
         >
           {p.name.slice(0, 1).toUpperCase()}
         </RailButton>

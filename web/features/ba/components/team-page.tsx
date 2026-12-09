@@ -40,6 +40,7 @@ import { useGithubBoard } from "@/features/github/hooks/use-github-board"
 import { editItem } from "@/features/github/lib/edit-actions"
 import { useGithubStore } from "@/features/github/lib/github-store"
 import { LOAD_LABEL, PersonCard } from "./person-card"
+import { TeamSkeleton } from "./ba-skeletons"
 import { UnassignedList } from "./unassigned-list"
 
 const FILTERS: LoadFilter[] = ["all", "free", "light", "busy", "overloaded"]
@@ -155,9 +156,7 @@ export function TeamPage() {
               </div>
             </Empty>
           ) : !data ? (
-            <div className="mt-10 flex justify-center text-muted-foreground">
-              <Loader2Icon className="animate-spin" />
-            </div>
+            <TeamSkeleton />
           ) : (
             <>
               {error && (

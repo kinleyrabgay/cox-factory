@@ -1,5 +1,6 @@
 "use client"
 
+import { DatePicker } from "@/components/kit/date-picker"
 import { useState } from "react"
 import type { GithubField, GithubFieldValue } from "@shared"
 import { Dropdown } from "@/components/kit/dropdown"
@@ -64,10 +65,13 @@ export function FieldInput({ field, value, onCommit, disabled }: Props) {
     }
     onCommit(v)
   }
+  if (field.type === "DATE") {
+    return <DatePicker value={value || null} disabled={disabled} onChange={(d) => onCommit(d)} placeholder={`Set ${field.name}`} className="text-[13px]" />
+  }
   return (
     <div className="flex items-center gap-1">
       <Input
-        type={field.type === "DATE" ? "date" : field.type === "NUMBER" ? "number" : "text"}
+        type={field.type === "NUMBER" ? "number" : "text"}
         value={draft}
         disabled={disabled}
         aria-label={field.name}

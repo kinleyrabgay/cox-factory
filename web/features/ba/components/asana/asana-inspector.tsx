@@ -1,5 +1,6 @@
 "use client"
 
+import { DatePicker } from "@/components/kit/date-picker"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { CheckIcon, ExternalLinkIcon, RotateCcwIcon, Trash2Icon, XIcon } from "lucide-react"
@@ -146,7 +147,7 @@ export function AsanaInspector({ gid, project, onClose }: { gid: string; project
           <div className="space-y-1.5">
             <Label htmlFor="ai-due" className="text-xs">Due</Label>
             <div className="flex gap-1">
-              <Input id="ai-due" type="date" value={detail.dueOn ?? ""} disabled={busy} onChange={(e) => e.target.value && void apply({ dueOn: e.target.value })} className="h-8 rounded-xl text-[13px]" />
+              <DatePicker id="ai-due" value={detail.dueOn ?? null} disabled={busy} onChange={(d) => void apply({ dueOn: d })} placeholder="No due date" className="text-[13px]" />
               {detail.dueOn && <Button variant="ghost" size="icon-sm" aria-label="Clear due date" disabled={busy} onClick={() => void apply({ dueOn: null })}><XIcon /></Button>}
             </div>
           </div>
