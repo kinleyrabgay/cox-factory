@@ -17,15 +17,8 @@ export interface ProjectInfo {
   sharing?: 'team' | 'private';
 }
 
-/** A GitHub link of a business-analysis project, classified. */
-export interface BaLink {
-  kind: 'repo' | 'board' | 'wiki';
-  /** Canonical URL. */
-  url: string;
-  label: string;
-}
-
-export type BaLinks = Config['links'];
+/** A link of a business-analysis project (GitHub board, wiki, Asana, Figma…), classified. */
+export type BaLink = Config['links'][number];
 
 /** A business-analysis project as the BA UI lists it. */
 export interface BaProject {
@@ -35,7 +28,7 @@ export interface BaProject {
   /** False when the folder or its `.cox/` is gone. */
   exists: boolean;
   mode: ProjectMode | null;
-  links: BaLinks;
+  links: BaLink[];
   /** The project this server runs. */
   current: boolean;
 }

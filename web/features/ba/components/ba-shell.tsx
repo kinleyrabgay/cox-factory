@@ -1,6 +1,6 @@
 "use client"
 
-import { SettingsIcon } from "lucide-react"
+import { FolderKanbanIcon, SettingsIcon } from "lucide-react"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
@@ -23,8 +23,8 @@ const BA_APPEARANCE: Appearance = { ...DEFAULT_APPEARANCE, wallpaper: "time" }
 function BaTopBar() {
   const view = useBaStore((s) => s.view)
   const nav = BA_NAV.find((n) => n.view === view)
-  const label = view === BaView.Settings ? "Settings" : (nav?.label ?? "")
-  const Icon = view === BaView.Settings ? SettingsIcon : nav?.icon
+  const label = view === BaView.Settings ? "Settings" : view === BaView.Projects ? "Projects" : (nav?.label ?? "")
+  const Icon = view === BaView.Settings ? SettingsIcon : view === BaView.Projects ? FolderKanbanIcon : nav?.icon
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b px-3">
       <div className="flex min-w-0 items-center gap-1.5">

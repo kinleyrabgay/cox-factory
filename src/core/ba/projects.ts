@@ -2,16 +2,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PROJECT_DIR } from '../../shared/constants.js';
-import type { BaLink, BaLinks, BaProject } from '../../shared/types/index.js';
+import type { BaLink, BaProject } from '../../shared/types/index.js';
+import { LINK_KIND_IDS, LINK_KINDS, type LinkKind, type LinkKindMeta } from '../../shared/ba/links.js';
 import { readJson, writeJson } from '../fs/json.js';
 import { Project } from '../project.js';
 import { coxHome } from '../workspaces/workspaces.js';
 
 /**
  * Business-analysis projects: plain folders with a `.cox/` in mode `ba` (no git needed), listed in
- * `~/.cox/ba-projects.json` so the BA UI can show and switch between them. Each project's GitHub
- * links (repos, Projects boards, wikis) live in its own `.cox/config.json`, so they are shared
- * with the team when `.cox/` is.
+ * `~/.cox/ba-projects.json` so the BA UI can show and switch between them. Each project's links
+ * (GitHub board and repos, wiki, Asana, Jira, Figma…) live in its own `.cox/config.json`, so they
+ * are shared with the team when `.cox/` is.
  */
 
 interface Registry {
@@ -35,49 +36,87 @@ const expandHome = (p: string) => (p === '~' ? os.homedir() : p.startsWith('~/')
 
 // ── links ────────────────────────────────────────────────────────────────────────────────────────
 
-const REPO = /^https?:\/\/github\.com\/([A-Za-z0-9][\w.-]*)\/([\w.-]+?)(?:\.git)?\/?(?:[?#].*)?$/;
-const WIKI = /^https?:\/\/github\.com\/([A-Za-z0-9][\w.-]*)\/([\w.-]+?)\/wiki(?:\/.*)?$/;
-const BOARD = /^https?:\/\/github\.com\/(orgs|users)\/([A-Za-z0-9][A-Za-z0-9-]*)\/projects\/(\d+)(?:[/?#].*)?$/;
+const GH_BOARD = /^https?:\/\/github\.com\/(orgs|users)\/([A-Za-z0-9][A-Za-z0-9-]*)\/projects\/(\d+)(?:[/?#].*)?$/;
+const GH_WIKI = /^https?:\/\/github\.com\/([A-Za-z0-9][\w.-]*)\/([\w.-]+?)\/wiki(?:\/.*)?$/;
+const GH_REPO = /^https?:\/\/github\.com\/([A-Za-z0-9][\w.-]*)\/([\w.-]+?)(?:\.git)?\/?(?:[?#].*)?$/;
 
-/** What a GitHub URL points at: a repo, a Projects (v2) board or a repo's wiki, in canonical form. */
-export function classifyLink(raw: string): BaLink {
+/**
+ * What a URL points at (GitHub board, repo or wiki, Asana, Jira, Confluence, Notion, Google Drive,
+ * Figma, Miro, Slack, Teams…), with a label. GitHub links are made canonical; others keep their URL.
+ * `kind` forces a kind (an unknown host as "other", or a self-hosted Jira).
+ */
+export function classifyLink(raw: string, opts: { kind?: LinkKind; label?: string } = {}): BaLink {
   const url = String(raw ?? '').trim();
-  let m = BOARD.exec(url);
-  if (m) return { kind: 'board', url: `https://github.com/${m[1]}/${m[2]}/projects/${m[3]}`, label: `${m[2]} #${m[3]}` };
-  m = WIKI.exec(url);
-  if (m) return { kind: 'wiki', url: `https://github.com/${m[1]}/${m[2]}/wiki`, label: `${m[1]}/${m[2]} wiki` };
-  m = REPO.exec(url);
-  if (m && !['orgs', 'users', 'settings', 'topics'].includes(m[1]!)) return { kind: 'repo', url: `https://github.com/${m[1]}/${m[2]}`, label: `${m[1]}/${m[2]}` };
-  throw new Error(`Not a GitHub repo, Projects board or wiki link: ${url || '(empty)'}. Examples: https://github.com/acme/web, https://github.com/orgs/acme/projects/3, https://github.com/acme/web/wiki`);
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(`Not a link: ${url || '(empty)'}. Paste a full URL, e.g. https://github.com/orgs/acme/projects/3`);
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error(`Only web links: ${url}`);
+  const label = (fallback: string) => (opts.label?.trim() || fallback).slice(0, 80);
+  const host = parsed.hostname.toLowerCase();
+
+  if (host === 'github.com' || host === 'www.github.com') {
+    const clean = url.replace('://www.github.com', '://github.com');
+    let m = GH_BOARD.exec(clean);
+    if (m) return { kind: 'github-board', url: `https://github.com/${m[1]}/${m[2]}/projects/${m[3]}`, label: label(`${m[2]} board #${m[3]}`) };
+    m = GH_WIKI.exec(clean);
+    if (m) return { kind: 'github-wiki', url: `https://github.com/${m[1]}/${m[2]}/wiki`, label: label(`${m[1]}/${m[2]} wiki`) };
+    m = GH_REPO.exec(clean);
+    if (m && !['orgs', 'users', 'settings', 'topics', 'marketplace'].includes(m[1]!)) return { kind: 'github-repo', url: `https://github.com/${m[1]}/${m[2]}`, label: label(`${m[1]}/${m[2]}`) };
+    if (!opts.kind) throw new Error(`Not a GitHub repo, Projects board or wiki: ${url}. Examples: ${LINK_KINDS['github-repo'].example}, ${LINK_KINDS['github-board'].example}, ${LINK_KINDS['github-wiki'].example}`);
+  }
+
+  let kind: LinkKind = opts.kind ?? 'other';
+  if (!opts.kind) {
+    // Jira and Confluence share *.atlassian.net: the wiki is under /wiki.
+    if (/\.atlassian\.net$/.test(host)) kind = parsed.pathname.startsWith('/wiki') ? 'confluence' : 'jira';
+    else {
+      const hit = LINK_KIND_IDS.find((k) => {
+        const meta = LINK_KINDS[k] as LinkKindMeta;
+        return meta.host && meta.host.test(host);
+      });
+      if (hit) kind = hit;
+    }
+  }
+  const name = parsed.pathname.split('/').filter(Boolean).pop();
+  const fallback = kind === 'other' ? host.replace(/^www\./, '') : `${LINK_KINDS[kind].label}${name && !/^\d+$/.test(name) && name.length < 40 ? `: ${decodeURIComponent(name).replace(/[-_]+/g, ' ')}` : ''}`;
+  return { kind, url, label: label(fallback) };
 }
 
-const KEY: Record<BaLink['kind'], keyof BaLinks> = { repo: 'repos', board: 'boards', wiki: 'wikis' };
-
-export function linksOf(project: Project): BaLinks {
-  const l = project.config.get().links;
-  return { repos: [...l.repos], boards: [...l.boards], wikis: [...l.wikis] };
+export function linksOf(project: Project): BaLink[] {
+  return project.config.get().links.map((l) => ({ ...l }));
 }
 
-/** Add links (team config). Returns the links as saved and the ones that were new. */
-export function addLinks(project: Project, urls: string[]): { links: BaLinks; added: BaLink[] } {
+/** Add links (team config); one already there (same URL) is skipped. Returns all links and the new ones. */
+export function addLinks(project: Project, input: (string | { url: string; kind?: LinkKind; label?: string })[]): { links: BaLink[]; added: BaLink[] } {
   const links = linksOf(project);
   const added: BaLink[] = [];
-  for (const raw of urls.map((u) => u.trim()).filter(Boolean)) {
-    const link = classifyLink(raw);
-    const list = links[KEY[link.kind]];
-    if (!list.includes(link.url)) {
-      list.push(link.url);
-      added.push(link);
-    }
+  for (const item of input) {
+    const { url, ...opts } = typeof item === 'string' ? { url: item } : item;
+    if (!String(url ?? '').trim()) continue;
+    const link = classifyLink(url, opts);
+    if (links.some((l) => l.url === link.url)) continue;
+    links.push(link);
+    added.push(link);
   }
   if (added.length) project.config.update({ links }, 'team');
   return { links, added };
 }
 
-export function removeLink(project: Project, raw: string): BaLinks {
-  const link = classifyLink(raw);
+/** Rename a link or change its kind. */
+export function editLink(project: Project, url: string, change: { label?: string; kind?: LinkKind }): BaLink[] {
   const links = linksOf(project);
-  links[KEY[link.kind]] = links[KEY[link.kind]].filter((u) => u !== link.url);
+  const i = links.findIndex((l) => l.url === url);
+  if (i < 0) throw new Error(`No link ${url}`);
+  links[i] = { ...links[i]!, ...(change.label?.trim() ? { label: change.label.trim().slice(0, 80) } : {}), ...(change.kind && change.kind in LINK_KINDS ? { kind: change.kind } : {}) };
+  project.config.update({ links }, 'team');
+  return links;
+}
+
+export function removeLink(project: Project, url: string): BaLink[] {
+  const links = linksOf(project).filter((l) => l.url !== String(url ?? '').trim());
   project.config.update({ links }, 'team');
   return links;
 }
@@ -93,7 +132,7 @@ function describe(root: string, addedAt: string, current?: string): BaProject {
     addedAt,
     exists,
     mode: exists ? project.mode() : null,
-    links: exists ? linksOf(project) : { repos: [], boards: [], wikis: [] },
+    links: exists ? linksOf(project) : [],
     current: !!current && path.resolve(current) === path.resolve(root),
   };
 }

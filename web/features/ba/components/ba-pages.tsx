@@ -1,5 +1,8 @@
 "use client"
 
+import { useEffect } from "react"
+import { BA_SECTION_GROUPS, SettingsSection } from "@/features/settings/lib/constants"
+import { useSettingsNav } from "@/features/settings/lib/settings-nav"
 import { BookOpenIcon, MessageSquareIcon } from "lucide-react"
 import { useAppStore } from "@/lib/store/app-store"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
@@ -71,7 +74,17 @@ const PAGES: Record<BaView, React.ComponentType> = {
   [BaView.Board]: BaBoardPage,
   [BaView.Wiki]: WikiPage,
   [BaView.Chat]: ChatPage,
-  [BaView.Settings]: SettingsPage,
+  [BaView.Settings]: BaSettingsPage,
+}
+
+/** BA settings open on Links, and never on a section BA doesn't show. */
+function BaSettingsPage() {
+  useEffect(() => {
+    const ids = BA_SECTION_GROUPS.flatMap((g) => g.ids)
+    const { active, setActive } = useSettingsNav.getState()
+    if (!ids.includes(active) || active === SettingsSection.General) setActive(SettingsSection.Links)
+  }, [])
+  return <SettingsPage />
 }
 
 export function BaPage() {

@@ -4,7 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Command } from 'commander';
 import open from 'open';
-import type { BaLink, BaLinks, BaProject, Goal, RequirementsPack, RequirementsPackDetail } from '../../shared/types/index.js';
+import type { BaLink, BaProject, Goal, RequirementsPack, RequirementsPackDetail } from '../../shared/types/index.js';
+import { LINK_GROUP_LABEL, LINK_GROUPS, LINK_KINDS } from '../../shared/ba/links.js';
 import { addBaProject, createBaProject, DEFAULT_BA_PARENT, listBaProjects, removeBaProject } from '../../core/ba/projects.js';
 import { launchServer, liveUrl } from '../../server/workspaces/launcher.js';
 import { CoxClient } from '../factory/client.js';
@@ -139,7 +140,7 @@ export function registerBa(program: Command) {
     list.length
       ? list
           .map((p) => {
-            const links = [...p.links.repos, ...p.links.boards, ...p.links.wikis].length;
+            const links = p.links.length;
             return `${p.current ? '●' : ' '} ${p.name.padEnd(24)} ${p.exists ? `${links} link${links === 1 ? '' : 's'}` : 'missing'}  ${p.root}`;
           })
           .join('\n')
@@ -158,7 +159,7 @@ export function registerBa(program: Command) {
     .action((name: string, o: { dir?: string; link?: string[]; json?: boolean }) => {
       try {
         const out = createBaProject({ name, ...(o.dir ? { parent: o.dir } : {}), links: o.link ?? [] });
-        print(o, out, () => `✔ Created ${out.project.root}\n  ${out.created.length} files in .cox/ · ${[...out.project.links.repos, ...out.project.links.boards, ...out.project.links.wikis].length} links\n  Open it: cox ba project open "${out.project.name}"`);
+        print(o, out, () => `✔ Created ${out.project.root}\n  ${out.created.length} files in .cox/ · ${out.project.links.length} links\n  Open it: cox ba project open "${out.project.name}"`);
       } catch (err) {
         console.error(`✖ ${(err as Error).message}`);
         process.exitCode = 1;
@@ -202,27 +203,36 @@ export function registerBa(program: Command) {
       }
     });
 
-  const linksText = (l: BaLinks) =>
-    [['Repos', l.repos], ['Boards', l.boards], ['Wikis', l.wikis]]
-      .map(([k, v]) => `  ${String(k).padEnd(7)} ${(v as string[]).length ? (v as string[]).join('\n          ') : '–'}`)
-      .join('\n');
-  common(ba.command('links').description("this project's GitHub repos, Projects boards and wikis")).action(
+  const linksText = (links: BaLink[]) =>
+    links.length
+      ? LINK_GROUPS.flatMap((g) => {
+          const mine = links.filter((l) => LINK_KINDS[l.kind].group === g);
+          return mine.length ? [`  ${LINK_GROUP_LABEL[g]}`, ...mine.map((l) => `    ${l.label.padEnd(32)} ${l.url}`)] : [];
+        }).join('\n')
+      : '  No links yet. Add one: cox ba link <url>  (GitHub board or repo, wiki, Asana, Jira, Confluence, Notion, Google Drive, Figma, Miro, Slack…)';
+  common(ba.command('links').description("this project's links: GitHub board and repos, wiki, Asana, Jira, Figma…")).action(
     run(async (o: Common) => {
-      const out = await (await connect(o)).get<{ links: BaLinks }>('/ba/links');
+      const out = await (await connect(o)).get<{ links: BaLink[] }>('/ba/links');
       print(o, out, () => linksText(out.links));
     }),
   );
-  common(ba.command('link <url...>').description('link GitHub repos, Projects boards or wikis (the first board becomes the Board page)')).action(
-    run(async (urls: string[], o: Common) => {
-      const out = await (await connect(o)).post<{ links: BaLinks; added: BaLink[]; boardError?: string }>('/ba/links', { urls });
+  common(
+    ba
+      .command('link <url...>')
+      .description('link tools: GitHub board or repo, wiki, Asana, Jira, Confluence, Notion, Google Drive, Figma, Miro, Slack, Teams, any URL (the first GitHub board becomes the Board page)')
+      .option('--label <name>', 'name for the link (one URL)'),
+  ).action(
+    run(async (urls: string[], o: Common & { label?: string }) => {
+      const payload = urls.length === 1 && o.label ? { url: urls[0], label: o.label } : { urls };
+      const out = await (await connect(o)).post<{ links: BaLink[]; added: BaLink[]; boardError?: string }>('/ba/links', payload);
       print(o, out, () =>
-        [out.added.length ? out.added.map((l) => `✔ Linked ${l.kind}: ${l.url}`).join('\n') : '  Already linked.', out.boardError ? `! Board not connected: ${out.boardError}` : ''].filter(Boolean).join('\n'),
+        [out.added.length ? out.added.map((l) => `✔ Linked ${LINK_KINDS[l.kind].label}: ${l.label}`).join('\n') : '  Already linked.', out.boardError ? `! Board not connected: ${out.boardError}` : ''].filter(Boolean).join('\n'),
       );
     }),
   );
   common(ba.command('unlink <url>').description('remove a link')).action(
     run(async (url: string, o: Common) => {
-      const out = await (await connect(o)).post<{ links: BaLinks }>('/ba/links/remove', { url });
+      const out = await (await connect(o)).post<{ links: BaLink[] }>('/ba/links/remove', { url });
       print(o, out, () => `✔ Unlinked.\n${linksText(out.links)}`);
     }),
   );

@@ -1,4 +1,4 @@
-import { ClapperboardIcon, CpuIcon, FolderGit2Icon, GaugeIcon, PaletteIcon, SirenIcon } from "lucide-react"
+import { Link2Icon, ClapperboardIcon, CpuIcon, FolderGit2Icon, GaugeIcon, PaletteIcon, SirenIcon } from "lucide-react"
 import { PackageIcon, UsersIcon, WaypointsIcon, ServerIcon, WalletIcon, BellRingIcon, DatabaseIcon, PlugIcon, ShieldIcon, SlidersHorizontalIcon, SmartphoneIcon } from "lucide-react"
 import { WorkPhase } from "@shared"
 
@@ -24,6 +24,8 @@ export const SettingsSection = {
   Runner: "runner",
   Integrations: "integrations",
   Data: "data",
+  /** Business analysis only: the project's tools (GitHub board, wiki, Asana…). */
+  Links: "links",
 } as const
 export type SettingsSection = (typeof SettingsSection)[keyof typeof SettingsSection]
 
@@ -44,6 +46,7 @@ export const SECTIONS: { id: SettingsSection; label: string; icon: typeof Slider
   { id: SettingsSection.Workspace, label: "Projects", icon: FolderGit2Icon, description: "Workspaces hold projects; a project is several repos worked on as one: their folders, which one hosts the team, and how QA runs each app." },
   { id: SettingsSection.Runner, label: "Runner", icon: ServerIcon, description: "Where schedules and triggers run. Background mode keeps them running with the tab closed." },
   { id: SettingsSection.Integrations, label: "Integrations", icon: PlugIcon, description: "Services Cox connects to." },
+  { id: SettingsSection.Links, label: "Links", icon: Link2Icon, description: "Where this project's work lives: the GitHub board and repos, the wiki, Asana, Jira, Confluence, Figma, Slack… Shared with the team." },
   { id: SettingsSection.Data, label: "Data", icon: DatabaseIcon, description: "What Cox keeps, where, and for how long." },
 ]
 
@@ -58,7 +61,7 @@ export const SECTION_GROUPS: { label: string; ids: SettingsSection[] }[] = [
 
 /** Settings a business-analysis project uses: no repo map, proof, quality gates, autopilot or packs. */
 export const BA_SECTION_GROUPS: typeof SECTION_GROUPS = [
-  { label: "Project", ids: [SettingsSection.General, SettingsSection.Room] },
+  { label: "Project", ids: [SettingsSection.Links, SettingsSection.General, SettingsSection.Room] },
   { label: "Agents", ids: [SettingsSection.Providers, SettingsSection.Budgets] },
   { label: "Personal", ids: [SettingsSection.Appearance, SettingsSection.Alerts] },
   { label: "Connections", ids: [SettingsSection.Integrations, SettingsSection.Data] },

@@ -6,7 +6,6 @@ import { toast } from "sonner"
 import {
   BookOpenIcon,
   FileTextIcon,
-  FolderKanbanIcon,
   KanbanSquareIcon,
   MessageSquareIcon,
   MoonIcon,
@@ -41,7 +40,6 @@ import { SettingsBackButton, SettingsSidebarNav } from "@/features/settings/comp
 import { BA_SECTION_GROUPS } from "@/features/settings/lib/constants"
 
 export const BA_NAV: { view: BaView; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }[] = [
-  { view: BaView.Projects, label: "Projects", icon: FolderKanbanIcon, hint: "Your BA projects and their GitHub links" },
   { view: BaView.Stories, label: "Stories", icon: FileTextIcon, hint: "Write and refine stories with the Business Analyst" },
   { view: BaView.Board, label: "Board", icon: KanbanSquareIcon, hint: "The GitHub Projects board" },
   { view: BaView.Wiki, label: "Wiki", icon: BookOpenIcon, hint: "The GitHub wiki of your repos" },
@@ -108,7 +106,7 @@ function BaRail() {
           {p.name.slice(0, 1).toUpperCase()}
         </RailButton>
       ))}
-      <RailButton label="New project…" onClick={() => go(BaView.Projects)} className="border border-dashed border-sidebar-border">
+      <RailButton label="New project…" onClick={() => go(BaView.Projects, ["new"])} className="border border-dashed border-sidebar-border">
         <PlusIcon className="size-4" />
       </RailButton>
       <div className="flex-1" />

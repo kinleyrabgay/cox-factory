@@ -2,7 +2,8 @@ import path from 'node:path';
 import type { Hono } from 'hono';
 import { AuditKind } from '../../../shared/enums.js';
 import type { Project } from '../../../core/project.js';
-import { addBaProject, addLinks, createBaProject, DEFAULT_BA_PARENT, linksOf, listBaProjects, removeBaProject, removeLink } from '../../../core/ba/projects.js';
+import type { LinkKind } from '../../../shared/ba/links.js';
+import { addBaProject, addLinks, editLink, createBaProject, DEFAULT_BA_PARENT, linksOf, listBaProjects, removeBaProject, removeLink } from '../../../core/ba/projects.js';
 import type { HumanAudit } from '../../services/audit.service.js';
 import { body, respond } from '../respond.js';
 
@@ -18,7 +19,7 @@ export interface BaRouteDeps {
   boardConnected?: () => boolean;
 }
 
-/** Business-analysis projects (list, create, add, open, remove) and this project's GitHub links. */
+/** Business-analysis projects (list, create, add, open, remove) and this project's links (GitHub, Asana, wiki…). */
 export function baRoutes(app: Hono, deps: BaRouteDeps) {
   const here = deps.project.root;
 
@@ -73,12 +74,12 @@ export function baRoutes(app: Hono, deps: BaRouteDeps) {
   app.get('/ba/links', (c) => respond(c, () => ({ links: linksOf(deps.project) })));
 
   app.post('/ba/links', async (c) => {
-    const { urls, url } = await body<{ urls?: string[]; url?: string }>(c);
+    const { urls, url, kind, label } = await body<{ urls?: string[]; url?: string; kind?: LinkKind; label?: string }>(c);
     return respond(c, async () => {
-      const list = Array.isArray(urls) ? urls.map(String) : url ? [String(url)] : [];
+      const list = Array.isArray(urls) ? urls.map(String) : url ? [{ url: String(url), ...(kind ? { kind } : {}), ...(label ? { label: String(label) } : {}) }] : [];
       const out = addLinks(deps.project, list);
-      // The first board linked becomes the Board page's board.
-      const board = out.added.find((l) => l.kind === 'board');
+      // The first GitHub board linked becomes the Board page's board.
+      const board = out.added.find((l) => l.kind === 'github-board');
       let boardError: string | undefined;
       if (board && deps.connectBoard && !deps.boardConnected?.()) {
         try {
@@ -90,6 +91,11 @@ export function baRoutes(app: Hono, deps: BaRouteDeps) {
       if (out.added.length) deps.audit(AuditKind.Settings, `Linked ${out.added.map((l) => l.url).join(', ')}`);
       return { ...out, ...(boardError ? { boardError } : {}) };
     });
+  });
+
+  app.patch('/ba/links', async (c) => {
+    const { url, label, kind } = await body<{ url?: string; label?: string; kind?: LinkKind }>(c);
+    return respond(c, () => ({ links: editLink(deps.project, String(url ?? ''), { ...(label !== undefined ? { label } : {}), ...(kind ? { kind } : {}) }) }));
   });
 
   app.post('/ba/links/remove', async (c) => {

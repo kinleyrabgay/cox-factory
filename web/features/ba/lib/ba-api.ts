@@ -1,7 +1,7 @@
 "use client"
 
 import { create } from "zustand"
-import type { BaLink, BaLinks, BaProject } from "@shared"
+import type { BaLink, BaProject, LinkKind } from "@shared"
 import { request } from "@/lib/api/client"
 
 export const baApi = {
@@ -11,9 +11,11 @@ export const baApi = {
   add: (root: string) => request<{ project: BaProject }>("POST", "/ba/projects/add", { root }),
   remove: (root: string) => request<{ projects: BaProject[] }>("POST", "/ba/projects/remove", { root }),
   open: (root: string) => request<{ url: string | null; current: boolean; started: boolean }>("POST", "/ba/projects/open", { root }),
-  links: () => request<{ links: BaLinks }>("GET", "/ba/links"),
-  link: (urls: string[]) => request<{ links: BaLinks; added: BaLink[]; boardError?: string }>("POST", "/ba/links", { urls }),
-  unlink: (url: string) => request<{ links: BaLinks }>("POST", "/ba/links/remove", { url }),
+  links: () => request<{ links: BaLink[] }>("GET", "/ba/links"),
+  link: (url: string, kind?: LinkKind) =>
+    request<{ links: BaLink[]; added: BaLink[]; boardError?: string }>("POST", "/ba/links", { url, ...(kind ? { kind } : {}) }),
+  editLink: (url: string, change: { label?: string; kind?: LinkKind }) => request<{ links: BaLink[] }>("PATCH", "/ba/links", { url, ...change }),
+  unlink: (url: string) => request<{ links: BaLink[] }>("POST", "/ba/links/remove", { url }),
 }
 
 interface BaProjectsState {

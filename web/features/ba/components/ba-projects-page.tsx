@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { BookOpenIcon, FolderPlusIcon, GitBranchIcon, KanbanSquareIcon, Loader2Icon, PlusIcon, Trash2Icon, XIcon } from "lucide-react"
-import type { BaProject } from "@shared"
+import { FolderPlusIcon, Loader2Icon, PlusIcon, SettingsIcon, Trash2Icon } from "lucide-react"
+import { LINK_KINDS, type BaProject } from "@shared"
+import { cn } from "@/lib/utils"
 import { useAppStore } from "@/lib/store/app-store"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -13,98 +14,26 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { baApi, openBaProject, useBaProjects } from "@/features/ba/lib/ba-api"
+import { BaView, useBaStore } from "@/features/ba/lib/ba-route"
+import { LINK_ICON } from "./links-section"
 
 const err = (e: unknown) => toast.error((e as Error).message)
 
-/** "repo", "board" or "wiki" for a saved link (the server stores them by kind). */
-function LinkRow({ kind, url, onRemove }: { kind: "repo" | "board" | "wiki"; url: string; onRemove?: () => void }) {
-  const Icon = kind === "board" ? KanbanSquareIcon : kind === "wiki" ? BookOpenIcon : GitBranchIcon
+function ProjectLinks({ project }: { project: BaProject }) {
+  if (!project.links.length) return <p className="text-xs text-muted-foreground">No links yet</p>
   return (
-    <div className="group flex items-center gap-2 text-sm">
-      <Icon className="size-4 shrink-0 text-muted-foreground" />
-      <a href={url} target="_blank" rel="noreferrer" className="min-w-0 truncate hover:underline">
-        {url.replace(/^https:\/\/github\.com\//, "")}
-      </a>
-      {onRemove && (
-        <Button variant="ghost" size="icon-sm" className="ml-auto opacity-0 group-hover:opacity-100" aria-label={`Unlink ${url}`} onClick={onRemove}>
-          <XIcon />
-        </Button>
-      )}
+    <div className="flex flex-wrap gap-1.5">
+      {project.links.slice(0, 6).map((l) => {
+        const Icon = LINK_ICON[l.kind]
+        return (
+          <a key={l.url} href={l.url} target="_blank" rel="noreferrer" title={`${LINK_KINDS[l.kind].label}: ${l.url}`} className="inline-flex max-w-40 items-center gap-1 rounded-full border bg-surface px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground">
+            <Icon className="size-3 shrink-0" />
+            <span className="truncate">{l.label}</span>
+          </a>
+        )
+      })}
+      {project.links.length > 6 && <span className="px-1 text-xs text-muted-foreground">+{project.links.length - 6}</span>}
     </div>
-  )
-}
-
-function linksOf(p: BaProject) {
-  return [
-    ...p.links.repos.map((url) => ({ kind: "repo" as const, url })),
-    ...p.links.boards.map((url) => ({ kind: "board" as const, url })),
-    ...p.links.wikis.map((url) => ({ kind: "wiki" as const, url })),
-  ]
-}
-
-/** The open project: its links, with add and remove. */
-function CurrentProject({ project, reload }: { project: BaProject; reload: () => void }) {
-  const [url, setUrl] = useState("")
-  const [busy, setBusy] = useState(false)
-  const add = async () => {
-    const urls = url.split(/\s+/).filter(Boolean)
-    if (!urls.length) return
-    setBusy(true)
-    try {
-      const out = await baApi.link(urls)
-      if (out.boardError) toast.warning(`Linked, but the board didn't connect: ${out.boardError}`)
-      else if (out.added.length) toast.success(`Linked ${out.added.map((l) => l.label).join(", ")}`)
-      else toast.message("Already linked.")
-      setUrl("")
-      reload()
-    } catch (e) {
-      err(e)
-    } finally {
-      setBusy(false)
-    }
-  }
-  const links = linksOf(project)
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          {project.name} <Badge variant="secondary">open</Badge>
-        </CardTitle>
-        <CardDescription className="font-mono text-xs">{project.root}</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="space-y-1.5">
-          {links.length ? (
-            links.map((l) => (
-              <LinkRow
-                key={l.url}
-                {...l}
-                onRemove={() =>
-                  baApi
-                    .unlink(l.url)
-                    .then(reload)
-                    .catch(err)
-                }
-              />
-            ))
-          ) : (
-            <p className="text-sm text-muted-foreground">No GitHub links yet. Add the repos stories go to, the Projects board and the wiki.</p>
-          )}
-        </div>
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void add()
-          }}
-        >
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/acme/web · /orgs/acme/projects/3 · /acme/web/wiki" />
-          <Button type="submit" disabled={busy || !url.trim()}>
-            {busy ? <Loader2Icon className="animate-spin" /> : <PlusIcon />} Link
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
   )
 }
 
@@ -203,18 +132,20 @@ function AddFolderDialog({ open, onOpenChange, onDone }: { open: boolean; onOpen
   )
 }
 
+/** All BA projects: open one, add or create one. Each project's links are edited in its Settings → Links. */
 export function BaProjectsPage() {
   const { projects, defaultParent, loaded, error, load } = useBaProjects()
-  // Links change in config.json: the server pushes the new config, so reload when it changes.
+  const parts = useBaStore((s) => s.parts)
+  const go = useBaStore((s) => s.go)
   const links = useAppStore((s) => s.info?.config.links)
-  const [creating, setCreating] = useState(false)
   const [adding, setAdding] = useState(false)
   const [opening, setOpening] = useState<string | null>(null)
+  // `#/ba/projects/new` (the rail's +) opens the new-project dialog.
+  const creating = parts[0] === "new"
+  const setCreating = (v: boolean) => go(BaView.Projects, v ? ["new"] : [])
   useEffect(() => {
     void load()
   }, [load, links])
-  const current = projects.find((p) => p.current)
-  const others = projects.filter((p) => !p.current)
   const open = async (root: string) => {
     setOpening(root)
     try {
@@ -225,56 +156,66 @@ export function BaProjectsPage() {
     }
   }
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto max-w-3xl space-y-4 p-4 md:p-6">
-        <div className="flex items-center gap-2">
-          <p className="text-sm text-muted-foreground">Each project is a folder with its own stories, product notes and GitHub links.</p>
-          <div className="ml-auto flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-              <FolderPlusIcon /> Add folder
-            </Button>
-            <Button size="sm" onClick={() => setCreating(true)}>
-              <PlusIcon /> New project
-            </Button>
+    <div className="absolute inset-0 overflow-y-auto">
+      <div className="mx-auto max-w-4xl space-y-5 px-6 py-8 pb-24">
+        <header className="flex items-end gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-semibold tracking-tight">All projects</h2>
+            <p className="text-sm text-muted-foreground">Each project is a folder with its own stories, product notes and links.</p>
           </div>
-        </div>
+          <Button variant="outline" size="sm" onClick={() => setAdding(true)}>
+            <FolderPlusIcon /> Add folder
+          </Button>
+          <Button size="sm" onClick={() => setCreating(true)}>
+            <PlusIcon /> New project
+          </Button>
+        </header>
         {error && <p className="text-sm text-destructive">{error}</p>}
-        {current && <CurrentProject project={current} reload={() => void load()} />}
-        {loaded && !others.length && <p className="py-6 text-center text-sm text-muted-foreground">No other projects yet.</p>}
+        {loaded && !projects.length && <p className="py-10 text-center text-sm text-muted-foreground">No projects yet.</p>}
         <div className="grid gap-3 sm:grid-cols-2">
-          {others.map((p) => (
-            <Card key={p.root} className={p.exists ? "" : "opacity-60"}>
+          {projects.map((p) => (
+            <Card key={p.root} className={cn("gap-3", !p.exists && "opacity-60", p.current && "ring-1 ring-brand/40")}>
               <CardHeader>
-                <CardTitle className="truncate">{p.name}</CardTitle>
-                <CardDescription className="truncate font-mono text-xs">{p.root}</CardDescription>
+                <CardTitle className="flex items-center gap-2 truncate">
+                  <span className="truncate">{p.name}</span>
+                  {p.current && <Badge variant="secondary">open</Badge>}
+                </CardTitle>
+                <CardDescription className="truncate font-mono text-xs" title={p.root}>
+                  {p.root.replace(/^\/Users\/[^/]+/, "~")}
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
-                <div className="space-y-1">
-                  {linksOf(p).slice(0, 3).map((l) => (
-                    <LinkRow key={l.url} {...l} />
-                  ))}
-                  {!p.exists && <p className="text-xs text-destructive">Folder or .cox/ missing</p>}
-                </div>
+                {p.exists ? <ProjectLinks project={p} /> : <p className="text-xs text-destructive">Folder or .cox/ missing</p>}
                 <div className="flex gap-2">
-                  <Button size="sm" disabled={!p.exists || !!opening} onClick={() => void open(p.root)}>
-                    {opening === p.root && <Loader2Icon className="animate-spin" />} Open
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={`Remove ${p.name} from the list`}
-                    onClick={() =>
-                      baApi
-                        .remove(p.root)
-                        .then(() => {
-                          toast.success(`Removed ${p.name} from the list. Its folder stays.`)
-                          return load()
-                        })
-                        .catch(err)
-                    }
-                  >
-                    <Trash2Icon />
-                  </Button>
+                  {p.current ? (
+                    <Button size="sm" variant="outline" onClick={() => go(BaView.Settings)}>
+                      <SettingsIcon /> Links and settings
+                    </Button>
+                  ) : (
+                    <Button size="sm" disabled={!p.exists || !!opening} onClick={() => void open(p.root)}>
+                      {opening === p.root && <Loader2Icon className="animate-spin" />} Open
+                    </Button>
+                  )}
+                  {!p.current && (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="ml-auto"
+                      aria-label={`Remove ${p.name} from the list`}
+                      title="Remove from the list (the folder stays)"
+                      onClick={() =>
+                        baApi
+                          .remove(p.root)
+                          .then(() => {
+                            toast.success(`Removed ${p.name} from the list. Its folder stays.`)
+                            return load()
+                          })
+                          .catch(err)
+                      }
+                    >
+                      <Trash2Icon />
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>

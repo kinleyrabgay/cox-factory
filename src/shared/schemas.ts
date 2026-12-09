@@ -3,6 +3,7 @@
  * so the files on disk and the TypeScript types can't drift apart.
  */
 import { z } from 'zod';
+import { LINK_KIND_IDS, type LinkKind } from './ba/links.js';
 import { DEFAULT_MODEL, DEFAULT_PORT } from './constants.js';
 import { EffortLevel, GoalStatus, PermissionMode, ProviderId, SecurityReviewMode, TaskKind, TaskStatus, ToolName } from './enums.js';
 
@@ -279,10 +280,8 @@ export const ConfigSchema = z.object({
   version: z.literal(1).default(1),
   /** dev: the software team (the default). ba: business analysis only (stories, board, wiki; no code). Set at init. */
   mode: z.enum(['dev', 'ba']).default('dev'),
-  /** Business analysis: the GitHub repos, Projects boards and wikis this project works with. */
-  links: z
-    .object({ repos: z.array(z.string()).default([]), boards: z.array(z.string()).default([]), wikis: z.array(z.string()).default([]) })
-    .default({ repos: [], boards: [], wikis: [] }),
+  /** Business analysis: the tools this project works in (GitHub board and repos, wiki, Asana, Jira, Figma…). */
+  links: z.array(z.object({ kind: z.enum(LINK_KIND_IDS as [LinkKind, ...LinkKind[]]), url: z.string(), label: z.string() })).default([]),
   provider: z.enum(values(ProviderId)).default(ProviderId.Claude),
   model: z.string().default(DEFAULT_MODEL),
   effort: z.enum(values(EffortLevel)).optional(),
