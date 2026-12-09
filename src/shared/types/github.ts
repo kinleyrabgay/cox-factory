@@ -147,7 +147,12 @@ export interface HandoffInput {
   files?: string[];
   /** PR links, docs, designs… */
   links?: string[];
+  /** Business analysis: what the bot should do with the cards (instead of starting a goal). */
+  action?: HandoffAction;
 }
+
+/** What a BA hands cards over for. */
+export type HandoffAction = 'wiki' | 'stories' | 'groom' | 'summary' | 'release-notes' | 'asana';
 
 export interface HandoffResult {
   botId: string;

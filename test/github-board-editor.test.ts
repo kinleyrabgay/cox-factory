@@ -198,3 +198,25 @@ describe('BA board tools', () => {
     expect(githubBoardTools('x', {})).toEqual([]);
   });
 });
+
+describe('BA hand-off', () => {
+  it('sends cards to the bot with the chosen action, never a goal, in a BA project', async () => {
+    const { HandoffService } = await import('../src/server/integrations/github/handoff.service.js');
+    const sent: [string, string][] = [];
+    let goals = 0;
+    const svc = new HandoffService({
+      root: os.tmpdir(),
+      bots: () => [{ id: 'business-analyst', role: 'analyst', name: 'BA' }] as never,
+      itemDetail: (id: string) => board.itemDetail(id),
+      startGoal: () => ((goals += 1), {} as never),
+      sendToBot: (b, t) => sent.push([b, t]),
+      noGoals: () => true,
+    });
+    await svc.handoff({ itemIds: ['PVTI_1'], action: 'wiki' });
+    await svc.handoff({ itemIds: ['PVTI_1'] });
+    expect(goals).toBe(0);
+    expect(sent[0]![1]).toMatch(/^Update the wiki from these cards/);
+    expect(sent[1]![1]).not.toMatch(/^Update the wiki/);
+    await expect(svc.handoff({ itemIds: ['PVTI_1'], action: 'nope' as never })).rejects.toThrow(/Unknown hand-off action/);
+  });
+});

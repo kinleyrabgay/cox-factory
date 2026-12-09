@@ -343,6 +343,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     startGoal: (brief, title, sources) => goals.start(brief, title, sources),
     sendToBot: (botId, text) => void team.send(botId, text).catch(() => {}),
     guard: (text, source) => security.guardUntrusted(text, source, {}),
+    noGoals: () => project.mode() === 'ba',
   });
   const sentry = new SentryService(project.paths.sentryFile, secrets);
   // Workspaces: the other repos' committed sentry.json projects join the Sentry page.
