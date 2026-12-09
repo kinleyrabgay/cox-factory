@@ -62,7 +62,7 @@ function StoriesPage() {
   return (
     <div className="absolute inset-0 overflow-y-auto">
       <div className="mx-auto max-w-3xl px-6 py-8 pb-24">
-        <RequirementsPanel />
+        <RequirementsPanel title="New story" subtitle="Paste a note, a client email or a call transcript; the Business Analyst writes the stories, acceptance criteria and open questions." />
       </div>
     </div>
   )

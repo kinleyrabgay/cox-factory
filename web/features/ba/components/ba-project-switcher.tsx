@@ -45,7 +45,7 @@ export function BaProjectSwitcher() {
             >
               {/* The rail shows the logo; it comes back here when the sidebar collapses to icons. */}
               <LogoMark className="hidden size-7 group-data-[collapsible=icon]:block" />
-              <div className="grid min-w-0 flex-1 text-left leading-tight">
+              <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="truncate text-[13px] font-semibold tracking-tight">
                   {info?.name ?? "Project"}
                 </span>

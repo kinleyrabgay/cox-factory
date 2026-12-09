@@ -7,7 +7,6 @@ import { ErrorBoundary } from "@/components/shared/error-boundary"
 import { TokenGate } from "@/components/layout/token-gate"
 import { PAGE_ACTIONS_ID } from "@/components/layout/page-actions"
 import { AppearanceEffects } from "@/features/appearance/components/appearance-effects"
-import { DEFAULT_APPEARANCE, type Appearance } from "@/features/appearance/lib/appearance"
 import { NotificationEffects } from "@/features/inbox/hooks/use-notification-effects"
 import { InboxButton } from "@/features/inbox/components/inbox-button"
 import { UsageMeter } from "@/features/usage/components/usage-meter"
@@ -15,9 +14,6 @@ import { BA_NAV, BaSidebar } from "./ba-sidebar"
 import { BaPage } from "./ba-pages"
 import { BaRouteSync } from "./ba-route-sync"
 import { BaView, useBaStore } from "@/features/ba/lib/ba-route"
-
-/** Until you pick a look in Settings → Appearance, BA opens on the time-of-day wallpaper behind glass. */
-const BA_APPEARANCE: Appearance = { ...DEFAULT_APPEARANCE, wallpaper: "time" }
 
 /** Same header as the dev UI: sidebar toggle, page title, the page's actions, then spend and alerts. */
 function BaTopBar() {
@@ -69,7 +65,7 @@ export function BaShell() {
         </SidebarInset>
         <BaRouteSync />
         <NotificationEffects />
-        <AppearanceEffects fallback={BA_APPEARANCE} />
+        <AppearanceEffects />
       </SidebarProvider>
     </TokenGate>
   )

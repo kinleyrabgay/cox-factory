@@ -20,7 +20,8 @@ const SHOWN = 5
  * user stories, rules, open questions). Nothing is built until you start a goal from it.
  * The same packs as `cox ba`; they live in `.cox/requirements/` and are shared through git.
  */
-export function RequirementsPanel() {
+/** `title` / `subtitle`: the BA UI's wording ("Stories"); the dev Inbox keeps "Requirements". */
+export function RequirementsPanel({ title = "Requirements", subtitle = "Business analyst · builds nothing until you start a goal" }: { title?: string; subtitle?: string } = {}) {
   const bots = useAppStore((s) => s.bots)
   const hasAnalyst = bots.some((b) => ["analyst", "ba", "business-analyst", "business analyst"].includes(b.role.toLowerCase()))
   const packs = useRequirementsStore((s) => s.packs)
@@ -57,11 +58,11 @@ export function RequirementsPanel() {
 
   return (
     <section aria-labelledby="ba-title" className="space-y-3">
-      <div className="flex items-baseline gap-2">
-        <h2 id="ba-title" className="flex items-center gap-2 text-sm font-semibold">
-          <ClipboardListIcon className="size-4 text-muted-foreground" aria-hidden /> Requirements
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <h2 id="ba-title" className="flex shrink-0 items-center gap-2 text-sm font-semibold">
+          <ClipboardListIcon className="size-4 text-muted-foreground" aria-hidden /> {title}
         </h2>
-        <span className="text-xs text-muted-foreground">Business analyst · builds nothing until you start a goal</span>
+        <span className="text-xs text-muted-foreground">{subtitle}</span>
       </div>
 
       {!member && hasAnalyst && (
