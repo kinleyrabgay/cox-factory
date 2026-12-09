@@ -10,6 +10,8 @@ import { Callout } from "@/components/kit/callout"
 import { LoadingState } from "@/components/kit/state-view"
 import { HandoffDialog } from "@/components/shared/handoff-dialog"
 import { AssigneeFilter } from "../constants"
+import { useBoardFields } from "../hooks/use-board-meta"
+import { dueField as findDueField } from "../lib/card-view"
 import { useGithubBoard } from "../hooks/use-github-board"
 import { groupByColumn, itemRef, matches } from "../lib/board-view"
 import { clearSelection, setAssignee, setGithub, SetupState, toggleSelect, useGithubStore } from "../lib/github-store"
@@ -63,6 +65,10 @@ function ConnectedBoard() {
   const selected = useMemo(() => new Set(selectedIds), [selectedIds])
   const picked = useMemo(() => items.filter((i) => selected.has(i.id)), [items, selected])
 
+  const fields = useBoardFields()
+  const dueField = useMemo(() => findDueField(fields), [fields])
+  const showRepo = useMemo(() => new Set(items.map((i) => i.repo).filter(Boolean)).size > 1, [items])
+
   const goalFor = useCallback((id: string) => goalByItem.get(id), [goalByItem])
   const onToggle = useCallback((id: string, range: boolean) => toggleSelect(id, range, order), [order])
   const onOpen = useCallback((id: string) => setGithub({ openItemId: id }), [])
@@ -97,14 +103,14 @@ function ConnectedBoard() {
         ) : (
           <div className="flex gap-2.5 px-4 pt-3">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-80 w-[17rem] rounded-xl" />
+              <Skeleton key={i} className="h-80 w-[300px] rounded-xl" />
             ))}
           </div>
         )
       ) : (
-        <div className="min-h-0 flex-1 overflow-x-auto">
-          {/* Bottom padding clears the floating selection bar. */}
-          <div className="flex h-full gap-2.5 px-4 pt-3 pb-20">
+        <div className="min-h-0 flex-1 overflow-x-auto overflow-y-hidden">
+          {/* Columns take the full height; the floating selection bar overlays the bottom. */}
+          <div className="flex h-full gap-3 px-4 py-3">
             {columns.map((view) => (
               <GithubColumn
                 key={view.column.id}
@@ -113,6 +119,8 @@ function ConnectedBoard() {
                 selected={selected}
                 openId={openId}
                 goalFor={goalFor}
+                showRepo={showRepo}
+                dueField={dueField}
                 onToggle={onToggle}
                 onOpen={onOpen}
               />
@@ -132,6 +140,7 @@ function ConnectedBoard() {
         items={picked.map((c) => ({ id: c.id, icon: <ItemTypeIcon item={c} />, ref: itemRef(c), title: c.title }))}
         onRemove={(id) => setGithub({ selected: selectedIds.filter((x) => x !== id) })}
         form={{
+          actions: true,
           directContent: "the card details",
           send: (input) => githubApi.handoff({ itemIds: picked.map((c) => c.id), ...input }),
           later: { source: "github", ids: picked.map((c) => c.id), label: picked.length === 1 ? (picked[0]!.title ?? "1 card") : `${picked.length} cards` },

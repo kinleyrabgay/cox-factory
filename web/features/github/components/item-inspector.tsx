@@ -1,25 +1,25 @@
 "use client"
 
 import { useEffect } from "react"
-import { ExternalLinkIcon, GitPullRequestIcon, ListTreeIcon, MessageSquareIcon, UserMinusIcon, UserPlusIcon } from "lucide-react"
+import { ArrowDownIcon, ExternalLinkIcon, GitPullRequestIcon, ListTreeIcon, MessageSquareIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react"
 import type { Goal, GithubItem } from "@shared"
 import { githubApi } from "@/lib/api/endpoints"
-import { DetailSection, HandoffSection, InspectorPanel, JumpToHandoff } from "@/components/shared/inspector-panel"
+import { DetailSection, HandoffSection } from "@/components/shared/inspector-panel"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ToneBadge } from "@/components/kit/badge"
 import { loadDetail, setAssigned } from "../lib/actions"
-import { itemRef } from "../lib/board-view"
+import { shortRepo } from "../lib/card-view"
 import { setGithub, useGithubStore } from "../lib/github-store"
 import { useGoalsBySource } from "../lib/source-goal"
 import { GoalBadge } from "./goal-badge"
 import { ItemTypeIcon } from "./item-type-icon"
-import { ItemActions } from "./item-actions-menu"
+import { ItemActions, StateButton } from "./item-actions-menu"
 import { CommentList } from "./inspector-comments"
 import { EditableProperties } from "./inspector-properties"
 import { SubIssues } from "./inspector-sub-issues"
-import { BodyEdit } from "./inspector-text-edit"
+import { BodyEdit, TitleEdit } from "./inspector-text-edit"
 
 const HANDOFF_ID = "github-handoff"
 
@@ -54,32 +54,45 @@ export function GithubItemInspector({ id }: { id: string }) {
   const mine = !!viewer && item.assignees.some((a) => a.login === viewer.login)
 
   return (
-    <InspectorPanel
-      label={`GitHub card ${itemRef(item)}`}
-      onClose={close}
-      refLine={<RefLine item={item} goal={goal} />}
-      title={item.title}
-      actions={
-        <>
+    <section aria-label={`GitHub card ${item.repo ? `${shortRepo(item.repo)} ` : ""}${item.number !== undefined ? `#${item.number}` : item.title}`} className="flex h-full min-h-0 flex-col">
+      <header className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
+        <RefLine item={item} goal={goal} />
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           {item.url && (
-            <Button asChild size="sm" variant="outline">
-              <a href={item.url} target="_blank" rel="noreferrer noopener">
-                <ExternalLinkIcon data-icon="inline-start" /> Open on GitHub
-              </a>
-            </Button>
-          )}
-          {item.contentId && viewer && (
-            <Button size="sm" variant="ghost" onClick={() => setAssigned(item, !mine)}>
-              {mine ? <UserMinusIcon data-icon="inline-start" /> : <UserPlusIcon data-icon="inline-start" />}
-              {mine ? "Unassign me" : "Assign me"}
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button asChild size="icon-sm" variant="ghost">
+                  <a href={item.url} target="_blank" rel="noreferrer noopener" aria-label="Open on GitHub">
+                    <ExternalLinkIcon />
+                  </a>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Open on GitHub</TooltipContent>
+            </Tooltip>
           )}
           <ItemActions item={item} />
-          <JumpToHandoff targetId={HANDOFF_ID} />
-        </>
-      }
-    >
-      <div className="space-y-5 p-4">
+          <Button size="icon-sm" variant="ghost" aria-label="Close details" onClick={close}>
+            <XIcon />
+          </Button>
+        </div>
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="space-y-3 px-5 pt-4">
+          <TitleEdit item={item} />
+          <div className="flex flex-wrap items-center gap-2">
+            {item.contentId && viewer && (
+              <Button size="sm" variant="outline" onClick={() => setAssigned(item, !mine)}>
+                {mine ? <UserMinusIcon data-icon="inline-start" /> : <UserPlusIcon data-icon="inline-start" />}
+                {mine ? "Unassign me" : "Assign me"}
+              </Button>
+            )}
+            <StateButton item={item} />
+            <Button size="sm" onClick={() => document.getElementById(HANDOFF_ID)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              Hand off <ArrowDownIcon data-icon="inline-end" />
+            </Button>
+          </div>
+        </div>
+      <div className="space-y-6 p-5">
         <EditableProperties item={item} />
 
         {item.linkedPrs.length > 0 && (
@@ -121,18 +134,19 @@ export function GithubItemInspector({ id }: { id: string }) {
             {item.type === "DraftIssue" ? (
               <p className="text-sm text-muted-foreground">Drafts can&apos;t have comments. Convert it to an issue first.</p>
             ) : (
-              <CommentList itemId={item.id} comments={detail.comments} />
+              <CommentList itemId={item.id} repo={item.repo} comments={detail.comments} />
             )}
           </DetailSection>
         )}
 
         {/* The hand-off closes the card, set apart so it reads as the one thing to do next. */}
-        <div className="-mx-4 -mb-4 border-t bg-sunken/40 px-4 pt-4 pb-4">
+        <div className="-mx-5 -mb-5 border-t bg-sunken/40 p-5">
         <HandoffSection
           id={HANDOFF_ID}
           description="Everything above (title, description, labels, comments) goes along. Add what only you know."
           form={{
             count: 1,
+            actions: true,
             directContent: "the card details",
             send: (input) => githubApi.handoff({ itemIds: [item.id], ...input }),
             later: { source: "github", ids: [item.id], label: item.number ? `#${item.number}` : item.title },
@@ -141,34 +155,26 @@ export function GithubItemInspector({ id }: { id: string }) {
         />
         </div>
       </div>
-    </InspectorPanel>
+      </div>
+    </section>
   )
 }
 
-/** "org / repo  #4503  Open  [goal]": the long org name never pushes the number off screen. */
+/** "#4503 · repo  [Open]": the short repo name; the full name is on hover. */
 function RefLine({ item, goal }: { item: GithubItem; goal?: Goal }) {
-  const [org, repo] = item.repo ? item.repo.split("/") : [undefined, undefined]
   const closed = item.state === "CLOSED" || item.state === "MERGED"
+  const repo = shortRepo(item.repo)
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex min-w-0 items-center gap-2 text-[13px]">
       <ItemTypeIcon item={item} className="size-4" />
-      {item.repo ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="flex min-w-0 items-center gap-1 font-mono" tabIndex={0}>
-              <span className="max-w-32 truncate">{org}</span>
-              <span>/</span>
-              <span className="truncate text-foreground/80">{repo}</span>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>{item.repo}</TooltipContent>
-        </Tooltip>
-      ) : (
-        <span className="font-mono">{itemRef(item)}</span>
-      )}
-      {item.number !== undefined && <span className="shrink-0 rounded-md border bg-sunken px-1.5 py-0.5 font-mono text-xs text-foreground">#{item.number}</span>}
+      <span className="min-w-0 truncate font-medium" title={item.repo}>
+        {item.number !== undefined && <span className="font-mono">#{item.number}</span>}
+        {item.number !== undefined && repo && <span className="text-muted-foreground"> · </span>}
+        {repo && <span className="text-muted-foreground">{repo}</span>}
+        {item.number === undefined && !repo && "Draft"}
+      </span>
       {item.state && (
-        <ToneBadge size="sm" tone={closed ? "neutral" : "success"} className="capitalize">
+        <ToneBadge size="sm" tone={closed ? "neutral" : "success"} className="shrink-0 capitalize">
           {item.state.toLowerCase()}
         </ToneBadge>
       )}

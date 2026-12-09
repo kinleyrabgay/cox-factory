@@ -11,7 +11,7 @@ import { MultiPicker } from "./multi-picker"
 const NONE = "__none__"
 
 /** Assignees: the repo's assignable users, or the people seen on the board for a draft. */
-export function AssigneePicker({ repo, value, known, onToggle }: { repo?: string; value: string[]; known?: GithubUser[]; onToggle: (login: string, on: boolean) => void }) {
+export function AssigneePicker({ repo, value, known, onToggle, className }: { repo?: string; value: string[]; known?: GithubUser[]; onToggle: (login: string, on: boolean) => void; className?: string }) {
   const { meta, error } = useRepoMeta(repo)
   const boardUsers = useBoardUsers()
   const users = useMemo(() => {
@@ -24,6 +24,7 @@ export function AssigneePicker({ repo, value, known, onToggle }: { repo?: string
     <>
       <MultiPicker
         hint="Find a person"
+        className={className}
         selected={value}
         onToggle={onToggle}
         items={users.map((u) => ({
@@ -36,7 +37,21 @@ export function AssigneePicker({ repo, value, known, onToggle }: { repo?: string
           ),
         }))}
       >
-        {value.length ? <span className="truncate">{value.join(", ")}</span> : <span className="text-muted-foreground">Add assignees</span>}
+        {value.length ? (
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+            {value.map((login) => {
+              const u = users.find((x) => x.login === login)
+              return (
+                <span key={login} className="flex min-w-0 items-center gap-1.5">
+                  {u && <img src={u.avatarUrl} alt="" className="size-4 shrink-0 rounded-full bg-muted" />}
+                  <span className="truncate">{login}</span>
+                </span>
+              )
+            })}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">Add assignees</span>
+        )}
       </MultiPicker>
       {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
     </>
@@ -49,7 +64,9 @@ export function LabelPicker({
   value,
   known,
   onToggle,
+  className,
 }: {
+  className?: string
   repo: string
   value: string[]
   /** Labels already on the card (shown even before the repo's list loads). */
@@ -68,6 +85,7 @@ export function LabelPicker({
     <>
       <MultiPicker
         hint="Find or create a label"
+        className={className}
         selected={value}
         onToggle={onToggle}
         onCreate={(name) => onToggle(name, true)}
@@ -89,7 +107,7 @@ export function LabelPicker({
 }
 
 /** Open milestones of the repo, with "None". */
-export function MilestonePicker({ repo, value, onChange }: { repo: string; value?: string; onChange: (title: string | null) => void }) {
+export function MilestonePicker({ repo, value, onChange, className }: { repo: string; value?: string; onChange: (title: string | null) => void; className?: string }) {
   const { meta } = useRepoMeta(repo)
   const titles = [...(meta?.milestones.map((m) => m.title) ?? [])]
   if (value && !titles.includes(value)) titles.push(value)
@@ -100,7 +118,7 @@ export function MilestonePicker({ repo, value, onChange }: { repo: string; value
       selectedValue={value ?? NONE}
       datas={[{ value: NONE, label: "No milestone" }, ...titles.map((t) => ({ value: t, label: t }))]}
       onSelect={(v) => onChange(v === NONE ? null : (v as string))}
-      className="h-8 rounded-xl text-[13px]"
+      className={className ?? "h-8 rounded-xl text-[13px]"}
     />
   )
 }

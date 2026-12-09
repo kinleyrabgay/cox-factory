@@ -1,13 +1,19 @@
 "use client"
 
-import { DatePicker } from "@/components/kit/date-picker"
 import { useState } from "react"
 import type { GithubField, GithubFieldValue } from "@shared"
+import { DatePicker } from "@/components/kit/date-picker"
 import { Dropdown } from "@/components/kit/dropdown"
 import { Input } from "@/components/ui/input"
+import { cn } from "@/lib/utils"
+import { CompactDate } from "./compact-date"
 import type { FieldWrite } from "../lib/edit-api"
 
 const NONE = "__none__"
+
+/** A select / input that reads as plain text until hovered or focused. */
+export const QUIET =
+  "-mx-2 h-8 w-[calc(100%+1rem)] rounded-md border-transparent bg-transparent px-2 shadow-none hover:bg-accent focus-visible:bg-background dark:border-transparent dark:bg-transparent dark:hover:bg-accent"
 
 /** The text a select / iteration stores for this value: its option name or iteration title. */
 export function fieldChoices(field: GithubField): { value: string; label: string }[] {
@@ -29,10 +35,12 @@ interface Props {
   /** Commit a new value; null clears the field. */
   onCommit: (value: FieldWrite) => void
   disabled?: boolean
+  /** Borderless inline look for the inspector's property grid. */
+  quiet?: boolean
 }
 
 /** One board field editor: select / iteration pick, number, date or text input. Text-like inputs commit on blur or Enter. */
-export function FieldInput({ field, value, onCommit, disabled }: Props) {
+export function FieldInput({ field, value, onCommit, disabled, quiet }: Props) {
   const [draft, setDraft] = useState(value)
   const [seen, setSeen] = useState(value)
   if (seen !== value) {
@@ -49,7 +57,7 @@ export function FieldInput({ field, value, onCommit, disabled }: Props) {
         selectedValue={value || NONE}
         datas={[{ value: NONE, label: "Not set" }, ...fieldChoices(field)]}
         onSelect={(v) => onCommit(v === NONE ? null : (v as string))}
-        className="h-8 rounded-xl text-[13px]"
+        className={cn("h-8 rounded-xl text-[13px]", quiet && QUIET)}
       />
     )
   }
@@ -66,7 +74,11 @@ export function FieldInput({ field, value, onCommit, disabled }: Props) {
     onCommit(v)
   }
   if (field.type === "DATE") {
-    return <DatePicker value={value || null} disabled={disabled} onChange={(d) => onCommit(d)} placeholder={`Set ${field.name}`} className="text-[13px]" />
+    return quiet ? (
+      <CompactDate value={value || null} disabled={disabled} onChange={onCommit} label={field.name} />
+    ) : (
+      <DatePicker value={value || null} disabled={disabled} onChange={(d) => onCommit(d)} placeholder={`Set ${field.name}`} className="text-[13px]" />
+    )
   }
   return (
     <div className="flex items-center gap-1">
@@ -81,7 +93,7 @@ export function FieldInput({ field, value, onCommit, disabled }: Props) {
           if (e.key === "Enter") e.currentTarget.blur()
           if (e.key === "Escape") setDraft(value)
         }}
-        className="h-8 rounded-xl text-[13px]"
+        className={cn("h-8 rounded-xl text-[13px]", quiet && QUIET)}
       />
     </div>
   )

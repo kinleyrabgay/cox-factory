@@ -67,3 +67,15 @@ export function useBoardUsers(): GithubUser[] {
     return [...by.values()].sort((a, b) => a.login.localeCompare(b.login))
   }, [items, viewer])
 }
+
+/** Who can be @mentioned on a card: the repo's assignable people plus everyone already on the board. */
+export function usePeople(repo: string | undefined): GithubUser[] {
+  const { meta } = useRepoMeta(repo)
+  const boardUsers = useBoardUsers()
+  return useMemo(() => {
+    const by = new Map<string, GithubUser>()
+    for (const u of boardUsers) by.set(u.login, u)
+    for (const u of meta?.assignees ?? []) by.set(u.login, u)
+    return [...by.values()].sort((a, b) => a.login.localeCompare(b.login))
+  }, [meta, boardUsers])
+}

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import { ArrowRightIcon, FileTextIcon, LinkIcon, Loader2Icon, PlusIcon, SparklesIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
-import type { Bot, HandoffResult, ScheduleWhen } from "@shared"
+import type { Bot, HandoffAction, HandoffResult, ScheduleWhen } from "@shared"
 import { cn } from "@/lib/utils"
 import { BotTab, View } from "@/lib/constants"
 import { automationApi, filesApi } from "@/lib/api/endpoints"
@@ -32,9 +32,22 @@ export interface HandoffPayload {
   note?: string
   files?: string[]
   links?: string[]
+  /** Business analysis: what the bot should do with the cards. */
+  action?: HandoffAction
 }
 
+/** What a BA can ask for, in the order shown. */
+const BA_ACTIONS: { id: HandoffAction; label: string }[] = [
+  { id: "wiki", label: "Update the wiki" },
+  { id: "stories", label: "Write stories" },
+  { id: "groom", label: "Groom" },
+  { id: "summary", label: "Summarise" },
+  { id: "release-notes", label: "Release notes" },
+]
+
 export interface HandoffFormProps {
+  /** Offer "What should happen" action chips in business-analysis projects (the endpoint accepts `action`). */
+  actions?: boolean
   /** Calls the right endpoint (GitHub cards, Sentry issues…). */
   send: (input: HandoffPayload) => Promise<HandoffResult>
   /** How many things are handed off; 0 disables the button. */
@@ -54,10 +67,14 @@ export interface HandoffFormProps {
  * Who takes the work, what they should know (note, `@files`, links), and what happens next.
  * Used for GitHub cards and Sentry issues, inline in a details panel or in a multi-select dialog.
  */
-export function HandoffForm({ send, count, directContent = "the details", newBot, onDone, autoFocus = false, className, later }: HandoffFormProps) {
+export function HandoffForm({ actions = false, send, count, directContent = "the details", newBot, onDone, autoFocus = false, className, later }: HandoffFormProps) {
   const bots = useAppStore((s) => s.bots)
+  const ba = useAppStore((s) => s.info?.config.mode === "ba") && actions
+  const hasAsana = useAppStore((s) => !!s.info?.config.links.some((l) => l.kind === "asana"))
+  const [action, setAction] = useState<HandoffAction>("wiki")
   const team = useMemo(() => orderedBots(bots), [bots])
-  const lead = team.find((b) => !b.reportsTo) ?? team[0]
+  const analyst = team.find((b) => ["analyst", "ba", "business-analyst", "business analyst"].includes(b.role.toLowerCase()) || /business analyst/i.test(b.name))
+  const lead = ba ? (analyst ?? team.find((b) => !b.reportsTo) ?? team[0]) : (team.find((b) => !b.reportsTo) ?? team[0])
   const [picked, setPicked] = useState<string | null>(null)
   const [text, setText] = useState("")
   const [links, setLinks] = useState<string[]>([])
@@ -75,7 +92,7 @@ export function HandoffForm({ send, count, directContent = "the details", newBot
   // A `/bot` typed in the note wins over the chip, so keyboard users never need the mouse.
   const typed = targetBot(text, bots)
   const target = typed ?? team.find((b) => b.id === picked) ?? lead
-  const startsGoal = !!target && !target.reportsTo
+  const startsGoal = !ba && !!target && !target.reportsTo
   const files = fileTokens(text)
 
   const triggers = useMemo<Record<string, MentionTrigger>>(
@@ -92,7 +109,7 @@ export function HandoffForm({ send, count, directContent = "the details", newBot
               label: `/${b.id}`,
               description: `${b.name} · ${b.role}`,
               icon: <BotAvatar bot={b} className="size-6 rounded-md text-xs" />,
-              hint: b.reportsTo ? undefined : "starts a goal",
+              hint: b.reportsTo || ba ? undefined : "starts a goal",
             })),
       },
       "@": {
@@ -107,7 +124,7 @@ export function HandoffForm({ send, count, directContent = "the details", newBot
           })),
       },
     }),
-    [team]
+    [team, ba]
   )
 
   const addLink = () => {
@@ -151,12 +168,17 @@ export function HandoffForm({ send, count, directContent = "the details", newBot
         note: noteText(text, typed) || undefined,
         files: files.length ? files : undefined,
         links: pending.length ? pending : undefined,
+        ...(ba ? { action } : {}),
       })
       if (res.goal) {
         const goal = res.goal
         toast.success(`Handed to ${target.name} · ${goal.id} started`, {
           description: "The Planner is breaking it into tasks for your review.",
           action: { label: "Open in Work", onClick: () => useAppStore.getState().showOnTasks({ goalId: goal.id }) },
+        })
+      } else if (ba) {
+        toast.success(`Sent to ${target.name}`, {
+          action: { label: "Watch", onClick: () => (location.hash = `#/ba/chat/${encodeURIComponent(res.botId)}`) },
         })
       } else {
         toast.success(`Handed to ${target.name}`, {
@@ -189,8 +211,28 @@ export function HandoffForm({ send, count, directContent = "the details", newBot
 
   return (
     <div className={cn("space-y-4", className)}>
+      {ba && (
+        <div className="space-y-2">
+          <Label className="text-[13px] text-muted-foreground">What should happen</Label>
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="What should happen">
+            {[...BA_ACTIONS, ...(hasAsana ? [{ id: "asana" as HandoffAction, label: "Mirror in Asana" }] : [])].map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                role="radio"
+                aria-checked={action === a.id}
+                onClick={() => setAction(a.id)}
+                className={cn(chip(action === a.id), "pl-3")}
+              >
+                {a.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="space-y-2">
-        <Label className="text-[13px] text-muted-foreground">Who takes it</Label>
+        <Label className="text-[13px] text-muted-foreground">{ba ? "Who does it" : "Who takes it"}</Label>
         <div className="flex flex-wrap gap-1.5">
           {team.map((b) => (
             <button
@@ -204,7 +246,7 @@ export function HandoffForm({ send, count, directContent = "the details", newBot
             >
               <BotAvatar bot={b} className="size-6 rounded-full text-xs" />
               {b.name}
-              {!b.reportsTo && <span className="text-xs opacity-70">· starts a goal</span>}
+              {!b.reportsTo && !ba && <span className="text-xs opacity-70">· starts a goal</span>}
             </button>
           ))}
           {newBot && (
@@ -324,7 +366,7 @@ export function HandoffForm({ send, count, directContent = "the details", newBot
         </div>
         <Button onClick={submit} disabled={!count || !target || busy}>
           {busy ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : null}
-          {later && timing === "later" ? "Schedule hand-off" : <>Hand to {target?.name ?? "bot"}</>} <ArrowRightIcon data-icon="inline-end" />
+          {later && timing === "later" ? "Schedule hand-off" : <>{ba ? "Send to" : "Hand to"} {target?.name ?? "bot"}</>} <ArrowRightIcon data-icon="inline-end" />
         </Button>
       </div>
 

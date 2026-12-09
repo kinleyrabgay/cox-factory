@@ -14,28 +14,32 @@ import { ConfirmDialog } from "./confirm-dialog"
 const Dlg = { None: "none", Convert: "convert", Remove: "remove", Delete: "delete" } as const
 type Dlg = (typeof Dlg)[keyof typeof Dlg]
 
-/** Close / Reopen button plus the "…" menu: convert, archive, remove from board, delete issue. */
+/** Close / Reopen as a button. */
+export function StateButton({ item }: { item: GithubItem }) {
+  const closed = item.state === "CLOSED"
+  if (item.type === "DraftIssue" || item.state === "MERGED") return null
+  return (
+    <Button size="sm" variant="outline" onClick={() => void editItem(item.id, { state: closed ? "open" : "closed" })}>
+      {closed ? <CircleDotIcon data-icon="inline-start" /> : <CircleCheckBigIcon data-icon="inline-start" />}
+      {closed ? "Reopen" : "Close"}
+    </Button>
+  )
+}
+
+/** The "…" menu: convert, archive, remove from board, delete issue. */
 export function ItemActions({ item }: { item: GithubItem }) {
   const [dialog, setDialog] = useState<Dlg>(Dlg.None)
   const draft = item.type === "DraftIssue"
-  const closed = item.state === "CLOSED"
-  const merged = item.state === "MERGED"
   const close = () => setDialog(Dlg.None)
   return (
     <>
-      {!draft && !merged && (
-        <Button size="sm" variant="outline" onClick={() => void editItem(item.id, { state: closed ? "open" : "closed" })}>
-          {closed ? <CircleDotIcon data-icon="inline-start" /> : <CircleCheckBigIcon data-icon="inline-start" />}
-          {closed ? "Reopen" : "Close"}
-        </Button>
-      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="icon-sm" variant="ghost" aria-label="More actions">
             <EllipsisIcon />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
+        <DropdownMenuContent align="end">
           {draft && (
             <DropdownMenuItem onSelect={() => setDialog(Dlg.Convert)}>
               <FileInputIcon /> Convert to issue…

@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import type { Goal } from "@shared"
+import type { Goal, GithubField } from "@shared"
 import { cn } from "@/lib/utils"
 import { NO_STATUS, OPTION_COLORS } from "../constants"
 import { CARD_MIME, dropTarget, endDrag } from "../lib/dnd"
@@ -15,12 +15,14 @@ interface Props {
   selected: Set<string>
   openId: string | null
   goalFor: (itemId: string) => Goal | undefined
+  showRepo: boolean
+  dueField?: GithubField
   onToggle: (id: string, range: boolean) => void
   onOpen: (id: string) => void
 }
 
 /** One Status column. Empty columns can collapse to a slim strip. */
-export function GithubColumn({ view, collapsed, selected, openId, goalFor, onToggle, onOpen }: Props) {
+export function GithubColumn({ view, collapsed, selected, openId, goalFor, showRepo, dueField, onToggle, onOpen }: Props) {
   const { column, items } = view
   const color = OPTION_COLORS[column.color ?? "GRAY"] ?? OPTION_COLORS.GRAY
   const listRef = useRef<HTMLDivElement>(null)
@@ -31,7 +33,7 @@ export function GithubColumn({ view, collapsed, selected, openId, goalFor, onTog
   if (collapsed) {
     return (
       <div
-        className="flex w-9 shrink-0 flex-col items-center gap-2 rounded-xl border border-dashed bg-sunken/40 py-3 text-xs text-muted-foreground"
+        className="flex h-fit w-9 shrink-0 flex-col items-center gap-2 rounded-xl border border-dashed bg-sunken/40 py-3 text-xs text-muted-foreground"
         aria-label={`${column.name}, empty`}
       >
         <span className="size-2 rounded-full" style={{ background: color }} aria-hidden />
@@ -43,7 +45,7 @@ export function GithubColumn({ view, collapsed, selected, openId, goalFor, onTog
 
   return (
     <section
-      className={cn("flex w-[17rem] shrink-0 flex-col rounded-xl bg-sunken/50 transition-shadow", dropAfter !== undefined && "ring-2 ring-brand/40")}
+      className={cn("flex w-[300px] shrink-0 flex-col rounded-xl bg-sunken/60 transition-shadow", dropAfter !== undefined && "ring-2 ring-brand/40")}
       onDragOver={(e) => {
         if (!droppable || !e.dataTransfer.types.includes(CARD_MIME)) return
         e.preventDefault()
@@ -62,18 +64,18 @@ export function GithubColumn({ view, collapsed, selected, openId, goalFor, onTog
         if (id) void moveItem(id, column.id, after)
       }}
       aria-label={`${column.name}, ${items.length} cards`}>
-      <header className="flex items-center gap-2 px-3 pt-2.5 pb-2 text-[13px]">
+      <header className="sticky top-0 z-10 flex items-center gap-2 rounded-t-xl bg-sunken px-3 pt-2.5 pb-2 text-[13px]">
         <span className="size-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
         <span className="truncate font-semibold">{column.name}</span>
         <span className="rounded-full bg-muted px-1.5 text-[11px] text-muted-foreground tabular-nums">{items.length}</span>
       </header>
-      <div ref={listRef} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-1.5 pb-1.5">
+      <div ref={listRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-2 [scrollbar-color:transparent_transparent] [scrollbar-width:thin] hover:[scrollbar-color:var(--border)_transparent]">
         {dropAfter === null && items.length > 0 && <DropLine />}
         {items.length === 0 ? (
-          <p className="grid h-16 place-items-center rounded-xl border border-dashed text-xs text-muted-foreground">No cards</p>
+          <p className="grid h-12 place-items-center rounded-lg border border-dashed text-xs text-muted-foreground">No cards</p>
         ) : (
           items.map((item) => (
-            <div key={item.id} className="space-y-1.5">
+            <div key={item.id} className="space-y-2">
               {dropAfter === item.id && <DropLine />}
             <GithubCard
               item={item}
@@ -81,6 +83,8 @@ export function GithubColumn({ view, collapsed, selected, openId, goalFor, onTog
               selecting={selected.size > 0}
               open={openId === item.id}
               goal={goalFor(item.id)}
+              showRepo={showRepo}
+              dueField={dueField}
               onToggle={onToggle}
               onOpen={onOpen}
             />

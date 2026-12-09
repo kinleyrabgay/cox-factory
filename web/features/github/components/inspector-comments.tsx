@@ -5,14 +5,14 @@ import { useState } from "react"
 import { PencilIcon, Trash2Icon } from "lucide-react"
 import type { GithubComment } from "@shared"
 import { timeAgo } from "@/lib/time"
-import { Markdown } from "@/components/shared/markdown"
 import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
 import { ConfirmDialog } from "./confirm-dialog"
+import { GhMarkdown } from "./rich-markdown"
+import { PeopleTextarea } from "./people-textarea"
 import { addComment, deleteComment, editComment } from "../lib/edit-actions"
 
 /** Comments: newest last, with edit / delete on your own, and a box to add one. */
-export function CommentList({ itemId, comments }: { itemId: string; comments: GithubComment[] }) {
+export function CommentList({ itemId, repo, comments }: { itemId: string; repo?: string; comments: GithubComment[] }) {
   const [editing, setEditing] = useState<string | null>(null)
   const [draft, setDraft] = useState("")
   const [deleting, setDeleting] = useState<GithubComment | null>(null)
@@ -23,8 +23,8 @@ export function CommentList({ itemId, comments }: { itemId: string; comments: Gi
         {comments.map((c, i) => (
           <li key={c.id ?? i} className="flex gap-3">
             <img src={`https://github.com/${encodeURIComponent(c.author)}.png?size=64`} alt="" className="mt-0.5 size-7 shrink-0 rounded-full border bg-muted" />
-            <div className="min-w-0 flex-1 overflow-hidden rounded-xl border">
-              <div className="flex items-center gap-2 border-b bg-sunken/60 px-3 py-1.5 text-xs">
+            <div className="min-w-0 flex-1 rounded-xl border">
+              <div className="flex items-center gap-2 rounded-t-xl border-b bg-sunken/60 px-3 py-1.5 text-xs">
                 <span className="font-medium">{c.author}</span>
                 <span className="text-muted-foreground" title={new Date(c.createdAt).toLocaleString()}>
                   {timeAgo(Date.parse(c.createdAt))}
@@ -51,7 +51,7 @@ export function CommentList({ itemId, comments }: { itemId: string; comments: Gi
               <div className="px-3 py-2.5">
                 {editing === c.id && c.id ? (
                   <div className="space-y-2">
-                    <Textarea autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Edit comment" className="max-h-64 min-h-20 rounded-xl text-[13px]" />
+                    <PeopleTextarea repo={repo} autoFocus value={draft} onChange={setDraft} aria-label="Edit comment" className="max-h-64 min-h-20 rounded-xl text-[13px]" />
                     <div className="flex justify-end gap-1.5">
                       <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
                         Cancel
@@ -70,14 +70,14 @@ export function CommentList({ itemId, comments }: { itemId: string; comments: Gi
                     </div>
                   </div>
                 ) : (
-                  <Markdown text={c.body} />
+                  <GhMarkdown text={c.body} />
                 )}
               </div>
             </div>
           </li>
         ))}
       </ol>
-      <NewComment itemId={itemId} />
+      <NewComment itemId={itemId} repo={repo} />
       <ConfirmDialog
         open={!!deleting}
         onOpenChange={(o) => !o && setDeleting(null)}
@@ -92,15 +92,16 @@ export function CommentList({ itemId, comments }: { itemId: string; comments: Gi
   )
 }
 
-function NewComment({ itemId }: { itemId: string }) {
+function NewComment({ itemId, repo }: { itemId: string; repo?: string }) {
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
   return (
     <div className="space-y-2">
-      <Textarea
+      <PeopleTextarea
+        repo={repo}
         value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Leave a comment (markdown)"
+        onChange={setText}
+        placeholder="Leave a comment. @ mentions someone (markdown)"
         aria-label="New comment"
         className="max-h-64 min-h-16 rounded-xl text-[13px]"
       />
