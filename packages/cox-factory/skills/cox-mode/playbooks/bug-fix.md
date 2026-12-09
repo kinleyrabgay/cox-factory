@@ -17,7 +17,7 @@
    Same bug elsewhere: <paths checked>
    ```
    TC1 is the regression test. For a 1–2 file fix with a confirmed cause, no plan approval gate is needed; otherwise ⛔ approve.
-9. **Build.** The failing test commits first; the fix lands on top. Smallest change the evidence justifies.
+9. **Build.** The failing test runs red first (output in `evidence/red.txt`); the fix lands on top. Commit the test on its own only if the repo's hooks accept a red commit. Smallest change the evidence justifies.
 10. **Verify on the same surface.** The original repro now passes. Unit tests show branch behavior, not that the bug is gone.
 11. **Review** (fix loop), then **security** and **interrogate** when `risk.mjs` says so (never skipped on judgement), then **ship**.
 
@@ -26,10 +26,11 @@
 Most bugs are small. When the cause is **Confirmed** after step 6 and the fix stays in one area, take the fast lane: the steps that catch real problems stay, the agents that only add context don't.
 
 - Write `plan.md` short: Goal, Root cause, the test cases. No planner agent; you write it.
-- Build it yourself: regression test first (committed), then the fix. No builder agent.
-- Run the blueprint `commands` for the touched project yourself and save the output to `evidence/`. No QA agent.
+- Build it yourself. No builder agent. Write the regression test, run it, and save the failing output to `evidence/red.txt`: that file is the red proof. Then the fix. Do **not** commit the failing test on its own: pre-commit hooks (lint, tests, arch checks) reject a red commit, and working around them costs more than the fix. One commit for test + fix at the end.
+- Run all the blueprint `commands` for the touched project in **one** shell call, output to `evidence/checks.txt` (`{ cmd1; cmd2; …; } > evidence/checks.txt 2>&1`). A failure or warning in a file you did not touch is existing debt: note it in one line and move on, don't investigate it. No QA agent.
 - Run `node <cox-mode folder>/risk.mjs <base>`. If it says `fastLane: false` (too many files or lines, or money, auth or data-loss code), leave the fast lane: start a fresh builder for anything left and run the full pipeline from Review.
-- **Review stays.** One fresh `cox-reviewer` with spec, quality and intent verdicts, at most 2 rounds. This is the step that catches broken architecture rules, so it is never skipped.
+- **Review stays.** One fresh `cox-reviewer` with spec, quality and intent verdicts, at most 2 rounds. This is the step that catches broken architecture rules, so it is never skipped. Fix its findings yourself. Round 2 gets the round-1 report and only the fix diff (`references/fix-loop.md`), not the whole branch again; Minor-only findings get no round 2: fix them and say so.
+- **Ship in one go:** write the plan folder, `git add` and commit (test + fix + `.plan/`) in a single shell call. No temporary refs or branches to clean up afterwards.
 - Security and adversary passes run when `risk.mjs` says so, as always.
 
 Say `bug-fix · fast lane` in the route line.

@@ -4,9 +4,16 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Changed
+
+- **Cheaper bug-fix fast lane**, from profiling a real run (43 Lead tool calls, a third of them overhead): the failing test's red output is saved to `evidence/red.txt` instead of being committed alone (pre-commit hooks reject red commits, and working around them cost 4 calls); all checks run in one call; lint debt in files the fix doesn't touch is noted, not investigated; test, fix and plan folder ship in one commit.
+- **Re-reviews cover only the fix.** A fix-loop round's reviewer gets the previous report and that round's diff, not the whole branch again; Minor-only findings get no second round in the fast lane.
+- A bug-fix test gets its own red commit only when the repo's hooks accept one (worker, build-slice, debug, bug-fix playbook).
+
 ### Added
 
 - Evals split each run's cost by agent ("Where the money went" in the report, `agents` in `results.json`), read from `claude -p --output-format stream-json`. Runs that wait on background agents are summed correctly.
+- Evals save each run's raw event stream (`streams/<task>-<arm>-<run>.ndjson` in the results folder) for turn-by-turn profiling.
 - `scripts/publish.mjs` (maintainers): syncs the package from Cox to the standalone repo in one step: committed files only, history kept, removed files removed, a scan that refuses to publish home paths or any string in `~/.config/cox-factory/deny`, then commit, tag `v<plugin version>` and push with `--push`. Dry run by default.
 
 ### Fixed

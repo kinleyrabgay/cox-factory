@@ -13,7 +13,7 @@ description: Find the real cause of a bug before fixing it - pin the symptom, re
 4. **Narrow the cause.** List hypotheses. Each pass, run the check that eliminates the most of them. For regressions: `git log -S '<symbol>'`, `git blame -L`, `git bisect run <repro>` between a good and a bad release. When state is unclear, add logging and read it as the code runs.
 5. **Confirm the mechanism** with runtime evidence. Mark the root cause `Confirmed` (repro + evidence) or `Likely` (code-path argument). Never present `Likely` as `Confirmed`.
 6. **Sibling scan.** The same mistake in sibling flows (create vs edit, list vs detail, other platforms). Fix or file each one.
-7. **Fix.** The failing test lands first, in its own commit; the fix lands on top. Smallest change the evidence justifies (see the `build-slice` skill).
+7. **Fix.** The failing test runs red first (output saved as evidence; its own commit only if the repo's hooks accept a red commit); the fix lands on top. Smallest change the evidence justifies (see the `build-slice` skill).
 8. **Verify on the same surface.** The original repro now passes. Unit tests show branch behavior, not that the bug is gone.
 
 Write the cause down (plan or task log):
