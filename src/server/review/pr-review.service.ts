@@ -12,6 +12,7 @@ import { BLUEPRINT_DIR, blueprintContext, loadBlueprint, rulesOf } from '../../c
 import { commentableLines, splitDiff } from './diff.js';
 
 const DIFF_PROMPT_MAX = 80_000;
+const PR_FIELDS = 'number,title,author,headRefName,baseRefName,headRefOid,isCrossRepository,url,additions,deletions,changedFiles,body';
 const FILE_DIFF_MAX = 60_000;
 const MAX_COMMENTS = 30;
 const EVENTS: PrReviewEvent[] = ['COMMENT', 'REQUEST_CHANGES', 'APPROVE'];
@@ -176,11 +177,14 @@ export class PrReviewService {
     const busy = this.store.reviews.find((r) => r.repo === repo && r.number === ref.number && (r.state === 'preparing' || r.state === 'reviewing'));
     if (busy) throw new Error(`#${ref.number} is already being reviewed.`);
 
-    const metaRaw = await this.must(
-      'gh',
-      ['pr', 'view', String(ref.number), '-R', repo, '--json', 'number,title,author,headRefName,baseRefName,headRefOid,isCrossRepository,url,additions,deletions,changedFiles,body,closingIssuesReferences'],
-      workspaceRepo?.root ?? this.deps.root,
-    );
+    const viewArgs = (fields: string) => ['pr', 'view', String(ref.number), '-R', repo, '--json', fields];
+    const cwd = workspaceRepo?.root ?? this.deps.root;
+    // closingIssuesReferences needs a newer gh (2.70+); older ones reject the whole call, so ask again without it.
+    let metaRaw: string;
+    const first = await this.exec('gh', viewArgs(`${PR_FIELDS},closingIssuesReferences`), { cwd });
+    if (first.code === 0) metaRaw = first.stdout;
+    else if (/Unknown JSON field/i.test(first.stderr)) metaRaw = await this.must('gh', viewArgs(PR_FIELDS), cwd);
+    else throw new Error(ghError(first.stderr, first.stdout) || 'gh pr view failed');
     const meta = JSON.parse(metaRaw) as {
       number: number;
       title: string;
@@ -503,7 +507,11 @@ const execCmd: Exec = (cmd, args, opts) =>
  * GitHub's explanation as JSON on stdout ({ message, errors }); keep both.
  */
 export function ghError(stderr: string, stdout: string): string {
-  const head = (stderr || '').trim().split('\n').slice(-3).join(' ');
+  const err = (stderr || '').trim();
+  // gh lists every valid field after this line; the tail alone ("title updatedAt url") says nothing.
+  const unknown = /^.*Unknown JSON field.*$/im.exec(err);
+  if (unknown) return `${unknown[0].trim()} (your gh is too old for it: upgrade gh)`;
+  const head = err.split('\n').slice(-3).join(' ');
   let detail = '';
   try {
     const j = JSON.parse(stdout) as { message?: string; errors?: (string | { message?: string; field?: string; code?: string })[] };

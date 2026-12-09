@@ -20,6 +20,8 @@ gh pr view <n> -R <owner/repo> --json number,title,author,url,body,baseRefName,h
 gh pr diff <n> -R <owner/repo> > /tmp/pr-<n>.diff
 ```
 
+An older `gh` rejects `closingIssuesReferences` ("Unknown JSON field"): run the view again without it and find linked issues in the description (`Closes #n`, issue links).
+
 - **The brief:** the PR description plus every linked issue (`gh issue view`). That is what "done" means for this PR. No description and no issue: say so as a finding (Important) and review against the title.
 - **The project's rules, from the base branch:** `.cox/blueprint/blueprint.yaml` (rules with ids, `check`, `protected`, `generated`, `mirror`, `commands`), `ARCHITECTURE.md`, the `areas/` note for each touched area, and `PRODUCT.md`. Read them from the PR's base, not from your current branch or the PR head: `git fetch origin <baseRefName>`, then `git show FETCH_HEAD:.cox/blueprint/blueprint.yaml` (same for the other files). In the checkout below, restore that copy (`rm -rf .cox/blueprint && git checkout FETCH_HEAD -- .cox/blueprint`) so the rule checks run against it. A PR that edits `.cox/blueprint` is a proposed rule change: review that change on its own (what does it loosen or add?) and judge the rest of the code by the base rules. No blueprint on the base: use `CLAUDE.md`, `CONTRIBUTING.md` and the patterns of the surrounding code, and say which.
 - **Context:** for each changed exported function, type, route or component, find its callers and dependents (`grep -rn`, or the `context_*` tools in Cox). A change that is fine alone can break a caller.

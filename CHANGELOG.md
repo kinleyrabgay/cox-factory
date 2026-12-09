@@ -10,6 +10,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - **PR reviews use the base branch's rules.** `cox pr-review` replaces the checkout's `.cox/blueprint` with the base branch's copy and puts those rules in the prompt, so a PR that loosens a rule is not judged by its own change (that change is reviewed as a proposed rule edit). Before, the rules came from your local checkout, whichever branch it was on.
+- **`cox pr-review` works with gh older than 2.70.** It asked for `closingIssuesReferences`, which older gh rejects, and showed only the tail of gh's field list ("title updatedAt url"). It now asks again without that field, and a gh "Unknown JSON field" error says which field and to upgrade gh.
 - **Rule checks are required in PR reviews.** Every blueprint rule's `check` command (e.g. `yarn check:arch` for ARCH-1/ARCH-2) is listed in the review prompt and must be run and quoted; a failing check is a blocker. Fork PRs list them as unverified instead.
 
 ## [0.0.3] - 2026-12-09

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { Bot } from '../src/shared/types/index.js';
-import { parseDraft, parsePrRef, PrReviewService, type Exec } from '../src/server/review/pr-review.service.js';
+import { ghError, parseDraft, parsePrRef, PrReviewService, type Exec } from '../src/server/review/pr-review.service.js';
 import { commentableLines, splitDiff } from '../src/server/review/diff.js';
 
 const DIFF = `diff --git a/src/a.ts b/src/a.ts
@@ -71,12 +71,14 @@ describe('parseDraft', () => {
   });
 });
 
-function harness(opts: { fork?: boolean; botAnswer?: string; pendingReview?: boolean; postFails?: string; baseBlueprint?: string; diff?: string } = {}) {
+function harness(opts: { oldGh?: boolean; fork?: boolean; botAnswer?: string; pendingReview?: boolean; postFails?: string; baseBlueprint?: string; diff?: string } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ar-review-'));
   const calls: { cmd: string; args: string[]; input?: string }[] = [];
   const exec: Exec = async (cmd, args, o) => {
     calls.push({ cmd, args, ...(o.input !== undefined ? { input: o.input } : {}) });
     if (cmd === 'git' && args[0] === 'remote') return { code: 0, stdout: 'git@github.com:acme/web.git\n', stderr: '' };
+    if (cmd === 'gh' && args[1] === 'view' && opts.oldGh && args.at(-1)!.includes('closingIssuesReferences'))
+      return { code: 1, stdout: '', stderr: 'Unknown JSON field: "closingIssuesReferences"\nAvailable fields:\n  additions\n  title\n  updatedAt\n  url\n' };
     if (cmd === 'gh' && args[1] === 'view')
       return {
         code: 0,
@@ -164,6 +166,14 @@ describe('PrReviewService', () => {
     await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
     expect(h.prompt()).toContain('fork PR: do not run them');
     expect(h.prompt()).not.toContain('This PR edits');
+  });
+
+  it('works with an older gh that has no closingIssuesReferences', async () => {
+    const h = harness({ oldGh: true });
+    const r = await h.svc.start({ url: '#42', by: 'Me' });
+    await vi.waitFor(() => expect(h.svc.get(r.id).state).toBe('ready'));
+    expect(h.calls.filter((c) => c.cmd === 'gh' && c.args[1] === 'view')).toHaveLength(2);
+    expect(ghError('Unknown JSON field: "foo"\nAvailable fields:\n  title\n  updatedAt\n  url\n', '')).toBe('Unknown JSON field: "foo" (your gh is too old for it: upgrade gh)');
   });
 
   it('refuses PRs from other repos', async () => {
