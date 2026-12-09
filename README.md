@@ -172,10 +172,10 @@ The URL printed on start contains the session token (`?t=…`). If the browser d
 
 ### Business analysis mode
 
-A second product in the same app, for business analysts: stories, the GitHub board, the team's capacity, the wiki and Asana, with an AI analyst that works across them. Dev projects are unchanged.
+A second product in the same app, for business analysts: stories, the GitHub board, the team's capacity, the wiki and Asana, with an AI analyst that works across them. Dev projects are unchanged. **Full guide: [docs/BA-MODE.md](docs/BA-MODE.md)** (setup, pages, a worked example, the AI tools, architecture, files, safety, troubleshooting).
 
 ```bash
-cox init --mode ba            # in an empty folder, e.g. ~/Desktop/SELISE/acme (no git needed)
+cox init --mode ba            # in an empty folder, e.g. ~/Desktop/clients/acme (no git needed)
 cox start                     # opens the BA UI at #/ba
 cox ba link https://github.com/orgs/acme/projects/3 https://github.com/acme/web/wiki https://app.asana.com/0/123/list
 ```
@@ -280,7 +280,7 @@ After **2 fix rounds** with QA still failing, the runner stops and asks you to r
 
 ### Business analyst mode
 
-The **Business Analyst** owns *what* and *why*; the Planner owns *how*; the developers own the code. The BA **never develops**: no code edits, no shell, no builds, no commits. Cox enforces it in the approval gate (even with `COX_FACTORY=off`): it may only write markdown under `.plan/` and `.cox/requirements/`.
+The **Business Analyst** owns *what* and *why*; the Planner owns *how*; the developers own the code. The BA **never develops**: no code edits, no shell, no builds, no commits. Cox enforces it in the approval gate (even with `COX_FACTORY=off`): it may only write markdown under `.plans/` and `.cox/requirements/` (in BA projects also `.cox/blueprint/` and `.cox/wiki/`).
 
 - **Discover** (`discovering`, before planning): the BA turns the request into requirements: problem, users, as-is and to-be flow, user stories with Given/When/Then acceptance criteria, business rules with their source, out of scope, open questions. They go into the goal's `brief.md` and the Planner's prompt; you approve requirements and plan together.
 - **Accept** (`accepting`, after test and proof): the BA checks the result against the requirements like the client would, story by story, and ends with a verdict. **Pass** → report. **Fail** → each gap becomes a `bug` task for the Developer and the goal goes round again (up to the fix-round limit, then it asks you). The verdict shows in the goal header.
