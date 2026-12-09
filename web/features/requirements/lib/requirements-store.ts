@@ -31,6 +31,7 @@ export const requirementsApi = {
   create: (idea: string) => request<RequirementsPack>("POST", "/requirements", { idea }),
   get: (id: string) => request<RequirementsPackDetail>("GET", `/requirements/${seg(id)}`),
   edit: (id: string, text: string) => request<RequirementsPackDetail>("PATCH", `/requirements/${seg(id)}`, { text }),
+  retry: (id: string) => request<RequirementsPack>("POST", `/requirements/${seg(id)}/retry`),
   review: (id: string) => request<RequirementsPackDetail>("POST", `/requirements/${seg(id)}/review`),
   publish: (id: string, opts: { repo?: string; draft?: boolean; stories?: string[] } = {}) =>
     request<{ pack: RequirementsPack; results: { story: string; ok: boolean; ref?: string; url?: string; updated?: boolean; error?: string }[] }>("POST", `/requirements/${seg(id)}/publish`, opts),

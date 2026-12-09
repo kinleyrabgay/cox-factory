@@ -240,6 +240,13 @@ export function registerBa(program: Command) {
     }),
   );
 
+  common(ba.command('retry <id>').description('write a failed pack again from the same request')).action(
+    run(async (id: string, o: Common) => {
+      const p = await (await connect(o)).post<RequirementsPack>(`/requirements/${enc(id)}/retry`);
+      print(o, p, () => `✔ ${p.id} is being written again. Read it: cox ba show ${p.id}`);
+    }),
+  );
+
   common(ba.command('review <id>').description('have the Story Reviewer check the stories again (the analyst fixes what it finds)')).action(
     run(async (id: string, o: Common) => {
       if (!o.json) console.error(`  ${id} · the Story Reviewer is reading the stories…`);

@@ -80,6 +80,19 @@ describe('RequirementsService with a Story Reviewer and the board', () => {
     expect(p).toMatchObject({ state: 'ready', review: { round: 2, verdict: 'ready' } });
   });
 
+  it('runs a failed pack again from the same request, in the same pack', async () => {
+    const h = setup([]);
+    let fail = true;
+    const svc = new RequirementsService({ ...(h.svc as any).deps, dispatch: async (botId: string, text: string) => (fail && botId === 'business-analyst' ? { ok: false, text: 'boom' } : (h.svc as any).deps.dispatch(botId, text)) });
+    const p = await svc.create('Export invoices');
+    expect(p).toMatchObject({ state: 'failed', error: 'boom' });
+    expect(await svc.retry('R-1')).toMatchObject({ state: 'failed' }); // still failing: stays failed
+    fail = false;
+    const again = await svc.retry('R-1');
+    expect(again).toMatchObject({ id: 'R-1', state: 'ready' });
+    expect(() => svc.retry('R-1')).toThrow(/only a failed pack/);
+  });
+
   it('stops after two rounds even when the stories are still not ready', async () => {
     const h = setup(['Verdict: not ready', 'Verdict: not ready', 'Verdict: not ready']);
     const p = await h.svc.create('x');

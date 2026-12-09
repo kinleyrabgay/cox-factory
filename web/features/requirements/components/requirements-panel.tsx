@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { ClipboardListIcon, ListChecksIcon, Loader2Icon, PencilIcon, RocketIcon, SendIcon, SparklesIcon, Trash2Icon } from "lucide-react"
+import { ClipboardListIcon, ListChecksIcon, Loader2Icon, PencilIcon, RocketIcon, RotateCcwIcon, SendIcon, SparklesIcon, Trash2Icon } from "lucide-react"
 import type { RequirementsPack, RequirementsPackDetail } from "@shared"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -201,7 +201,18 @@ function PackSheet({ id, onClose, readOnly }: { id: string; onClose: () => void;
               <Loader2Icon className="size-4 animate-spin" /> {BUSY_TEXT[pack.state]}
             </p>
           ) : pack.state === "failed" ? (
-            <p className="text-sm tone-danger tone-text">{pack.error}</p>
+            <div className="space-y-3">
+              <p className="text-sm tone-danger tone-text">{pack.error}</p>
+              {!readOnly && (
+                <Button size="sm" disabled={busy} onClick={() => void act(() => requirementsApi.retry(pack.id), `${pack.id}: writing again`)}>
+                  <RotateCcwIcon data-icon="inline-start" /> Run again
+                </Button>
+              )}
+              <details className="text-xs text-muted-foreground">
+                <summary className="cursor-pointer select-none">The request</summary>
+                <p className="mt-1 whitespace-pre-wrap">{pack.idea}</p>
+              </details>
+            </div>
           ) : editing ? (
             <Textarea aria-label="Requirements (markdown)" value={draft} onChange={(e) => setDraft(e.target.value)} className="min-h-[60vh] font-mono text-xs" />
           ) : (

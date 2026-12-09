@@ -57,7 +57,7 @@ export function ProjectSwitcher({ member }: { member: boolean }) {
     <SidebarMenuButton
       size="lg"
       title={project ? `${project.workspace}/${project.name} · ${project.repos.map((r) => r.id).join(", ")}` : undefined}
-      className={cn("h-11 gap-2 px-1.5 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0.5!", member ? "cursor-default hover:bg-transparent active:bg-transparent" : "data-[state=open]:bg-sidebar-accent")}
+      className={cn("h-12 gap-2 px-3 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0.5!", member ? "cursor-default hover:bg-transparent active:bg-transparent" : "data-[state=open]:bg-sidebar-accent")}
     >
       {/* The rail shows the logo; it comes back here when the sidebar collapses to icons. */}
       <LogoMark className="hidden size-7! shrink-0 group-data-[collapsible=icon]:block" />

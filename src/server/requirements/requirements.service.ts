@@ -85,6 +85,23 @@ export class RequirementsService {
     this.store.packs.push(pack);
     this.save();
     opts.started?.(pack);
+    return this.write_(pack, bot);
+  }
+
+  /** Write a failed pack again from the same request (same id and file). */
+  retry(id: string, opts: { started?: (p: RequirementsPack) => void } = {}): Promise<RequirementsPackDetail> {
+    const p = this.require(id);
+    if (p.state !== 'failed') throw new Error(`${id} is ${p.state}; only a failed pack can be run again.`);
+    const bot = this.analyst(p.botId);
+    const pack = this.patch(id, { state: 'writing', error: undefined, review: undefined });
+    opts.started?.(pack);
+    return this.write_(pack, bot);
+  }
+
+  /** The analyst writes the pack, then the review loop; the pack ends ready or failed. */
+  private write_(pack: RequirementsPack, bot: Bot): Promise<RequirementsPackDetail> {
+    const { id } = pack;
+    const text = pack.idea;
     return this.deps
       .dispatch(bot.id, requirementsPrompt(text), { cwd: this.deps.root })
       .then(async (out) => {

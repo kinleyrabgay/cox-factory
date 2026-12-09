@@ -17,6 +17,14 @@ export function requirementsRoutes(app: Hono, packs: RequirementsService) {
       return first;
     });
   });
+  /** Run a failed pack again; returns at once (state "writing"). */
+  app.post('/requirements/:id/retry', (c) =>
+    respond(c, () => {
+      let first: unknown;
+      packs.retry(c.req.param('id'), { started: (p) => (first = p) }).catch(() => {});
+      return first;
+    }),
+  );
   app.patch('/requirements/:id', async (c) => {
     const { text } = await body<{ text?: string }>(c);
     return respond(c, () => packs.edit(c.req.param('id'), String(text ?? '')));
