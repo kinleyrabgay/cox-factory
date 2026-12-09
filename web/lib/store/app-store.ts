@@ -15,7 +15,6 @@ import {
   type ProviderModels,
   type SecurityFinding,
   type McpSnapshot,
-  type AutomationSnapshot,
   type Settings,
   type Skill,
   type StampedEvent,
@@ -59,8 +58,6 @@ export interface AppState {
   findings: SecurityFinding[]
   /** External MCP servers and their status (StateType.Mcp push); null until the server sends it. */
   mcp: McpSnapshot | null
-  /** Schedules, triggers and run history (StateType.Automation push). */
-  automation: AutomationSnapshot | null
   /** Team-wide settings (`.cox/settings.json`); null until loaded. */
   settings: Settings | null
   /** Models the current provider offers (GET /api/models), fetched once. */
@@ -157,7 +154,6 @@ const initialState: AppState = {
   queues: {},
   findings: NO_FINDINGS,
   mcp: null,
-  automation: null,
   settings: null,
   models: null,
   modelsStatus: LoadStatus.Idle,

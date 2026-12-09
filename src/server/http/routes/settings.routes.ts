@@ -40,15 +40,4 @@ export function settingsRoutes(app: Hono, project: Project, secrets: SecretsStor
       return out;
     }),
   );
-
-  app.get('/integrations', (c) => c.json(secrets.status()));
-  app.put('/integrations', async (c) => {
-    const patch = await body<Record<string, unknown>>(c);
-    return respond(c, () => {
-      const status = secrets.update(patch);
-      // Never log secret values — only which integrations were touched.
-      audit(AuditKind.Settings, `Integrations updated: ${Object.keys(patch).join(', ') || 'none'}`, { detail: { status } });
-      return status;
-    });
-  });
 }

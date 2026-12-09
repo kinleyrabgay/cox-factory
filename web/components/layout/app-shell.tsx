@@ -9,10 +9,8 @@ import { PreviewHost } from "@/features/browser/components/preview-host"
 import { NotificationEffects } from "@/features/inbox/hooks/use-notification-effects"
 import { TeamCanvas } from "@/features/team/components/team-canvas"
 import { HomePage } from "@/features/workspaces/components/home-page"
-import { useIsMember } from "@/features/room/lib/room-store"
 import { AppSidebar } from "./app-sidebar"
 import { CommandPalette } from "./command-palette"
-import { AutomationEditors } from "@/features/automation/components/automation-editors"
 import { RouteSync } from "./route-sync"
 import { AppearanceEffects } from "@/features/appearance/components/appearance-effects"
 import { TokenGate } from "./token-gate"
@@ -23,9 +21,8 @@ export function AppShell() {
   const view = useAppStore((s) => s.view)
   // On Team the canvas is the page: it fills the window and everything else floats over it.
   const fullCanvas = view === View.Team
-  // Home is a full-window picker: no sidebar or top bar. Teammates in a shared room never get it.
-  const member = useIsMember()
-  const home = view === View.Home && !member
+  // Home is a full-window picker: no sidebar or top bar.
+  const home = view === View.Home
 
   return (
     <TokenGate>
@@ -64,7 +61,6 @@ export function AppShell() {
         <PreviewHost />
         <NotificationEffects />
         <CommandPalette />
-        <AutomationEditors />
         <RouteSync />
         <AppearanceEffects />
       </SidebarProvider>

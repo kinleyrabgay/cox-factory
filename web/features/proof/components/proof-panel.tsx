@@ -27,7 +27,6 @@ import { EmptyState, ErrorState } from "@/components/kit/state-view"
 import { TONE_CLASS, type Tone } from "@/components/kit/tone"
 import { isRunning } from "@/features/tasks/lib/goal-phase"
 import { proofFileUrl } from "../lib/proof-url"
-import { AutopilotPanel } from "@/features/autopilot/components/autopilot-panel"
 import { DesignMatchCard } from "./design-match-card"
 import { FrameDialog } from "./frame-dialog"
 import { ScenarioDialog } from "./scenario-dialog"
@@ -109,7 +108,6 @@ export function ProofPanel({ goal }: { goal: Goal }) {
 
   return (
     <div className="space-y-4">
-      {goal.autopilot && <AutopilotPanel goal={goal} />}
       {!view.availability.ok && (
         <Callout tone="info" title="Proof recording is off on this machine">
           {view.availability.reason}

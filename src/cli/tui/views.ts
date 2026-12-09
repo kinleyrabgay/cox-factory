@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { AgentEventType, BotStatus, ClientMessageType, FindingStatus, GoalStatus, TaskStatus } from '../../shared/enums.js';
-import type { Bot, ClientMessage, Goal, InboxApproval, InboxGoal, InboxQuestion, MemorySuggestion, PlanFolder, RequirementsPack, RequirementsPackDetail, Todo, ScheduleView, SecurityFinding, StampedEvent, Task } from '../../shared/types/index.js';
+import type { Bot, ClientMessage, Goal, InboxApproval, InboxGoal, InboxQuestion, MemorySuggestion, PlanFolder, RequirementsPack, RequirementsPackDetail, Todo, SecurityFinding, StampedEvent, Task } from '../../shared/types/index.js';
 import type { GoalChanges } from '../../shared/types/index.js';
 import { READBACK, sections } from '../../core/blueprint/plan-folder.js';
 import type { CoxClient } from '../factory/client.js';
@@ -1095,7 +1095,7 @@ const tasksView: ViewDef = {
   ],
 };
 
-// ── Activity, Automation, Security ───────────────────────────────────────────
+// ── Activity, Security ───────────────────────────────────────────
 
 const activityView: ViewDef = {
   id: 'activity',
@@ -1115,56 +1115,6 @@ const activityView: ViewDef = {
     return wrapText(JSON.stringify(e, null, 2), w).map((l) => c.soft(l));
   },
   keys: [],
-};
-
-const whenText = (sc: ScheduleView) => {
-  const w = sc.when as { label?: string; cron?: string; at?: string };
-  return w.label ?? w.cron ?? w.at ?? '';
-};
-
-const automationView: ViewDef = {
-  id: 'automation',
-  label: 'Automation',
-  items: (s) => s.schedules.map((sc) => ({ key: sc.id, line: `${sc.enabled ? c.green('●') : c.gray('○')} ${sc.name}`, right: c.gray(whenText(sc)) })),
-  detailTitle: (s, key) => {
-    const sc = s.schedules.find((x) => x.id === key);
-    return sc ? { title: sc.name, right: sc.enabled ? c.green('on') : c.gray('off') } : { title: 'Automation' };
-  },
-  detail: (s, key, w) => {
-    const sc = s.schedules.find((x) => x.id === key);
-    if (!sc) return [c.gray('No schedules. Add one: cox schedule add "every weekday at 9am" …')];
-    return [
-      c.gray(`${whenText(sc)}${sc.runsHere ? '' : ' · runs on another machine'}`),
-      '',
-      `${c.gray('last run')}  ${sc.lastRunAt ? `${ago(sc.lastRunAt)}${sc.lastOutcome ? ` · ${JSON.stringify(sc.lastOutcome)}` : ''}` : '—'}`,
-      `${c.gray('next run')}  ${sc.nextRunAt ? new Date(sc.nextRunAt).toLocaleString() : '—'}`,
-      '',
-      c.gray('ACTION'),
-      ...wrapText(JSON.stringify(sc.action, null, 2), w).map((l) => c.soft(l)),
-    ];
-  },
-  keys: [
-    {
-      key: 'r',
-      label: 'run now',
-      when: (_s, k) => !!k,
-      run: async (ctx, k) => {
-        await ctx.client.post(`/schedules/${k}/run-now`);
-        ctx.flash('Running now.', 'ok');
-      },
-    },
-    {
-      key: 'e',
-      label: 'on/off',
-      when: (_s, k) => !!k,
-      run: async (ctx, k) => {
-        const sc = ctx.state().schedules.find((x) => x.id === k)!;
-        await ctx.client.patch(`/schedules/${k}`, { enabled: !sc.enabled });
-        ctx.flash(`${sc.name} ${sc.enabled ? 'off' : 'on'}.`, 'ok');
-        await ctx.refresh();
-      },
-    },
-  ],
 };
 
 const SEV_TONE: Record<string, (s: string) => string> = { critical: c.red, high: c.red, medium: c.yellow, warning: c.yellow, low: c.gray, info: c.gray };
@@ -1221,4 +1171,4 @@ const securityView: ViewDef = {
   ],
 };
 
-export const VIEWS: ViewDef[] = [inboxView, goalsView, teamView, flowView, tasksView, activityView, automationView, securityView];
+export const VIEWS: ViewDef[] = [inboxView, goalsView, teamView, flowView, tasksView, activityView, securityView];

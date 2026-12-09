@@ -62,7 +62,7 @@ aren't there yet; see Roadmap. Today a workspace only groups projects.
 
 ## Model
 
-- **Primary repo** hosts the team, board, settings, budgets, approvals, schedules, ledger and audit
+- **Primary repo** hosts the team, board, settings, budgets, approvals, ledger and audit
   log (its `.cox/`, unchanged from single-repo mode). Budgets and approvals are therefore per
   workspace.
 - **Other repos** keep their own `.cox/` for their context map and cards. `workspace create` and
@@ -123,12 +123,9 @@ Everything that guards a goal looks at **every repo the goal touched**, not just
 - **Security review.** The auditor's prompt lists the other repos' diffs (folder, base commit,
   sensitive paths); `security_finding` takes an optional `repo`.
 - **Publish gates.** A bot's commit/push/PR command is checked in every goal folder (it may `cd`).
-  A human (or autopilot) opening a PR in a repo is refused while **that repo** has open findings at
+  A human opening a PR in a repo is refused while **that repo** has open findings at
   the team's `blockOn` threshold (rescanned first); approve or dismiss them on the Security page.
   PR drafts count each repo's own findings.
-- **Autopilot.** `autopilot_report` takes `repo`; Cox runs the fail→pass check in that repo
-  (its goal folder for the fix, its starting commit for the base). A fix spanning several repos never
-  auto-opens PRs: each waits for a person.
 - **Tests and apps.** QA and build prompts say tests run in the task's repo with its own command, and
   include that repo's dev command / URL from the workspace file.
 - **Proof** (recorded video/screenshots) still records the primary repo's app only; see Limits.
@@ -210,7 +207,7 @@ mean "the project this server has open"; they get project names when routes beco
 
 ## Limits (partial on purpose)
 
-- One server per project, run from the primary repo; switching projects needs a restart. Settings, budgets, GitHub board and schedules
+- One server per project, run from the primary repo; switching projects needs a restart. Settings, budgets, GitHub board
   are the primary's. Adding/removing repos or moving the primary needs a restart.
 - Proof of work records the primary repo's app only; other repos get their QA tests (in that repo)
   and the dev command / URL in prompts, but no recording.
@@ -225,8 +222,7 @@ mean "the project this server has open"; they get project names when routes beco
 
 1. **Done:** workspaces hold projects; `project` CLI; migration; Settings → Projects.
 2. **Many projects, one server:** a `WorkspaceHost` keeps one runtime per project (started when opened
-   or when a goal/schedule needs it, stopped when idle), routes scoped by project (`/api/p/:project/…`),
+   or when a goal needs it, stopped when idle), routes scoped by project (`/api/p/:project/…`),
    switching projects in the UI without a restart.
 3. **Workspace layer:** workspace home (project cards, spend, what needs a person), a combined inbox,
    shared provider keys / GitHub / Sentry / MCP, a budget cap split across projects.
-4. **Members and roles per project**, building on [multiplayer](multiplayer.md).

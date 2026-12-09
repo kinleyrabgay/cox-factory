@@ -1,10 +1,15 @@
 "use client"
 
 import "@xyflow/react/dist/style.css"
-import { useIsMember } from "@/features/room/lib/room-store"
 import { useMemo, useRef, useState } from "react"
 import { useTheme } from "next-themes"
-import { Background, Controls, ReactFlow, type Edge, type Node } from "@xyflow/react"
+import {
+  Background,
+  Controls,
+  ReactFlow,
+  type Edge,
+  type Node,
+} from "@xyflow/react"
 import { NetworkIcon, PlusIcon } from "lucide-react"
 import { AgentEventType, BotStatus, type Bot, type StampedEvent } from "@shared"
 import { cn } from "@/lib/utils"
@@ -34,8 +39,11 @@ function activeDelegations(events: StampedEvent[]) {
   const live = new Set<string>()
   for (const e of events) {
     if (e.type === AgentEventType.Delegation) live.add(`${e.from}->${e.to}`)
-    const finished = e.type === AgentEventType.RunDone || (e.type === AgentEventType.BotStatus && e.status === BotStatus.Idle)
-    if (finished) for (const k of [...live]) if (k.endsWith(`->${e.botId}`)) live.delete(k)
+    const finished =
+      e.type === AgentEventType.RunDone ||
+      (e.type === AgentEventType.BotStatus && e.status === BotStatus.Idle)
+    if (finished)
+      for (const k of [...live]) if (k.endsWith(`->${e.botId}`)) live.delete(k)
   }
   return live
 }
@@ -43,7 +51,12 @@ function activeDelegations(events: StampedEvent[]) {
 function buildGraph(bots: Bot[], live: Set<string>) {
   const pos = treeLayout(bots)
   const ids = new Set(bots.map((b) => b.id))
-  const nodes: Node<BotNodeData>[] = bots.map((b) => ({ id: b.id, type: "bot", position: pos[b.id], data: { bot: b } }))
+  const nodes: Node<BotNodeData>[] = bots.map((b) => ({
+    id: b.id,
+    type: "bot",
+    position: pos[b.id],
+    data: { bot: b },
+  }))
   const edges: Edge[] = bots
     .filter((b) => b.reportsTo && ids.has(b.reportsTo))
     .map((b) => {
@@ -54,7 +67,10 @@ function buildGraph(bots: Bot[], live: Set<string>) {
         target: b.id,
         type: "smoothstep",
         animated,
-        style: { stroke: animated ? "var(--brand)" : "var(--border)", strokeWidth: animated ? 2 : 1.5 },
+        style: {
+          stroke: animated ? "var(--brand)" : "var(--border)",
+          strokeWidth: animated ? 2 : 1.5,
+        },
       }
     })
   return { nodes, edges }
@@ -69,8 +85,6 @@ export function TeamCanvas({ fullBleed = false }: { fullBleed?: boolean }) {
   const events = useAppStore((s) => s.events)
   const { resolvedTheme } = useTheme()
   const [creating, setCreating] = useState(false)
-  // Bots are the owner's setup; team room members don't add them.
-  const member = useIsMember()
   const ref = useRef<HTMLDivElement>(null)
   const dragging = useAppStore((s) => !!s.draggingSkill)
   const free = fullBleed ? freeArea() : INSET_AREA
@@ -81,7 +95,11 @@ export function TeamCanvas({ fullBleed = false }: { fullBleed?: boolean }) {
   return (
     <div
       ref={ref}
-      className={cn("absolute inset-0", dragging && "[&_.react-flow__edges]:opacity-25 [&_.react-flow__edges]:transition-opacity")}
+      className={cn(
+        "absolute inset-0",
+        dragging &&
+          "[&_.react-flow__edges]:opacity-25 [&_.react-flow__edges]:transition-opacity"
+      )}
     >
       <ReactFlow
         nodes={nodes}
@@ -105,8 +123,11 @@ export function TeamCanvas({ fullBleed = false }: { fullBleed?: boolean }) {
       </ReactFlow>
 
       {/* Chrome slots: the box the sidebar and top bar leave free. */}
-      <div className="pointer-events-none absolute right-0 bottom-0" style={{ left: free.left, top: free.top }}>
-        {!member && (
+      <div
+        className="pointer-events-none absolute right-0 bottom-0"
+        style={{ left: free.left, top: free.top }}
+      >
+        {
           <Button
             variant="outline"
             size="sm"
@@ -115,7 +136,7 @@ export function TeamCanvas({ fullBleed = false }: { fullBleed?: boolean }) {
           >
             <PlusIcon data-icon="inline-start" /> Add bot
           </Button>
-        )}
+        }
         {bots.length === 0 && (
           <div className="pointer-events-auto absolute inset-0 grid place-items-center">
             <EmptyState
@@ -136,4 +157,3 @@ export function TeamCanvas({ fullBleed = false }: { fullBleed?: boolean }) {
     </div>
   )
 }
-

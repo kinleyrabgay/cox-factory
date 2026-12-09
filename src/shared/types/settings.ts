@@ -7,9 +7,6 @@ export type SettingsPatch = { [K in keyof Settings]?: Partial<Settings[K]> };
 
 /** Personal/secret integration settings, local only (`.cox/runs/secrets.json`). Secrets are write-only over the API. */
 export interface IntegrationSecrets {
-  slackWebhook?: string;
-  teamsWebhook?: string;
-  smtp?: { host: string; port: number; secure: boolean; user?: string; pass?: string; from: string; to: string };
   /** Values for `${secret:NAME}` references in mcp.json (tokens, API keys). */
   mcp?: Record<string, string>;
   /** Linear personal API key. */
@@ -17,17 +14,6 @@ export interface IntegrationSecrets {
   /** Jira Cloud account email + API token. */
   jiraEmail?: string;
   jiraToken?: string;
-  /** Security token (base64 HMAC key) of the Teams outgoing webhook. */
-  teamsOutgoingSecret?: string;
-  /** HMAC key that signs team room member links. Rotating it invalidates every link. */
-  roomSecret?: string;
   /** API keys for providers besides Claude (e.g. `openai-compat`). Never returned over the API. */
   providers?: Record<string, string>;
-}
-
-/** What GET /api/integrations returns: which secrets are set, never their values. */
-export interface IntegrationStatus {
-  slack: boolean;
-  teams: boolean;
-  email: boolean;
 }

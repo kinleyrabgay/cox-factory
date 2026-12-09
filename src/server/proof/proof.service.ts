@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DesignMatch, Goal, ProofCheck, ProofReport, ProofScenario, ProofScenarioResult, ProofView, Settings } from '../../shared/types/index.js';
-import type { DesignReference } from '../autopilot/design.js';
+import type { DesignReference } from './design.js';
 import { compareDesign, designCheck, diffImage, encodePng } from './design-match.js';
 import * as gg from '../git/goal-git.js';
 import { axeSource, launchBrowser, proofAvailability, type PwBrowser } from './browser.js';

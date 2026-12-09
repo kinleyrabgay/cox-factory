@@ -89,20 +89,14 @@ describe('settings', () => {
 });
 
 describe('secrets', () => {
-  it('is write-only, 0600, validated, and clears with empty values', () => {
+  it('stores credentials 0600 and clears them with empty values', () => {
     const file = path.join(tmp(), 'runs', 'secrets.json');
     const store = new SecretsStore(file);
-    expect(store.status()).toEqual({ slack: false, teams: false, email: false });
-    expect(store.update({ slackWebhook: 'https://hooks.slack.com/x', smtp: { host: 'smtp.x', from: 'a@x', to: 'b@x' } })).toEqual({
-      slack: true,
-      teams: false,
-      email: true,
-    });
+    store.setCredential('linearApiKey', '  lin_abc  ');
+    expect(store.read().linearApiKey).toBe('lin_abc');
     expect(fs.statSync(file).mode & 0o777).toBe(0o600);
-    expect(store.read().smtp?.port).toBe(587);
-    expect(() => store.update({ teamsWebhook: 'http://insecure' })).toThrow(/https/);
-    expect(() => store.update({ smtp: { host: 'x' } })).toThrow(/smtp\.from/);
-    expect(store.update({ slackWebhook: '', smtp: null })).toEqual({ slack: false, teams: false, email: false });
+    store.setCredential('linearApiKey', '');
+    expect(store.read().linearApiKey).toBeUndefined();
   });
 });
 

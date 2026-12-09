@@ -2,7 +2,7 @@ import { Option, type Command } from 'commander';
 import open from 'open';
 import { startServer } from '../../server/index.js';
 import { currentProject, ensureInitialized, parseMode } from '../context.js';
-import { liveSession } from '../../server/runner/background.js';
+import { liveSession } from '../../server/runner/session.js';
 import { shareProject, teamProject } from '../team-project.js';
 import { Project } from '../../core/project.js';
 import { TodoStore } from '../../core/todos.js';
@@ -54,16 +54,10 @@ export function registerStart(program: Command) {
       try {
         const { url, close } = await startServer({ root: project.root, port, provider: opts.provider ?? project.config.get().provider, model: opts.model, ...(label ? { project: label } : {}) });
         console.log(`\n  Cox running for ${saved ? `project ${label} (${saved.repos.map((r) => r.id).join(', ')})` : project.info().name}`);
-        if (process.env.COX_DAEMON === '1') {
-          // Background mode writes stdout to a log file: never put the session token there.
-          // `cox start` reads it from runs/session.json instead.
-          console.log(`  ${url.split('?')[0]}  (background mode; run \`cox start\` to open it)\n`);
-        } else {
-          console.log(`  ${url}\n`);
-          console.log('  The URL contains a session token — do not share it. Ctrl+C to stop.\n');
-          const left = todoReminder(new TodoStore(project.paths.todosFile).open());
-          if (left) console.log(`${left}\n`);
-        }
+        console.log(`  ${url}\n`);
+        console.log('  The URL contains a session token — do not share it. Ctrl+C to stop.\n');
+        const left = todoReminder(new TodoStore(project.paths.todosFile).open());
+        if (left) console.log(`${left}\n`);
         if (opts.open) open(url).catch(() => {});
         const shutdown = async () => {
           await close();

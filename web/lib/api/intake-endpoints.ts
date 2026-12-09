@@ -4,8 +4,6 @@ import type {
   PrReviewComment,
   PrReviewDetail,
   PrReviewEvent,
-  TeamsConfig,
-  TeamsStatus,
   TrackerConfig,
   TrackerHandoffInput,
   TrackerId,
@@ -41,14 +39,6 @@ export const trackerApi = {
   issue: (id: TrackerId, issue: string) => request<TrackerIssueDetail>("GET", `/trackers/${id}/issues/${seg(issue)}`),
   handoff: (id: TrackerId, input: TrackerHandoffInput) => request<HandoffResult>("POST", `/trackers/${id}/handoff`, input),
   move: (id: TrackerId, issue: string, state: string) => request<{ ok: true }>("POST", `/trackers/${id}/issues/${seg(issue)}/move`, { state }),
-}
-
-/** Microsoft Teams intake (outgoing webhook in, Workflows webhook out). Secrets are write-only. */
-export const teamsApi = {
-  status: () => request<TeamsStatus>("GET", "/teams"),
-  update: (patch: Partial<TeamsConfig>) => request<TeamsStatus>("PUT", "/teams/config", patch),
-  secrets: (input: { outgoingSecret?: string; workflowUrl?: string }) => request<TeamsStatus>("PUT", "/teams/secrets", input),
-  test: () => request<{ ok: true }>("POST", "/teams/test"),
 }
 
 /** PR review from a link. Nothing reaches GitHub until `post`. */

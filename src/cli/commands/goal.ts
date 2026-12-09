@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Command } from 'commander';
 import type { PlanFolder as PlanFolderView } from '../../core/blueprint/plan-folder.js';
 import { ProjectPaths } from '../../core/paths.js';
-import { liveSession } from '../../server/runner/background.js';
+import { liveSession } from '../../server/runner/session.js';
 import type { BudgetSummary, Goal, GoalChanges, GoalTemplateList, InboxView, Task } from '../../shared/types/index.js';
 import { CoxClient, goalId, resolveTarget } from '../factory/client.js';
 import { sendFeedback } from '../factory/ops.js';

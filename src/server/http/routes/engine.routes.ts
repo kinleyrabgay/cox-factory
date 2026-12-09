@@ -87,7 +87,6 @@ export function engineRoutes(api: Hono, engine: EngineService, audit: HumanAudit
 /**
  * The host-tool MCP endpoint for out-of-process providers (Codex, Gemini). Mounted outside the
  * session-token API: each run has its own random token in the path, valid only while the run lasts.
- * The tunnel guard keeps it local.
  */
 export function hostBridgeRoutes(app: Hono, bridge: HostToolBridge) {
   app.post(`${HOST_BRIDGE_PATH}/:token`, async (c) => {

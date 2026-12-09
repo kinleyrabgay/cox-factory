@@ -2,7 +2,7 @@ import type { AuditActor } from "@shared"
 import { ToneBadge } from "@/components/kit/badge"
 import { ACTOR_META } from "../lib/meta"
 
-/** Who decided: You (name) · Policy rule · Session rule · Remote · Bot · Cox. */
+/** Who decided: You (name) · Policy rule · Session rule · Bot · Cox. */
 export function ActorChip({ actor }: { actor: AuditActor }) {
   const meta = ACTOR_META[actor.type]
   return (

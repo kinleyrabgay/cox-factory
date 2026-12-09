@@ -143,7 +143,6 @@ function ConnectedBoard() {
           actions: true,
           directContent: "the card details",
           send: (input) => githubApi.handoff({ itemIds: picked.map((c) => c.id), ...input }),
-          later: { source: "github", ids: picked.map((c) => c.id), label: picked.length === 1 ? (picked[0]!.title ?? "1 card") : `${picked.length} cards` },
           onDone: () => {
             clearSelection()
             setGithub({ handoffOpen: false })

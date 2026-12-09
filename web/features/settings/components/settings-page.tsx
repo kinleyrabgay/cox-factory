@@ -9,8 +9,6 @@ import { Segmented } from "@/components/kit/segmented"
 import { SECTIONS, SettingsSection } from "../lib/constants"
 import { useSettingsNav } from "../lib/settings-nav"
 import { useSaveScope, type SaveScope } from "../lib/scope"
-import { RunnerSection } from "./runner-section"
-import { RemoteSection } from "./remote-section"
 import { AlertsSection } from "./alerts-section"
 import { DataSection } from "./data-section"
 import { GeneralSection } from "./general-section"
@@ -18,9 +16,8 @@ import { BudgetsSection } from "./budgets-section"
 import { IntegrationsSection } from "./integrations-section"
 import { SecuritySection } from "./security-section"
 import { ContextSection } from "./context-section"
-import { AutopilotSettingsSection, ProofSection, QualitySection } from "./proof-section"
+import { ProofSection, QualitySection } from "./proof-section"
 import { PacksSection } from "@/features/packs/components/packs-section"
-import { TeamRoomSection } from "@/features/room/components/team-room-section"
 import { ProvidersSection } from "@/features/engine/components/providers-section"
 import { WorkspaceSection } from "@/features/workspaces/components/workspace-section"
 import { AppearanceSection } from "@/features/appearance/components/appearance-section"
@@ -30,9 +27,6 @@ import { LinksSection } from "@/features/ba/components/links-section"
 const RENDER: Record<SettingsSection, () => React.ReactNode> = {
   [SettingsSection.General]: () => <GeneralSection />,
   [SettingsSection.Workspace]: () => <WorkspaceSection />,
-  [SettingsSection.Room]: () => <TeamRoomSection />,
-  [SettingsSection.Remote]: () => <RemoteSection />,
-  [SettingsSection.Runner]: () => <RunnerSection />,
   [SettingsSection.Providers]: () => <ProvidersSection />,
   [SettingsSection.Budgets]: () => <BudgetsSection />,
   [SettingsSection.Context]: () => <ContextSection />,
@@ -40,7 +34,6 @@ const RENDER: Record<SettingsSection, () => React.ReactNode> = {
   [SettingsSection.Security]: () => <SecuritySection />,
   [SettingsSection.Proof]: () => <ProofSection />,
   [SettingsSection.Quality]: () => <QualitySection />,
-  [SettingsSection.Autopilot]: () => <AutopilotSettingsSection />,
   [SettingsSection.Appearance]: () => <AppearanceSection />,
   [SettingsSection.Alerts]: () => <AlertsSection />,
   [SettingsSection.Integrations]: () => <IntegrationsSection />,

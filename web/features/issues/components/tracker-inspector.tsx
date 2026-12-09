@@ -166,7 +166,6 @@ export function TrackerIssueInspector({ tracker, id }: { tracker: TrackerId; id:
             directContent: `the ${meta.label} issue`,
             newBot: ISSUE_FIXER,
             send: (input) => trackerApi.handoff(tracker, { issueIds: [issue.id], ...input }),
-            later: { source: tracker, ids: [issue.id], label: issue.key },
             onDone: close,
           }}
         />

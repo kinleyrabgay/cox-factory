@@ -29,7 +29,6 @@ import { parseScenarios } from '../proof/scenario.js';
 import type { GoalRepos } from '../workspaces/goal-repos.js';
 import { linkedPrSection, withLinkedSection } from '../workspaces/goal-repos-links.js';
 import { workspacePlanSection, workspaceTaskSection } from '../workspaces/prompts.js';
-import { pickBatch } from './scopes.js';
 import { factoryEnabled } from './factory.js';
 import { commandsLine, loadBlueprint } from '../../core/blueprint/blueprint.js';
 import { acceptEdits, appendBuildLog, appendDecision, appendReview, personEdits, planDir, readPlanFolder, savePlan, writePlanFolder, type PlanFolder } from '../../core/blueprint/plan-folder.js';
@@ -54,21 +53,10 @@ export interface GoalRunnerDeps {
   onDone?: (goal: Goal, files: string[]) => void;
   /** Proof of work (Verify phase): record the feature in a browser and run quality checks. */
   proof?: ProofService;
-  /** Incident autopilot: hold unreproduced bugs, verify fail → pass before the report, open the PR when allowed. */
-  autopilot?: AutopilotHooks;
   /** Multi-repo workspaces: the goal's work in the workspace's other repos (folders, checkpoints, PRs). */
   repos?: GoalRepos;
   /** Multi-repo workspaces: a goal finished with these files changed in another repo. */
   onRepoDone?: (repo: string, goal: Goal, files: string[]) => void;
-}
-
-/** What the runner needs from the incident autopilot. */
-export interface AutopilotHooks {
-  /** Pause reason when the goal must stop for the human (e.g. the bug couldn't be reproduced). */
-  gate(goal: Goal): string | null;
-  beforeReport(goal: Goal, cwd: string): Promise<void>;
-  afterDone(goal: Goal): Promise<void>;
-  prSection(goal: Goal): string | null;
 }
 
 /** Pause reasons set by the budget gate start with this, so the UI can offer "Add budget and resume". */
@@ -93,7 +81,7 @@ interface Control {
   pause: boolean;
   cancel: boolean;
   currentBot?: string;
-  /** Every bot running for the goal right now (several while builders work side by side). */
+  /** Every bot running for the goal right now. */
   activeBots: Set<string>;
   /** QA tasks already attempted, keyed by round, so a failing QA task isn't retried in a loop. */
   attempted: Set<string>;
@@ -119,14 +107,7 @@ const ENGINE = 'cox';
 export class GoalRunner {
   private controls = new Map<string, Control>();
   private warned = new WarnOnce();
-  /** Files each bot's latest run in a goal wrote (from its tracked changes), keyed `goalId:botId`. */
-  private writes = new Map<string, string[]>();
-
-  constructor(private readonly deps: GoalRunnerDeps) {
-    deps.hub.onEvent((e) => {
-      if (e.type === AgentEventType.TurnChanges && e.goalId) this.writes.set(`${e.goalId}:${e.botId}`, e.files.map((f) => f.path));
-    });
-  }
+  constructor(private readonly deps: GoalRunnerDeps) {}
 
   // ---------- commands ----------
 
@@ -303,12 +284,6 @@ export class GoalRunner {
       const goal = this.require(id);
       const roles = this.roles(goal);
       if (!roles) return;
-      const hold = this.deps.autopilot?.gate(goal);
-      if (hold) {
-        this.pauseNow(id, hold);
-        return;
-      }
-
       switch (goal.status) {
         case GoalStatus.Discovering: {
           const out = await this.discoverPhase(goal, roles);
@@ -401,13 +376,6 @@ export class GoalRunner {
     const task = work.find(depsMet);
     if (!task) return { blocked: `Remaining tasks wait on dependencies that can't finish: ${work.map((t) => `${t.id} → ${t.dependsOn.join(', ')}`).join('; ')}.` };
 
-    // Several developers: build ready tasks whose files don't overlap side by side.
-    const builders = this.builders(roles);
-    if (builders.length > 1 && !this.deps.repos?.isWorkspace && goal.worktree) {
-      const batch = pickBatch(work.filter(depsMet), builders.length);
-      if (batch.length > 1) return this.buildBatch(goal, roles, batch, builders);
-    }
-
     const { tasks: repo } = this.deps.project;
     const previousBlock = task.blockedReason;
     repo.update(task.id, { status: TaskStatus.Doing, blockedReason: null, assignee: task.assignee ?? roles.developer.id });
@@ -434,94 +402,6 @@ export class GoalRunner {
       repo.appendLog(after.id, roles.lead.id, 'Marked ready for QA.');
       this.changed();
     }
-    return 'progress';
-  }
-
-  /** Every developer on the team, the main one first. */
-  private builders(roles: TeamRoles): Bot[] {
-    const others = this.deps.project.bots.list().filter((b) => b.id !== roles.developer.id && b.role.toLowerCase() === roles.developer.role.toLowerCase());
-    return [roles.developer, ...others];
-  }
-
-  /**
-   * Build tasks side by side, one developer each, in the goal's folder. Their file scopes don't
-   * overlap, so afterwards each task is committed with the files its own run wrote; anything left
-   * (shell commands' writes) goes in one commit shared by the batch.
-   */
-  private async buildBatch(goal: Goal, roles: TeamRoles, batch: Task[], builders: Bot[]): Promise<StepResult> {
-    const { tasks: repo } = this.deps.project;
-    const free = [...builders];
-    const pairs = batch.map((task) => {
-      // A task assigned to one of the developers keeps them; the rest take whoever is free.
-      const own = free.findIndex((b) => b.id === task.assignee);
-      const bot = free.splice(own >= 0 ? own : 0, 1)[0]!;
-      return { task, bot };
-    });
-    for (const { task, bot } of pairs) {
-      const previous = task.blockedReason;
-      repo.update(task.id, { status: TaskStatus.Doing, blockedReason: null, assignee: bot.id });
-      repo.appendLog(task.id, roles.lead.id, previous ? `Resumed after block: ${previous}` : `Started by ${bot.name}, alongside ${pairs.filter((p) => p.task !== task).map((p) => p.task.id).join(', ')}.`);
-    }
-    this.changed();
-    this.leadStatus(BotStatus.Working, `${goal.id} · Building ${pairs.map((p) => `${p.task.id} (${p.bot.name})`).join(', ')}`);
-
-    const cwd = goal.worktree!.path;
-    const before = await this.headOf(this.require(goal.id));
-    const results = await Promise.allSettled(
-      pairs.map(({ task, bot }) =>
-        this.run(goal, roles, bot, buildPrompt(this.require(goal.id), repo.get(task.id)!, task.blockedReason), `Build ${task.id}: ${task.title}`, {
-          phase: WorkPhase.Build,
-          taskId: task.id,
-          share: pairs.length,
-        }),
-      ),
-    );
-
-    // Checkpoints: each task's own files, then whatever is left for the whole batch.
-    if (before) {
-      for (const { task, bot } of pairs) {
-        const files = this.writes.get(`${goal.id}:${bot.id}`) ?? [];
-        try {
-          await gg.commitPaths(cwd, files, `${task.id}: ${task.title}`);
-        } catch (err) {
-          repo.appendLog(task.id, ENGINE, `Couldn't commit its files: ${(err as Error).message}`);
-        }
-      }
-      try {
-        await gg.commitTask(cwd, `${pairs.map((p) => p.task.id).join(', ')}: other changes made while building together`);
-      } catch {
-        // Nothing left, or a git problem already logged above.
-      }
-      const commits = await gg.commitsSince(cwd, before);
-      for (const { task } of pairs) {
-        const mine: string[] = [];
-        for (const c of commits) {
-          const subject = (await gg.run('git', ['log', '-1', '--format=%s', c], cwd)).stdout.trim();
-          if (subject.startsWith(`${task.id}:`) || subject.split(':')[0]!.split(', ').includes(task.id)) mine.push(c);
-        }
-        if (!mine.length) continue;
-        const t = repo.get(task.id)!;
-        repo.update(task.id, { commits: [...t.commits, ...mine.filter((c) => !t.commits.includes(c))] });
-        repo.appendLog(task.id, ENGINE, `Checkpoint ${mine[mine.length - 1]!.slice(0, 8)} on ${goal.worktree!.branch}.`);
-      }
-      this.changed();
-    }
-
-    const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
-    if (failed) throw failed.reason;
-    if (results.some((r) => r.status === 'fulfilled' && r.value.aborted)) return 'aborted';
-
-    await this.updateRisk(goal.id);
-    for (const { task } of pairs) {
-      const after = repo.get(task.id);
-      if (!after) continue;
-      if (after.blockedReason) return { blocked: `${after.id} is blocked: ${after.blockedReason}` };
-      if (OPEN.includes(after.status)) {
-        repo.update(after.id, { status: TaskStatus.Review });
-        repo.appendLog(after.id, roles.lead.id, 'Marked ready for QA.');
-      }
-    }
-    this.changed();
     return 'progress';
   }
 
@@ -570,10 +450,6 @@ export class GoalRunner {
   }
 
   private async reportPhase(goal: Goal, roles: TeamRoles) {
-    if (goal.autopilot && this.deps.autopilot) {
-      this.leadStatus(BotStatus.Working, `${goal.id} · Autopilot: checking the failing test`);
-      await this.deps.autopilot.beforeReport(goal, this.cwdOf(goal)).catch(() => {});
-    }
     const out = await this.run(goal, roles, roles.lead, reportPrompt(goal, this.tasksOf(goal.id)), `Report on ${goal.id}`, { phase: WorkPhase.Reporting });
     if (this.interrupted(goal.id, out.aborted)) return;
     this.set(goal.id, { status: GoalStatus.Done, summary: out.text, reason: null });
@@ -590,7 +466,6 @@ export class GoalRunner {
       botId: roles.lead.id,
     });
     this.leadStatus(BotStatus.Idle);
-    if (this.deps.autopilot && goal.autopilot) void this.deps.autopilot.afterDone(this.require(goal.id)).catch(() => {});
     if (this.deps.onDone) {
       const done = this.require(goal.id);
       void this.changes(goal.id)
@@ -929,8 +804,7 @@ export class GoalRunner {
     const openFindings = this.deps.security?.findings.list({ goalId, status: FindingStatus.Open, ...(workspaces ? { repo: other ?? '' } : {}) }).length ?? 0;
     const repo = await this.originRepo(other);
     const proof = other ? undefined : this.deps.proof?.markdown(goalId, repo);
-    const autopilot = other ? undefined : this.deps.autopilot?.prSection(goal);
-    let body = buildPrBody(goal, tasks, openFindings, repo, [autopilot ?? '', proof ?? ''].filter(Boolean));
+    let body = buildPrBody(goal, tasks, openFindings, repo, proof ? [proof] : []);
     if (linked) body = withLinkedSection(body, linkedPrSection(goal.id, workspaces!.prParts(goal, all), other ?? workspaces!.registry.primaryId));
     return {
       title: linked ? `${goal.title} (${workspaces!.registry.ref(other).name})` : goal.title,
@@ -971,7 +845,7 @@ export class GoalRunner {
   }
 
   /**
-   * Before a PR opens (human click or autopilot): rescan the goal (every repo it touched) and refuse
+   * Before a PR opens: rescan the goal (every repo it touched) and refuse
    * while the PR's repo has open findings at the team's blocking threshold. Approve or dismiss them first.
    */
   private async publishGate(goalId: string, repo: string | undefined) {
@@ -1343,7 +1217,7 @@ export class GoalRunner {
     bot: Bot,
     prompt: string,
     label: string,
-    ctx: { phase: WorkPhase; taskId?: string; repo?: string; /** Runs sharing the remaining budget (builders side by side). */ share?: number },
+    ctx: { phase: WorkPhase; taskId?: string; repo?: string },
   ): Promise<RunOutcome> {
     const ctl = this.control(goal.id);
     const budget = this.budgetFor(this.require(goal.id));
@@ -1355,7 +1229,6 @@ export class GoalRunner {
     this.budgetWarn(goal, budget);
     ctl.currentBot = bot.id;
     ctl.activeBots.add(bot.id);
-    this.writes.delete(`${goal.id}:${bot.id}`);
     const fromLead = bot.id !== roles.lead.id;
     if (fromLead) this.deps.hub.emit({ type: AgentEventType.Delegation, from: roles.lead.id, to: bot.id, instruction: label }, { goalId: goal.id });
     try {
@@ -1364,7 +1237,7 @@ export class GoalRunner {
       const current = this.require(goal.id);
       const withPlan = [prompt, this.planNote(current, ctx.phase)].filter(Boolean).join('\n\n');
       const fullPrompt = files.length ? `${withPlan}\n\n## Files the human attached to this goal\n${attachmentLines(files)}` : withPlan;
-      const { repo, share, ...runCtx } = ctx;
+      const { repo, ...runCtx } = ctx;
       const planning = ctx.phase === WorkPhase.Planning || ctx.phase === WorkPhase.Discovery;
       const extra = this.deps.repos?.extraDirs(current, repo, planning ? 'plan' : 'work') ?? [];
       const out = await this.deps.team.dispatch(bot.id, fullPrompt, fromLead ? roles.lead.id : ENGINE, {
@@ -1372,7 +1245,7 @@ export class GoalRunner {
         ...runCtx,
         cwd: this.cwdOf(current, repo),
         ...(extra.length ? { additionalDirectories: extra } : {}),
-        ...(Number.isFinite(budget.remaining) ? { maxBudgetUsd: budget.remaining / Math.max(1, share ?? 1) } : {}),
+        ...(Number.isFinite(budget.remaining) ? { maxBudgetUsd: budget.remaining } : {}),
         ...(planning && files.length ? { attachments: files.map((a) => a.id) } : {}),
       });
       if (!out.ok && !out.aborted) {

@@ -53,33 +53,21 @@ import { McpRepository } from '../core/repositories/mcp.repository.js';
 import { McpService } from './services/mcp/mcp.service.js';
 import { McpScope } from '../shared/enums.js';
 import { SentryService } from './integrations/sentry/sentry.service.js';
-import { RemoteService } from './remote/remote.service.js';
 import { InboxService } from './inbox/inbox.service.js';
-import { startCloudflared } from './remote/tunnel.js';
-import { RoomService, roomSecret } from './room/room.service.js';
-import { memberLabel, parseUser } from './room/principal.js';
 import { AgentEventType } from '../shared/enums.js';
 import { handoffSentry } from './integrations/sentry/sentry-handoff.js';
-import { AutomationRepository, parseOwner } from '../core/repositories/automation.repository.js';
-import { AutomationService } from './automation/automation.service.js';
 import { launchProject, liveUrl } from './workspaces/launcher.js';
-import { backgroundStatus, clearSession, installBackground, uninstallBackground, writeSession } from './runner/background.js';
-import { composeBrief } from '../core/repositories/goal-template.repository.js';
+import { clearSession, writeSession } from './runner/session.js';
 import { ActorType, BotStatus, AuditKind, NotificationKind, PermissionMode, StateType } from '../shared/enums.js';
 import { ContextService } from './context/context.service.js';
 import { ProofService } from './proof/proof.service.js';
 import { TrackerService } from './integrations/issues/tracker.service.js';
-import { IssueSources } from './integrations/issues/issue-source.js';
-import { githubSource, sentrySource } from './integrations/issues/adapters.js';
-import { GoalWatch, startedBuilding } from './intake/goal-watch.js';
-import { IntakeService } from './intake/intake.service.js';
-import { TeamsService } from './intake/teams/teams.service.js';
+import { GoalWatch, startedBuilding } from './integrations/issues/goal-watch.js';
 import { PrReviewService } from './review/pr-review.service.js';
 import { analystGuard, ANALYST_WRITABLE, BA_PROJECT_WRITABLE } from './safety/analyst-guard.js';
 import { RequirementsService } from './requirements/requirements.service.js';
 import { isBaRole } from './workflow/roles.js';
-import { AUTOPILOT_TEMPLATE, AutopilotService, type AutopilotGoals } from './autopilot/autopilot.service.js';
-import { designReference, FIGMA_TOKEN_SECRET } from './autopilot/design.js';
+import { designReference, FIGMA_TOKEN_SECRET } from './proof/design.js';
 import { loadProject, ProjectRegistry } from '../core/workspaces/index.js';
 import { WorkspaceService } from './workspaces/workspace.service.js';
 import { GoalRepos } from './workspaces/goal-repos.js';
@@ -126,10 +114,8 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   const hub = new Hub(project.paths.runs);
   const previews = new PreviewService(hub);
   const audit = new AuditService(project.paths.auditFile, project.settings.get().audit.retentionDays);
-  /** This machine's user (the team room owner). */
-  const ownerName = () => gitUser(project.root);
-  /** Who is acting: a team room member during their requests, otherwise the owner. */
-  const humanName = () => memberLabel() ?? ownerName();
+  /** This machine's user. */
+  const humanName = () => gitUser(project.root);
   const ledger = new LedgerService(project.paths.ledgerFile);
   const secrets = new SecretsStore(project.paths.secretsFile);
   secretsRef = secrets;
@@ -256,42 +242,13 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     scratchDir: path.join(worktreeHome(project.root), '.proof'),
     designReference: (goal, dir) => designReference(goal.design!, dir, { uploadPath: (id) => uploads.get(id)?.path, figmaToken: () => secrets.mcpSecret(FIGMA_TOKEN_SECRET) }),
   });
-  // Incident autopilot: the runner and Sentry are created below; it only uses them once a goal runs.
-  const autopilotGoals = (): AutopilotGoals => ({
-    list: () => goals.list(),
-    get: (id) => project.goals.get(id),
-    start: (brief, title, sources, t) => goals.start(brief, title, sources, undefined, [], t ? { template: { id: t.id, name: t.name }, guidance: t.guidance } : {}),
-    update: (id, patch) => project.goals.update(id, patch),
-    changedFiles: async (id) => (await goals.changes(id)).files.map((f) => f.path),
-    cwdOf: (goal) => goals.cwdOf(goal),
-    openPr: (id) => goals.openPr(id, {}),
-    isRunning: (id) => goals.isRunning(id),
-    repoTarget: (goal, repo) => {
-      if (!registry.isWorkspace || !registry.has(repo) || repo === registry.primaryId) return null;
-      return { root: registry.root(repo), head: goalRepos.cwd(goal, repo), ...(goal.repos?.[repo]?.baseRef ? { baseRef: goal.repos[repo].baseRef } : {}) };
-    },
-    spansRepos: (goal) => registry.isWorkspace && goalRepos.spans(goal, project.tasks.list().filter((t) => t.goalId === goal.id)).length > 0,
-  });
-  const autopilot = new AutopilotService({
-    root: project.root,
-    goals: autopilotGoals,
-    detail: (id) => sentry.detail(id),
-    template: () => project.goalTemplates.get(AUTOPILOT_TEMPLATE),
-    bots: () => project.bots.list(),
-    settings: () => project.settings.get(),
-    notify: (n) => void notifications.create(n),
-    audit: (e) => audit.record(e),
-    guard: (text, source) => security.guardUntrusted(text, source, {}),
-    impact: (files) => context.reader.impactSet(files).modules.length,
-    scratchDir: path.join(worktreeHome(project.root), '.autopilot'),
-  });
   const engine = new EngineService({ project, ledger, secrets, providers, scratchDir: path.join(worktreeHome(project.root), '.evals') });
   const queue = new BotQueues(path.join(project.paths.runs, 'queue.json'));
   queue.onChange((botId, q) => hub.queue(botId, q));
   hub.useQueues(() => queue.all());
   // BA integrations reach the BA bots through this holder; each is set once it's built below.
   const boardTools: BaToolHolder = {};
-  const team = new Team({ project, hub, provider, previews, permissions, sessions, notifications, boardChanged, ledger, security, uploads, mcp, context, autopilot, providers, experiments: engine.experiments, workspace, queue, ba: boardTools });
+  const team = new Team({ project, hub, provider, previews, permissions, sessions, notifications, boardChanged, ledger, security, uploads, mcp, context, providers, experiments: engine.experiments, workspace, queue, ba: boardTools });
   const goals = new GoalRunner({
     project,
     team,
@@ -305,7 +262,6 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     humanName,
     onDone: (goal, files) => void context.onGoalDone(goal, files),
     proof,
-    autopilot,
     repos: goalRepos,
     onRepoDone: (repo, goal, files) => workspace.onGoalDone(repo, goal, files),
   });
@@ -393,22 +349,11 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     url: () => url,
     botName: (id) => (id ? project.bots.get(id)?.name : undefined),
   });
-  // Phone approvals: reasons of pending requests come from the live events.
+  // Inbox: reasons of pending requests come from the live events.
   const requestReasons = new Map<string, string>();
   hub.onEvent((e) => {
     if (e.type === AgentEventType.PermissionRequest) requestReasons.set(e.requestId, e.reason);
     if (e.type === AgentEventType.PermissionResolved) requestReasons.delete(e.requestId);
-  });
-  const remote = new RemoteService({
-    port: opts.port,
-    startTunnel: startCloudflared,
-    bots: () => project.bots.list(),
-    gate: permissions,
-    notifications,
-    goals,
-    tasks: () => project.tasks.list(),
-    audit: (e) => audit.record(e),
-    reasonOf: (id) => requestReasons.get(id),
   });
   const inbox = new InboxService({
     bots: () => project.bots.list(),
@@ -421,7 +366,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     audit: (e) => audit.record(e),
     humanName,
   });
-  // Intake: Linear/Jira, every issue source behind one interface, Teams, PR reviews.
+  // Linear/Jira issues and PR reviews.
   const intakeAudit = (summary: string, detail?: Record<string, unknown>) => {
     const by = typeof detail?.by === 'string' ? detail.by : null;
     audit.record({
@@ -445,32 +390,6 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
       audit: intakeAudit,
     });
   const trackers = { linear: tracker('linear'), jira: tracker('jira') };
-  const sources = new IssueSources()
-    .add(githubSource(github, handoff))
-    .add(sentrySource(sentry, sentryHandoff))
-    .add(trackers.linear.asSource())
-    .add(trackers.jira.asSource());
-  const intake = new IntakeService({
-    goals: { list: () => goals.list(), start: (brief, title) => goals.start(brief, title), approve: (id) => goals.approve(id), replan: (id, fb) => goals.replan(id, fb) },
-    gate: permissions,
-    sources,
-    inspect: (text, source) => security.inspect(text, source, {}),
-    botName: (id) => project.bots.get(id)?.name ?? id,
-    audit: (e) => audit.record(e),
-  });
-  const teams = new TeamsService({
-    configFile: path.join(integrationsDir, 'teams.json'),
-    stateFile: path.join(project.paths.runs, 'teams.json'),
-    secrets,
-    intake,
-    goals: { list: () => goals.list(), approve: (id) => goals.approve(id) },
-    tunnelUrl: () => {
-      const st = remote.status();
-      return st.state === 'on' ? st.url : undefined;
-    },
-    audit: (e) => audit.record(e),
-  });
-  goalWatch.on((c) => teams.onGoalChange(c));
   goalWatch.on((c) => {
     const event = startedBuilding(c) ? 'started' : c.kind === 'pr' ? 'pr' : null;
     if (!event) return;
@@ -520,99 +439,6 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
       },
     },
   });
-  const runnerOpts = { root: project.root, port: opts.port, provider: provider.id, logFile: project.paths.daemonLog };
-  const automation = new AutomationService({
-    repo: new AutomationRepository(
-      {
-        schedules: project.paths.schedulesFile,
-        triggers: project.paths.triggersFile,
-        personalSchedules: project.paths.personalSchedulesFile,
-        personalTriggers: project.paths.personalTriggersFile,
-      },
-      () => parseOwner(ownerName()),
-    ),
-    stateFile: project.paths.automationStateFile,
-    historyFile: project.paths.automationHistoryFile,
-    pushState: (snapshot) => hub.state({ type: StateType.Automation, automation: snapshot }),
-    isActive: () => hub.isActive,
-    onPresence: (fn) => hub.onPresence(fn),
-    startGoal: (a) => {
-      const template = a.templateId ? project.goalTemplates.get(a.templateId) : undefined;
-      if (a.templateId && !template) throw new Error(`Unknown goal template "${a.templateId}".`);
-      const text = template ? composeBrief(template, a.fields ?? {}, a.brief) : a.brief;
-      const goal = goals.start(text, a.title, [], template?.securityReview, [], template ? { template: { id: template.id, name: template.name }, guidance: template.guidance } : {});
-      return a.budgetUsd ? goals.update(goal.id, { budgetUsd: a.budgetUsd }) : goal;
-    },
-    approvePlan: (id) => void goals.approve(id),
-    setGoalBudget: (id, usd) => void goals.update(id, { budgetUsd: usd }),
-    goals: () => goals.list(),
-    sendToBot: (botId, text) => void team.send(botId, text).catch(() => {}),
-    handoff: (source, input) => {
-      const s = sources.get(source);
-      if (!s) throw new Error(`Unknown source "${source}".`);
-      return s.handoff(input);
-    },
-    trackerIssues: async (id) => {
-      const t = trackers[id];
-      if (!t.ready()) return null;
-      const page = await t.issues({}, { refresh: true });
-      return page.issues.map((i) => ({ id: i.id, title: `${i.key}: ${i.title}`, url: i.url, status: i.state.name }));
-    },
-    notify: (n) => void notifications.create(n),
-    notifications: () => notifications.list(),
-    pendingApprovals: () => permissions.pendingRequests().length,
-    ledgerSince: (since) => ledger.list({ since }),
-    spentToday: () => ledger.spentToday(),
-    settings: () => project.settings.get(),
-    sentryIssues: async (o) => {
-      const st = sentry.status();
-      if (!st.config || !st.hasToken) return null;
-      const page = await sentry.issues({ sort: o?.sort ?? 'new', period: '24h', status: 'unresolved' });
-      return page.issues;
-    },
-    startAutopilot: (issueId, o) => autopilot.startFromSentry(issueId, { ...o, by: 'automation' }),
-    githubCards: async () => {
-      if (!github.config()) return null;
-      const board = await github.board({ refresh: true });
-      const names = new Map(board.project.columns.map((c) => [c.id, c.name]));
-      return board.items.map((i) => ({ id: i.id, title: i.title, ...(i.url ? { url: i.url } : {}), status: i.statusId ? (names.get(i.statusId) ?? '') : '' }));
-    },
-    webhook: (ch) => (ch === 'slack' ? secrets.read().slackWebhook : secrets.read().teamsWebhook),
-    projectName: project.info().name,
-    url: () => url,
-    audit: (summary, detail) => audit.record({ kind: AuditKind.Automation, actor: { type: ActorType.Human, name: humanName() }, summary, ...(detail ? { detail } : {}) }),
-    human: ownerName,
-  });
-  const runner = {
-    status: () => backgroundStatus(runnerOpts),
-    install: async () => {
-      const st = await installBackground(runnerOpts);
-      audit.record({ kind: AuditKind.Automation, actor: { type: ActorType.Human, name: humanName() }, summary: 'Background mode installed' });
-      return st;
-    },
-    uninstall: async () => {
-      const st = await uninstallBackground(runnerOpts);
-      audit.record({ kind: AuditKind.Automation, actor: { type: ActorType.Human, name: humanName() }, summary: 'Background mode removed' });
-      return st;
-    },
-  };
-  const room = new RoomService({
-    file: path.join(project.paths.runs, 'room.json'),
-    port: opts.port,
-    secret: roomSecret(secrets),
-    owner: () => parseUser(ownerName()),
-    startTunnel: startCloudflared,
-    // An extra listener on the chosen LAN address, only while the owner shares on the network.
-    listenLan: (address) =>
-      new Promise((resolve, reject) => {
-        const s = serve({ fetch: app.fetch, port: opts.port, hostname: address }, () => {
-          injectWebSocket(s);
-          resolve({ close: () => s.close() });
-        });
-        s.once('error', reject);
-      }),
-    audit: (summary, detail) => audit.record({ kind: AuditKind.Settings, actor: { type: ActorType.Human, name: ownerName() }, summary, ...(detail ? { detail } : {}) }),
-  });
   const { app, injectWebSocket } = createApp({
     token,
     engine,
@@ -637,21 +463,15 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     mcp,
     sentry,
     sentryHandoff,
-    remote,
     inbox,
-    room,
-    automation,
-    runner,
     security,
     uploads,
     context,
     workspace,
     proof,
     trackers,
-    teams,
     reviews,
     requirements,
-    autopilot,
     humanName,
     boardChanged,
     router: createClientMessageRouter({ hub, team, permissions, previews, notifications, queue }),
@@ -659,7 +479,6 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
       pushProjectState(project, hub);
       findings.push();
       mcp.push();
-      automation.push();
       workspace.push();
     },
   });
@@ -673,7 +492,6 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   models.warm();
   account.start();
   mcp.start();
-  automation.start();
   context.start();
   workspace.start();
   writeSession(project.paths.sessionFile, { port: opts.port, token, url, pid: process.pid, startedAt: new Date().toISOString() });
@@ -684,13 +502,9 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
       team.stop();
       account.stop();
       mcp.stop();
-      automation.stop();
       context.stop();
       workspace.stop();
       clearSession(project.paths.sessionFile);
-      remote.close();
-      teams.close();
-      room.close();
       previews.closeAll();
       await stopWatching();
       server.close();

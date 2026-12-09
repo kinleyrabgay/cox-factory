@@ -141,7 +141,6 @@ function IssuesView({ tracker }: { tracker: TrackerId }) {
           directContent: `the ${meta.label} issue`,
           newBot: ISSUE_FIXER,
           send: (input) => trackerApi.handoff(tracker, { issueIds: picked.map((i) => i.id), ...input }),
-          later: { source: tracker, ids: picked.map((i) => i.id), label: picked.length === 1 ? picked[0]!.key : `${picked.length} issues` },
           onDone: () => setTracker(tracker, { selected: [], handoffOpen: false }),
         }}
       />

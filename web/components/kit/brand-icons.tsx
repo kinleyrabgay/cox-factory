@@ -26,12 +26,3 @@ export function JiraMark(props: SVGProps<SVGSVGElement>) {
     </svg>
   )
 }
-
-/** Microsoft Teams' mark (simplified "T" tile), single colour. */
-export function TeamsMark(props: SVGProps<SVGSVGElement>) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...props}>
-      <path d="M19.5 7.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5ZM23 9h-5.2c.1.4.2.8.2 1.2V17a5 5 0 0 1-.4 1.9A4.2 4.2 0 0 0 23 15V9.6a.6.6 0 0 0-.6-.6ZM12.5 6.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM15.8 8H4.2A1.2 1.2 0 0 0 3 9.2v8.3A6 6 0 0 0 9 23.5a6 6 0 0 0 7.5-5.8V9.2A1.2 1.2 0 0 0 15.8 8ZM1.3 6h9.4c.7 0 1.3.6 1.3 1.3v9.4c0 .7-.6 1.3-1.3 1.3H1.3C.6 18 0 17.4 0 16.7V7.3C0 6.6.6 6 1.3 6Zm2 3.2v1.4h1.9V16h1.6v-5.4h1.9V9.2Z" />
-    </svg>
-  )
-}

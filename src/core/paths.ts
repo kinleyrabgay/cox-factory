@@ -61,22 +61,8 @@ export class ProjectPaths {
   get mcpFile() { return path.join(this.dir, 'mcp.json'); }
   /** This machine's own MCP servers (claude.ai connectors, private servers). */
   get mcpLocalFile() { return path.join(this.runs, 'mcp.local.json'); }
-  /** Scheduled work (committed). */
-  get schedulesFile() { return path.join(this.dir, 'schedules.json'); }
-  /** Team triggers (committed; each runs on its owner's machine). */
-  get triggersFile() { return path.join(this.dir, 'triggers.json'); }
-  /** Personal schedules (local, default). */
-  get personalSchedulesFile() { return path.join(this.runs, 'schedules.json'); }
-  /** Personal triggers (local, default). */
-  get personalTriggersFile() { return path.join(this.runs, 'triggers.json'); }
-  /** Scheduler/trigger bookkeeping: last runs, seen issues, presence (local). */
-  get automationStateFile() { return path.join(this.runs, 'automation-state.json'); }
-  /** One row per automation run (local). */
-  get automationHistoryFile() { return path.join(this.runs, 'automation.jsonl'); }
   /** Port and token of the running server, so `cox start` can reuse it (local, 0600). */
   get sessionFile() { return path.join(this.runs, 'session.json'); }
-  /** Background-mode server output. */
-  get daemonLog() { return path.join(this.runs, 'daemon.log'); }
   /** Repo context: INDEX.md and module cards (committed). The fact graph lives in runs/context/. */
   get contextDir() { return path.join(this.dir, 'context'); }
   get gitignore() { return path.join(this.root, '.gitignore'); }

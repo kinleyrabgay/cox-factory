@@ -7,6 +7,24 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.0.6] - 2026-12-09
+
+Cox is now a local, single-developer tool. You share it with your team only through the `.cox/` config you commit; nothing routes other people's work through your machine or your Claude login, and nothing runs unattended.
+
+### Removed
+
+- **Schedules and triggers** (`cox schedule`, `cox trigger`, the Automation page and TUI view, natural-language times in the goal box), the **morning brief and daily digest** (`cox brief`, `settings.digest`), and **background mode** (`cox daemon`, Settings → Runner).
+- **Slack, Teams and email webhooks** (`cox integrations`, `GET/PUT /api/integrations`).
+- **Microsoft Teams intake** (outgoing webhook, Adaptive Card updates, Settings → Microsoft Teams).
+- **Shared team room** (member links, roles, presence, comments, LAN and tunnel access).
+- **Phone approvals** (the `cloudflared` tunnel and the mobile approvals page).
+- **Sentry incident autopilot** (`cox sentry autopilot`, `autopilot_report`, `settings.autopilot`). Manual Sentry hand-off stays, and the reproduce-first goal template still works without it.
+- **Parallel builders**: a goal's tasks build one at a time.
+
+### Kept
+
+- Linear and Jira pages, hand-off and opt-in status sync; PR review from a link; GitHub board; Sentry page and hand-off; design match on Implement-design goals; shared project config (`.cox/project.json`).
+
 ## [0.0.5] - 2026-12-09
 
 Everything in 0.0.4 (BA mode, tagged but never published to npm), plus an audit of the whole codebase with about 90 fixes, PR reviews from any repo, and `/cox-lite`.
@@ -31,12 +49,10 @@ Everything in 0.0.4 (BA mode, tagged but never published to npm), plus an audit 
 - **Untrusted project files.** A committed `.cox/project.json` can no longer inject `git clone` options through its `remote` or write outside the project through its `path`.
 - **Fork PR reviews stay locked.** A trusted review on the same reviewer bot no longer lifts the lock on a queued fork review. PR titles, authors and branch names are treated as untrusted text in the review prompt, a double click no longer posts a review twice, and a failed rules fetch no longer leaves the PR's own blueprint in place.
 - **Local models** (OpenAI-compatible providers): a bad tool path returns an error to the model instead of failing the run, and a symlink inside the repo can no longer reach files outside it.
-- **Autopilot** runs `npm test`-style scripts only when `package.json` is unchanged from the goal's base, so a bot can't change what an unattended test run executes. Timed-out tests and proof commands now kill their whole process tree.
 - **Proof recordings** can't be sent off the app's own origin by a path like `/\evil.com`.
-- **The server no longer crashes** when the daily context budget is spent during an automatic sync, or when a scheduled trigger or poll throws. Failed-goal triggers respect `maxRunsPerDay`, and `{title}` placeholders no longer mangle titles that contain `$&`.
+- **The server no longer crashes** when the daily context budget is spent during an automatic sync. mangle titles that contain `$&`.
 - **Goals:** cancelling during the security scan no longer puts the goal back into an active state. The Changes tab shows files with non-ASCII names.
 - **Data safety:** JSON state files are written atomically. A corrupt file is set aside as `<file>.corrupt-<time>` instead of being silently replaced, which used to wipe every todo after a crash. Saving a skill in Cox keeps its other frontmatter (`argument-hint`, `allowed-tools`), and one broken `SKILL.md` no longer hides the whole skill library. Your edits to `plan.md` are no longer overwritten when you ask the team for changes.
-- **Remote access and team room:** turning a tunnel off while it is starting now really turns it off, and two quick starts no longer leak a `cloudflared` process. The Teams webhook rejects bodies over 64 KB before reading them.
 - **Uploads:** a file named `meta.json` no longer overwrites its own metadata. Opening one dev server twice at once starts one preview proxy, not two.
 - **CLI and TUI:** pasting multi-line text into a TUI prompt no longer submits it and runs the rest as hotkeys (bracketed paste). The terminal is restored on SIGTERM and SIGHUP. `$EDITOR` values with arguments (`code --wait`) work in every edit command. `cox goal watch` no longer drops events. The TUI activity selection stays on the same event as the list grows. `cox review edit` accepts `###` headings inside findings. Notifications keep `_` and `#` in file names and issue numbers. Option errors name the right flag, and `cox bot add --reports-to none` clears the manager as documented.
 - **Web UI:** fixed a half-streamed reply staying on screen after a reconnect, an already-sent "Ask a bot" draft reappearing, a review whose Retry did nothing, and duplicate tasks on a fast double Enter. Also fixed stale results winning over newer ones (tracker filters, Insights periods), settings edits lost during a save, and spinners that never ended when a PR draft, Sentry projects or a GitHub card failed to load. Plus case-insensitive project search, todo text kept when adding fails, copy errors shown instead of thrown, and schedules refusing a negative budget.
@@ -188,12 +204,12 @@ First public release on npm as `@kinleyrabgay/coxswain`. Install with `npm i -g 
 
 ### Added — The control room in the terminal
 
-- **`cox ui`** (alias `cox tui`): full-screen terminal app with Inbox, Goals, Team (live chat with each bot), Tasks, Activity, Automation and Security, live over the WebSocket. Single-key actions for approving plans, allowing tool calls, answering questions, requesting changes, shipping, stopping bots, moving tasks, running schedules and resolving findings. No new dependencies.
+- **`cox ui`** (alias `cox tui`): full-screen terminal app with Inbox, Goals, Team (live chat with each bot), Tasks, Activity and Security, live over the WebSocket. Single-key actions for approving plans, allowing tool calls, answering questions, requesting changes, shipping, stopping bots, moving tasks, running schedules and resolving findings. No new dependencies.
 - **`cox chat <bot> [message]`**: one-shot or live chat with a bot, streaming the reply; tool approvals and questions are asked inline; `--attach`, `--json`.
 - **`cox bot`** now goes through the server: `list|show|add|edit|remove|reset`, `skill add|remove`, `memory show|set|keep|ignore`.
-- **`cox task`**, **`cox schedule`** (natural-language times), **`cox trigger`**, **`cox brief`**.
-- **`cox github`**, **`cox sentry`** (incl. autopilot), **`cox linear`**, **`cox jira`**: connect, browse, hand off; **`cox review`** for PR reviews (posting asks first or needs `--yes`).
-- **`cox security`**, **`cox audit`**, **`cox ledger`**, **`cox insights`**, **`cox usage`**, **`cox proof`**, **`cox settings`**, **`cox integrations`**, **`cox config`**, **`cox models`**, **`cox info`**, **`cox alerts`**, **`cox engine`**, **`cox servers`** (MCP servers).
+- **`cox task`**.
+- **`cox github`**, **`cox sentry`**, **`cox linear`**, **`cox jira`**: connect, browse, hand off; **`cox review`** for PR reviews (posting asks first or needs `--yes`).
+- **`cox security`**, **`cox audit`**, **`cox ledger`**, **`cox insights`**, **`cox usage`**, **`cox proof`**, **`cox settings`**, **`cox config`**, **`cox models`**, **`cox info`**, **`cox alerts`**, **`cox engine`**, **`cox servers`** (MCP servers).
 - Every command takes `--project` and `--json`; ids accept a unique prefix. Secrets come from stdin or a hidden prompt and are never printed.
 
 ### Changed
@@ -208,7 +224,7 @@ First public release on npm as `@kinleyrabgay/coxswain`. Install with `npm i -g 
 
 ## Pre-release 0.0.4 - 2026-10-23
 
-Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot, engine), the shared team room, multi-repo workspaces, and a chat and appearance pass. The chat, parallel-build and appearance work takes ideas from [PandaCode](https://github.com/aicodeking/pandacode), reimplemented for Cox (no code copied; notes in `docs/research/pandacode.md`).
+Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, design match, engine), multi-repo workspaces, and a chat and appearance pass. The chat and appearance work takes ideas from [PandaCode](https://github.com/aicodeking/pandacode), reimplemented for Cox (no code copied; notes in `docs/research/pandacode.md`).
 
 ### Added — Proof of work and quality gates
 
@@ -219,8 +235,7 @@ Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot,
 
 ### Added — Intake
 
-- **Microsoft Teams** without an Azure bot: an HMAC-verified outgoing webhook in, Adaptive Cards out (plan ready, progress, PR, done/failed). Approvals are typed commands from allow-listed approvers, audited by name.
-- **Linear** and **Jira Cloud** tracker pages with filters and hand-off, opt-in status sync, "issue moved to state" triggers and `Fixes KEY` in PRs.
+- **Linear** and **Jira Cloud** tracker pages with filters and hand-off, opt-in status sync and `Fixes KEY` in PRs.
 - **PR review from a link:** the PR is checked out in its own worktree, the Reviewer drafts comments you edit in a diff viewer, and they're posted with `gh` only when you click. Fork PRs force approval for every shell command. Spec: `docs/specs/intake.md`.
 
 ### Added — Team packs and skill registry
@@ -233,14 +248,8 @@ Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot,
 - **Ask the codebase:** a read-only bot answers from the context map with citations checked against the code, flags when it's unsure, and can turn an answer into a goal.
 - Generated `docs/architecture.md` and `docs/decisions.md`, written section by section only on click, and an **onboarding tour** with progress per person. Spec: `docs/specs/knowledge.md`.
 
-### Added — Shared team room
+### Added — Design match
 
-- Teammates join from their own browser to watch, approve and comment; this machine still runs everything. Roles owner / approver / viewer are enforced on the server for every request and message.
-- Per-person signed, expiring links; local-network and Cloudflare-tunnel access are separate switches, off by default and after every restart. Presence, goal Discussion with @mentions, per-person notifications. Spec: `docs/specs/multiplayer.md`.
-
-### Added — Autopilot and design match
-
-- **Sentry incident autopilot:** a reproduce-first goal on new issues or spikes. Cox checks the test itself (fails on the starting commit, passes on the fix) and scores confidence; a PR opens on its own only when every switch, the score and the check allow it. Off by default. Spec: `docs/specs/autopilot.md`.
 - **Implement a design:** a goal template with a Figma frame or an uploaded image; Verify renders the page at the frame size and scores it against the design, with a diff image and a design gate.
 
 ### Added — Engine
@@ -251,7 +260,7 @@ Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot,
 ### Added — Multi-repo workspaces
 
 - One team, one board and one map across several repos: `cox workspace create|add|remove|primary|list|show|map|delete` and `cox start --workspace`. Goals plan and build per repo with their own folders, branches, checkpoints and linked PRs.
-- Security scans, the dependency guard, risk, publish gates and autopilot cover every repo a goal touched. Settings → Workspace, cross-repo links on the map, Sentry and MCP across repos. Spec: `docs/specs/workspaces.md`.
+- Security scans, the dependency guard, risk, publish gates cover every repo a goal touched. Settings → Workspace, cross-repo links on the map, Sentry and MCP across repos. Spec: `docs/specs/workspaces.md`.
 
 ### Added — Chat
 
@@ -264,10 +273,6 @@ Six platform milestones since 0.0.3 (proof, intake, packs, knowledge, autopilot,
 - **Changed files per run** under the reply, with a diff per file. Tracked from the bot's own write tools (before/after snapshots, never `git status`); a file changed by something else between the run's edits is left out rather than misattributed. Shell commands' writes aren't listed.
 - **`@` file mentions** in the composer.
 - **Find in thread** (⌘/Ctrl F), painted with the CSS Custom Highlight API; folded turns open while you search.
-
-### Added — Parallel builders
-
-- **Parallel builders.** With two or more developer bots, ready tasks whose `files` don't overlap build side by side in the goal's folder, each committed with the files its own run wrote (shell writes go in one shared batch commit). The remaining budget is split between them. Tasks without `files` and multi-repo workspace goals still build one at a time.
 
 ### Added — Appearance
 
@@ -295,7 +300,6 @@ A repo context map that bots read first, and a clear sharing model: the team sha
 ### Changed
 
 - Goals and tasks now live in `.cox/runs/board.json` (local). The old committed `.cox/tasks/board.json` is moved automatically the first time a project opens; commit the deletion once. A broken old file is never moved, and if both exist the new one wins with a warning.
-- New schedules and triggers are personal (`.cox/runs/`) by default. **Team** items are committed with an owner and only run on the owner's machine, so they never run once per teammate. 0.0.2 team items without an owner are adopted by the first person who opens them; teammates can **Run it here instead** to take one over.
 - Settings and config changes can be saved for **Team** or **Just me**. Personal overrides go to `runs/settings.local.json` / `runs/config.local.json` and show a **Just for you · Reset** badge. Port and permission-mode changes from the UI are personal by default.
 
 ### Added — Sharing
@@ -310,17 +314,9 @@ A repo context map that bots read first, and a clear sharing model: the team sha
 
 ## Pre-release 0.0.2 - 2026-10-20
 
-A redesign of the whole UI, Sentry and MCP integrations, and automation that lets the team work while you're away.
+A redesign of the whole UI, and Sentry and MCP integrations.
 
 ### Added
-
-**Automation**
-
-- Schedules that start a goal, message a bot or hand off GitHub cards / Sentry issues, once or repeating. Type the time in plain language in the goal box ("tomorrow at 9", "every weekday at 8:30"); Later on hand-offs; Schedule… in New goal.
-- Triggers: when a new Sentry issue appears, a GitHub card moves to a column, or a goal fails, hand it to a bot, start a goal, message a bot or notify you. Limits per day, budget per run and quiet hours; stops after the plan by default.
-- Automation page with schedules, triggers, run history and a Next-run pill in the top bar.
-- Background mode on macOS (`cox daemon install|uninstall|status`, Settings → Runner); `cox start` reuses a running instance.
-- "While you were away" brief in the Inbox and a daily Slack/Teams digest.
 
 **Safe changes and PRs**
 
@@ -338,7 +334,6 @@ A redesign of the whole UI, Sentry and MCP integrations, and automation that let
 
 - Bot memory: bots suggest notes about the repo, you keep or ignore them.
 - Goal templates: Bug fix, New endpoint, Refactor, Dependency upgrade.
-- Approve from your phone over a temporary, approvals-only link with a QR code.
 - Replay timeline per goal and an Insights page (results, spend, failure reasons).
 
 **Interface**
@@ -352,7 +347,7 @@ A redesign of the whole UI, Sentry and MCP integrations, and automation that let
 
 ### Changed
 
-- Navigation: Board is now **GitHub**, Tasks is now **Work**; integrations (GitHub, Sentry, MCP servers, digests) live in Settings → Integrations.
+- Navigation: Board is now **GitHub**, Tasks is now **Work**; integrations (GitHub, Sentry, MCP servers) live in Settings → Integrations.
 - The UI opens on `http://localhost:<port>`; `127.0.0.1` redirects there so the in-app browser is the same site.
 - Bot config saves automatically.
 - Activity shows the newest tool call first.
@@ -399,7 +394,9 @@ First internal build.
 - Run ledger, append-only audit log, usage tracking and alerts.
 - Server bound to `127.0.0.1` with a per-run access token.
 
-[Unreleased]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.4...HEAD
+[Unreleased]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.6...HEAD
+[0.0.6]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.5...v0.0.6
+[0.0.5]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.4...v0.0.5
 [0.0.4]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.3...v0.0.4
 [0.0.3]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.2...v0.0.3
 [0.0.2]: https://github.com/kinleyrabgay/coxswain/compare/v0.0.1...v0.0.2

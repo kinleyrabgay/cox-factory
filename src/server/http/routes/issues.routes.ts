@@ -1,12 +1,9 @@
 import type { Hono } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
 import { AuditKind } from '../../../shared/enums.js';
-import type { PrReviewComment, PrReviewEvent, TeamsConfig, TrackerHandoffInput, TrackerId, TrackerIssueFilters } from '../../../shared/types/index.js';
+import type { PrReviewComment, PrReviewEvent, TrackerHandoffInput, TrackerId, TrackerIssueFilters } from '../../../shared/types/index.js';
 import type { HumanAudit } from '../../services/audit.service.js';
 import type { TrackerService } from '../../integrations/issues/tracker.service.js';
 import { TrackerError } from '../../integrations/issues/tracker-client.js';
-import type { TeamsService } from '../../intake/teams/teams.service.js';
-import { BODY_MAX, TEAMS_INBOUND_PATH } from '../../intake/teams/teams.service.js';
 import type { PrReviewService } from '../../review/pr-review.service.js';
 import { body, respond } from '../respond.js';
 
@@ -59,35 +56,6 @@ export function trackerRoutes(api: Hono, trackers: Record<TrackerId, TrackerServ
       if (!state) throw new TrackerError('Pick a state.');
       await pick(c.req.param('id')).moveTo(c.req.param('issue'), state, 'clicked in Cox');
     });
-  });
-}
-
-/** Teams setup (local, session-token API). */
-export function teamsRoutes(api: Hono, teams: TeamsService, humanName: () => string) {
-  api.get('/teams', (c) => c.json(teams.status()));
-  api.put('/teams/config', async (c) => {
-    const b = await body<Partial<TeamsConfig>>(c);
-    return respond(c, () => teams.updateConfig(b, humanName()));
-  });
-  api.put('/teams/secrets', async (c) => {
-    const b = await body<{ outgoingSecret?: string; workflowUrl?: string }>(c);
-    return respond(c, () => teams.setSecrets(b, humanName()));
-  });
-  api.post('/teams/test', (c) => respond(c, () => teams.test(humanName())));
-}
-
-/**
- * The Teams outgoing webhook, reachable through the public tunnel. No session token: the HMAC
- * signature (and the allow-list behind it) is the authentication.
- */
-export function teamsPublicRoutes(app: Hono, teams: TeamsService) {
-  app.post(TEAMS_INBOUND_PATH, bodyLimit({ maxSize: BODY_MAX, onError: (c) => c.json({ error: 'too large' }, 413) }), async (c) => {
-    const key = c.req.header('cf-connecting-ip') ?? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
-    if (!teams.allow(key)) return c.json({ error: 'Too many requests' }, 429);
-    const raw = Buffer.from(await c.req.arrayBuffer());
-    const res = teams.inbound(raw, c.req.header('authorization'));
-    c.header('cache-control', 'no-store');
-    return c.json(res.body, res.status as 200);
   });
 }
 

@@ -1,5 +1,7 @@
 # Cox roadmap: trust, control and daily use
 
+> **Scope change (0.0.6):** Cox is now a local, single-developer tool, shared only through the config committed in the repo. Schedules and triggers, background mode (`cox daemon`), the morning brief and digest, Slack/Teams/email webhooks, Microsoft Teams intake, the shared team room, phone approvals (tunnel), Sentry incident autopilot and parallel builders were removed. Plans for them below are kept for history only.
+
 > What comes after P4: see the [platform plan](platform-plan.md) (intake, proof, knowledge, team, engine, cloud).
 
 Goal: people can comfortably let their bots work unattended. Security comes first.

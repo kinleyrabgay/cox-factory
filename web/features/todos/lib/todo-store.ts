@@ -18,7 +18,7 @@ export const useTodoStore = create<TodoState>((set) => ({
     try {
       set({ todos: await request<Todo[]>("GET", "/todos"), loaded: true })
     } catch {
-      // Older servers have no todos; members can't read them. Show none.
+      // Older servers have no todos. Show none.
       set({ loaded: true })
     }
   },

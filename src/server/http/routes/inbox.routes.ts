@@ -47,7 +47,7 @@ export function feedRoutes(app: Hono, hub: Hub) {
         return true;
       };
       const client = {
-        guest: true,
+        watcher: true,
         send(raw: string) {
           const msg = JSON.parse(raw) as ServerMessage;
           if (msg.kind === ServerMessageKind.Hello) {

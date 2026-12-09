@@ -11,10 +11,8 @@ import type { Notification } from './notification.js';
 import type { Settings } from './settings.js';
 import type { SecurityFinding } from './security.js';
 import type { McpSnapshot } from './mcp.js';
-import type { AutomationSnapshot } from './automation.js';
 import type { ContextStatus } from './context.js';
 import type { AccountUsage, UsageSummary } from './usage.js';
-import type { RoomPush } from './room.js';
 import type { BotQueue, QueueMap } from './queue.js';
 
 export type StatusMap = Record<string, { status: BotStatus; activity?: string }>;
@@ -31,7 +29,6 @@ export type StateEvent =
   | { type: typeof StateType.Requirements; requirements: RequirementsPack[] }
   | { type: typeof StateType.Config; config: Config }
   | { type: typeof StateType.Mcp; mcp: McpSnapshot }
-  | { type: typeof StateType.Automation; automation: AutomationSnapshot }
   | { type: typeof StateType.Context; context: ContextStatus; /** Multi-repo workspaces: which repo (unset = primary). */ repo?: string };
 
 export interface HelloMessage {
@@ -60,7 +57,6 @@ export type ServerMessage =
   | { kind: typeof ServerMessageKind.Account; account: AccountUsage | null }
   /** New or updated notification (e.g. answered). */
   | { kind: typeof ServerMessageKind.Notification; notification: Notification }
-  | { kind: typeof ServerMessageKind.Room; room: RoomPush }
   | { kind: typeof ServerMessageKind.Queue; botId: string; queue: BotQueue }
   | { kind: typeof ServerMessageKind.EventsRemoved; seqs: number[] };
 

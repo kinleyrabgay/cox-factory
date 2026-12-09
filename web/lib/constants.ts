@@ -14,8 +14,6 @@ export const View = {
   Work: "work",
   /** The repo map bots read: modules, cards and dependencies. */
   Context: "context",
-  /** Schedules and triggers that run the team without the human. */
-  Automation: "automation",
   /** The GitHub Project board (was "Board"). */
   Github: "github",
   Sentry: "sentry",
@@ -60,8 +58,6 @@ export const GoalTab = {
   Timeline: "timeline",
   /** Proof of work: recording, before/after, quality checks. */
   Proof: "proof",
-  /** Team room comments on the goal and its plan. */
-  Discussion: "discussion",
 } as const
 export type GoalTab = ValueOf<typeof GoalTab>
 

@@ -5,7 +5,7 @@ import { HOST_MCP_SERVER } from '../config/constants.js';
 import { tokenMatches } from '../http/auth.js';
 import type { HostToolDef } from './provider.js';
 
-/** Path the bridge is served on (local only: the tunnel guard 404s it). */
+/** Path the bridge is served on (local only). */
 export const HOST_BRIDGE_PATH = '/__cox/mcp';
 
 type JsonRpcId = string | number | null;

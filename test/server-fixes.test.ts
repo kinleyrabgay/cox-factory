@@ -5,27 +5,9 @@ import path from 'node:path';
 import { Hono } from 'hono';
 import { describe, expect, it, vi } from 'vitest';
 import { changedFiles } from '../src/server/git/goal-git.js';
-import { cleanTeamsText } from '../src/server/intake/teams/teams.service.js';
-import { teamsPublicRoutes } from '../src/server/http/routes/intake.routes.js';
-import { RoomService } from '../src/server/room/room.service.js';
 import { UploadStore } from '../src/server/services/upload.store.js';
 
 const tmp = (p: string) => fs.mkdtempSync(path.join(os.tmpdir(), p));
-
-describe('teams entity decoding', () => {
-  it('leaves out-of-range code points alone', () => {
-    expect(cleanTeamsText('a &#99999999; b &#x110000; c &#65;')).toBe('a &#99999999; b &#x110000; c A');
-  });
-});
-
-describe('teams inbound body limit', () => {
-  it('rejects an oversized body with 413', async () => {
-    const app = new Hono();
-    teamsPublicRoutes(app, { allow: () => true, inbound: () => ({ status: 200, body: {} }) } as never);
-    const res = await app.request('/teams/inbound', { method: 'POST', body: 'x'.repeat(70 * 1024) });
-    expect(res.status).toBe(413);
-  });
-});
 
 describe('upload store', () => {
   it('keeps a file named meta.json apart from the metadata', () => {
@@ -56,27 +38,3 @@ describe('changedFiles with non-ASCII names', () => {
   });
 });
 
-describe('room tunnel races', () => {
-  it('stops a tunnel that resolves after disable', async () => {
-    const dir = tmp('room-');
-    const stop = vi.fn();
-    let resolve!: (t: unknown) => void;
-    const room = new RoomService({
-      file: path.join(dir, 'room.json'),
-      port: 4317,
-      secret: { get: () => 's', rotate: () => {} },
-      owner: () => ({ name: 'K', email: 'k@e.com' }),
-      startTunnel: () => new Promise((r) => (resolve = r)) as never,
-      listenLan: async () => ({ close: () => {} }),
-      audit: () => {},
-      interfaces: () => [],
-    });
-    room.setEnabled(true);
-    const p = room.enableTunnel();
-    room.disableTunnel();
-    resolve({ url: 'https://x.trycloudflare.com', stop, onExit: () => {} });
-    const st = await p;
-    expect(stop).toHaveBeenCalled();
-    expect(st.tunnel.state).toBe('off');
-  });
-});

@@ -12,12 +12,9 @@ import { Button } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { Separator } from "@/components/ui/separator"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
-import { NextRunPill } from "@/features/automation/components/next-run-pill"
 import { UsageMeter } from "@/features/usage/components/usage-meter"
 import { InboxButton } from "@/features/inbox/components/inbox-button"
 import { PAGE_ACTIONS_ID } from "./page-actions"
-import { RoomGuards, RoomPresence } from "@/features/room/components/room-presence"
-import { useCanDecide, useIsMember } from "@/features/room/lib/room-store"
 
 /** A floating, translucent group over the canvas. */
 const PILL = "pointer-events-auto rounded-full border bg-background/85 p-1.5 shadow-sm backdrop-blur-md"
@@ -33,8 +30,6 @@ export function TopBar({ floating = false }: { floating?: boolean }) {
   const setView = useAppStore((s) => s.setView)
   const anyBusy = useAppStore((s) => Object.values(s.statuses).some((st) => isBusy(st.status)))
   const needs = useNeedsYou()
-  const member = useIsMember()
-  const canStop = useCanDecide()
   const { label, description, icon: Icon } = VIEW_META[view]
 
   return (
@@ -54,7 +49,7 @@ export function TopBar({ floating = false }: { floating?: boolean }) {
       <div id={PAGE_ACTIONS_ID} className={cn("ml-auto flex items-center gap-2 empty:hidden", floating && "pointer-events-auto")} />
 
       <div className={cn("flex items-center gap-1.5", !floating && "ml-auto [#page-actions:not(:empty)+&]:ml-0", floating && PILL)}>
-        {/* One status cluster: what needs you, the next run, usage and alerts. Each widget drops its own pill. */}
+        {/* One status cluster: what needs you, usage and alerts. Each widget drops its own pill. */}
         <div className="flex h-9 items-center gap-0.5 rounded-full border bg-surface px-1 [&>button:not(.tone-soft)]:h-7 [&>button:not(.tone-soft)]:border-0 [&>button:not(.tone-soft)]:bg-transparent [&>button:not(.tone-soft)]:shadow-none">
           {needs.total > 0 && view !== View.Inbox && (
             <button
@@ -69,26 +64,14 @@ export function TopBar({ floating = false }: { floating?: boolean }) {
               <InboxIcon className="size-3.5 opacity-70" />
             </button>
           )}
-          {view !== View.Automation && !member && (
-            <ErrorBoundary label="Next run" compact fallback={null}>
-              <NextRunPill />
-            </ErrorBoundary>
-          )}
-          {!member && (
-            <ErrorBoundary label="Usage" compact fallback={null}>
-              <UsageMeter />
-            </ErrorBoundary>
-          )}
+          <ErrorBoundary label="Usage" compact fallback={null}>
+            <UsageMeter />
+          </ErrorBoundary>
           <ErrorBoundary label="Alerts" compact fallback={null}>
             <InboxButton />
           </ErrorBoundary>
         </div>
-        {/* Optional widgets: a failure in one hides it, never the whole app. */}
-        <ErrorBoundary label="Team room" compact fallback={null}>
-          <RoomPresence />
-          <RoomGuards />
-        </ErrorBoundary>
-        {anyBusy && canStop && (
+        {anyBusy && (
           <Button variant="outline" size="sm" className="tone-danger tone-text" onClick={() => send({ type: ClientMessageType.Stop })}>
             <OctagonXIcon data-icon="inline-start" /> Stop all
           </Button>

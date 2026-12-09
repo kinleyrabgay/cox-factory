@@ -356,7 +356,7 @@ cox-factory/
 
 ## 🧱 Part of Cox
 
-cox-factory is the built-in factory of **[Cox](https://github.com/kinleyrabgay/coxswain)**, a local control room for AI coding agents: live tool calls, approvals, schedules, GitHub and Sentry hand-offs, one-click PRs. It also works on its own in plain Claude Code, as described above.
+cox-factory is the built-in factory of **[Cox](https://github.com/kinleyrabgay/coxswain)**, a local control room for AI coding agents: live tool calls, approvals, GitHub and Sentry hand-offs, one-click PRs. It also works on its own in plain Claude Code, as described above.
 
 Inside Cox, every goal started from the web UI, the CLI or Claude Code runs on the factory. Cox installs these skills into the project's skill library (everything except `cox-mode` and `cox-lite`: in Cox the goal runner is the Lead) and gives each bot its role's skills, so they show in the web UI's `/` menu; `cox skill sync` pulls in updates without touching skills you edited. Beyond that: bots read the same `.cox/blueprint/`, the Planner opens with a readback, each goal keeps an editable `.plans/<goal>/` folder (the **Plan** tab, or `cox goal plan <id> --edit`), QA and the final report check intent, and `guard.mjs` runs in Cox's approval gate. `cox blueprint init` starts a blueprint from the same stack presets.
 

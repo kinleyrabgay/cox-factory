@@ -1,7 +1,13 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { MoonIcon, PlusIcon, SearchIcon, SettingsIcon, SunIcon } from "lucide-react"
+import {
+  MoonIcon,
+  PlusIcon,
+  SearchIcon,
+  SettingsIcon,
+  SunIcon,
+} from "lucide-react"
 import { useTheme } from "next-themes"
 import { toast } from "sonner"
 import type { ProjectSummary } from "@shared"
@@ -12,7 +18,11 @@ import { useNeedsYou } from "@/hooks/use-needs-you"
 import { cn } from "@/lib/utils"
 import { LogoMark } from "@/components/kit/logo"
 import { ToneDot } from "@/components/kit/badge"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 /** One square rail button with a tooltip on the right. */
 function RailButton({
@@ -53,9 +63,9 @@ function RailButton({
 /**
  * The left rail: Home, every project as a tile (this one ringed in brand), new project, then
  * search, settings, theme and the live status. Picking another project opens its server, as the
- * project switcher does. Teammates in a shared room see only this project.
+ * project switcher does.
  */
-export function ProjectRail({ member }: { member: boolean }) {
+export function ProjectRail() {
   const view = useAppStore((s) => s.view)
   const setView = useAppStore((s) => s.setView)
   const setPalette = useAppStore((s) => s.setPaletteOpen)
@@ -66,7 +76,6 @@ export function ProjectRail({ member }: { member: boolean }) {
   const [projects, setProjects] = useState<ProjectSummary[]>([])
 
   useEffect(() => {
-    if (member) return
     let live = true
     workspaceApi
       .list()
@@ -75,7 +84,7 @@ export function ProjectRail({ member }: { member: boolean }) {
     return () => {
       live = false
     }
-  }, [member])
+  }, [])
 
   const open = (p: ProjectSummary) => {
     if (p.current) return
@@ -87,7 +96,12 @@ export function ProjectRail({ member }: { member: boolean }) {
         toast.dismiss(pending)
         if (out.url) window.location.assign(out.url)
       })
-      .catch((e: Error) => toast.error(`Couldn't open ${ref}`, { id: pending, description: e.message }))
+      .catch((e: Error) =>
+        toast.error(`Couldn't open ${ref}`, {
+          id: pending,
+          description: e.message,
+        })
+      )
   }
 
   const settingsOn = view === View.Settings || view === View.Connections
@@ -102,7 +116,7 @@ export function ProjectRail({ member }: { member: boolean }) {
           <button
             type="button"
             aria-label="All workspaces"
-            onClick={() => !member && setView(View.Home)}
+            onClick={() => setView(View.Home)}
             className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           >
             <LogoMark className="size-8" />
@@ -127,44 +141,81 @@ export function ProjectRail({ member }: { member: boolean }) {
         >
           {p.name.slice(0, 1).toUpperCase()}
           {p.running && !p.current && (
-            <ToneDot tone="success" className="absolute -top-0.5 -right-0.5 size-2.5 ring-2 ring-sidebar" />
+            <ToneDot
+              tone="success"
+              className="absolute -top-0.5 -right-0.5 size-2.5 ring-2 ring-sidebar"
+            />
           )}
         </RailButton>
       ))}
-      {!member && (
-        <RailButton label="New project…" onClick={() => showSettings("workspace")} className="border border-dashed border-sidebar-border">
+      {
+        <RailButton
+          label="New project…"
+          onClick={() => showSettings("workspace")}
+          className="border border-dashed border-sidebar-border"
+        >
           <PlusIcon className="size-4" />
         </RailButton>
-      )}
+      }
 
       <div className="flex-1" />
 
-      <RailButton label="Search and commands (⌘K)" onClick={() => setPalette(true)}>
+      <RailButton
+        label="Search and commands (⌘K)"
+        onClick={() => setPalette(true)}
+      >
         <SearchIcon className="size-[18px]" />
       </RailButton>
-      {!member && (
+      {
         <RailButton
-          label={connections ? `Settings · ${connections} ${connections === 1 ? "integration needs" : "integrations need"} you` : "Settings"}
+          label={
+            connections
+              ? `Settings · ${connections} ${connections === 1 ? "integration needs" : "integrations need"} you`
+              : "Settings"
+          }
           active={settingsOn}
           onClick={() => setView(View.Settings)}
         >
           <SettingsIcon className="size-[18px]" />
-          {connections > 0 && <ToneDot tone="warning" className="absolute top-1.5 right-1.5 size-2 ring-2 ring-sidebar" />}
+          {connections > 0 && (
+            <ToneDot
+              tone="warning"
+              className="absolute top-1.5 right-1.5 size-2 ring-2 ring-sidebar"
+            />
+          )}
         </RailButton>
-      )}
+      }
       <RailButton
-        label={resolvedTheme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+        label={
+          resolvedTheme === "dark"
+            ? "Switch to light theme"
+            : "Switch to dark theme"
+        }
         onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
       >
-        {resolvedTheme === "dark" ? <SunIcon className="size-[18px]" /> : <MoonIcon className="size-[18px]" />}
+        {resolvedTheme === "dark" ? (
+          <SunIcon className="size-[18px]" />
+        ) : (
+          <MoonIcon className="size-[18px]" />
+        )}
       </RailButton>
       <Tooltip>
         <TooltipTrigger asChild>
-          <span className="grid size-9 place-items-center" aria-label={connected ? "Live" : "Reconnecting"}>
-            <ToneDot tone={connected ? "success" : "danger"} pulse={!connected} />
+          <span
+            className="grid size-9 place-items-center"
+            aria-label={connected ? "Live" : "Reconnecting"}
+          >
+            <ToneDot
+              tone={connected ? "success" : "danger"}
+              pulse={!connected}
+            />
           </span>
         </TooltipTrigger>
-        <TooltipContent side="right">{connected ? "Connected to the Cox server" : "Server unreachable — retrying"}</TooltipContent>
+        <TooltipContent side="right">
+          {connected
+            ? "Connected to the Cox server"
+            : "Server unreachable — retrying"}
+        </TooltipContent>
       </Tooltip>
     </nav>
   )

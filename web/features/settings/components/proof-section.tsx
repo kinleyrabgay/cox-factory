@@ -124,31 +124,6 @@ export function QualitySection() {
   )
 }
 
-/** Incident autopilot: whether a fix may open its PR without you, and how sure it must be. */
-export function AutopilotSettingsSection() {
-  const { value, update, status } = useSettingsSection("autopilot")
-  if (!value) return <SettingsCard id={SettingsSection.Autopilot}>{null}</SettingsCard>
-  return (
-    <SettingsCard id={SettingsSection.Autopilot} aside={<SaveIndicator status={status} />}>
-      <div className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          Add a Sentry trigger with <span className="font-medium text-foreground">run autopilot</span> (Automation), or press Run autopilot on an issue. The team reproduces the error and writes a
-          failing test; Cox checks it fails before and passes after the fix, then scores its confidence.
-        </p>
-        <Row id="ap-auto" label="Allow PRs without me" hint="Off: every autopilot fix waits for you to review and open the PR. On: triggers set to “open the PR when confident” may open it on their own.">
-          <Switch id="ap-auto" checked={value.allowAutoPr} onCheckedChange={(allowAutoPr) => update({ allowAutoPr })} />
-        </Row>
-        <NumberRow id="ap-min" label="Minimum confidence" hint="A fix needs at least this score (0–100) and a test verified fail → pass." value={value.minConfidence} min={0} max={100} disabled={!value.allowAutoPr} onCommit={(minConfidence) => update({ minConfidence })} nested />
-        {value.allowAutoPr && (
-          <Callout tone="warning" title="PRs can open while you're away">
-            Only from triggers you set to open the PR when confident, and only after the failing test is verified on both commits. Every auto-opened PR is in the Audit log.
-          </Callout>
-        )}
-      </div>
-    </SettingsCard>
-  )
-}
-
 /** A quality check: on/off inline, its thresholds in a sheet. */
 function Check({ id, label, hint, on, onChange, children }: { id: string; label: string; hint: string; on: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
   return (

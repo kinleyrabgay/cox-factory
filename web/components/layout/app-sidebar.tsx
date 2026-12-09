@@ -54,8 +54,6 @@ import { useGithubStore } from "@/features/github/lib/github-store"
 import { myOpenCount } from "@/features/github/lib/board-view"
 import { useFindingCounts } from "@/features/security/hooks/use-finding-counts"
 import { cn } from "@/lib/utils"
-import { useIsMember } from "@/features/room/lib/room-store"
-import { OWNER_ONLY_VIEWS } from "@/features/room/components/room-presence"
 import { RepoSwitcher } from "@/features/workspaces/components/repo-switcher"
 import { ProjectSwitcher } from "@/features/workspaces/components/project-switcher"
 import { ProjectRail } from "@/features/workspaces/components/project-rail"
@@ -65,57 +63,58 @@ import {
 } from "@/features/settings/components/settings-sidebar"
 
 export function AppSidebar() {
-  // Teammates in the team room: no owner-only pages (sources on the owner's tokens, settings) or skill editing.
-  const member = useIsMember()
   const view = useAppStore((s) => s.view)
-  const settings =
-    !member && (view === View.Settings || view === View.Connections)
+  const settings = view === View.Settings || view === View.Connections
   return (
-    <Sidebar variant="inset" collapsible="icon" className="p-0 [&>[data-slot=sidebar-inner]]:flex-row">
-      <ProjectRail member={member} />
+    <Sidebar
+      variant="inset"
+      collapsible="icon"
+      className="p-0 [&>[data-slot=sidebar-inner]]:flex-row"
+    >
+      <ProjectRail />
       <div className="flex min-w-0 flex-1 flex-col gap-2 py-2 pr-1 pl-1.5 group-data-[collapsible=icon]:p-2">
-      <SidebarHeader className="gap-1.5 pb-1">
-        <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col">
-          <div className="min-w-0 flex-1 group-data-[collapsible=icon]:flex-none">
-            <ProjectSwitcher member={member} />
+        <SidebarHeader className="gap-1.5 pb-1">
+          <div className="flex items-center gap-1 group-data-[collapsible=icon]:flex-col">
+            <div className="min-w-0 flex-1 group-data-[collapsible=icon]:flex-none">
+              <ProjectSwitcher />
+            </div>
+            {/* The rail carries search and Home; these come back when the sidebar collapses to icons. */}
+            <div className="hidden group-data-[collapsible=icon]:flex">
+              <HeaderActions />
+            </div>
           </div>
-          {/* The rail carries search and Home; these come back when the sidebar collapses to icons. */}
-          <div className="hidden group-data-[collapsible=icon]:flex">
-            <HeaderActions member={member} />
-          </div>
-        </div>
-        {/* Multi-repo projects: which repo the board and map show (renders nothing on a plain folder). */}
-        {!settings && (
-          <ErrorBoundary label="Repo" compact fallback={null}>
-            <RepoSwitcher className="h-8 w-full max-w-none text-xs group-data-[collapsible=icon]:hidden [&>svg:last-child]:ml-auto" />
-          </ErrorBoundary>
-        )}
-      </SidebarHeader>
-      <SidebarContent className="gap-0">
-        {settings ? (
-          <ErrorBoundary label="Settings navigation" compact>
-            <SidebarGroup className="py-1">
-              <SettingsBackButton />
-            </SidebarGroup>
-            <SettingsSidebarNav />
-          </ErrorBoundary>
-        ) : (
-          <>
-            <ErrorBoundary label="Navigation" compact>
-              <PrimaryNav />
-              {!member && <SourcesNav />}
-              <OversightNav />
+          {/* Multi-repo projects: which repo the board and map show (renders nothing on a plain folder). */}
+          {!settings && (
+            <ErrorBoundary label="Repo" compact fallback={null}>
+              <RepoSwitcher className="h-8 w-full max-w-none text-xs group-data-[collapsible=icon]:hidden [&>svg:last-child]:ml-auto" />
             </ErrorBoundary>
-            <BotList />
-            {!member && <SkillLibrary />}
-          </>
-        )}
-      </SidebarContent>
-      {/* Settings, theme and the live status sit on the rail; collapsed to icons, they come back here. */}
-      <SidebarFooter className="hidden group-data-[collapsible=icon]:flex">
-        {!member && !settings && <SettingsNav />}
-        <FooterStatus />
-      </SidebarFooter>
+          )}
+        </SidebarHeader>
+        <SidebarContent className="gap-0">
+          {settings ? (
+            <ErrorBoundary label="Settings navigation" compact>
+              <SidebarGroup className="py-1">
+                <SettingsBackButton />
+              </SidebarGroup>
+              <SettingsSidebarNav />
+            </ErrorBoundary>
+          ) : (
+            <>
+              <ErrorBoundary label="Navigation" compact>
+                <PrimaryNav />
+                <SourcesNav />
+                <OversightNav />
+              </ErrorBoundary>
+              <BotList />
+              <SkillLibrary />
+            </>
+          )}
+        </SidebarContent>
+        {/* Settings, theme and the live status sit on the rail; collapsed to icons, they come back here. */}
+        <SidebarFooter className="hidden group-data-[collapsible=icon]:flex">
+          {!settings && <SettingsNav />}
+          <FooterStatus />
+        </SidebarFooter>
       </div>
       <SidebarRail />
     </Sidebar>
@@ -123,7 +122,7 @@ export function AppSidebar() {
 }
 
 /** Search (⌘K) and back to Home, as quiet icons beside the project switcher (Linear's header pattern). */
-function HeaderActions({ member }: { member: boolean }) {
+function HeaderActions() {
   const setPalette = useAppStore((s) => s.setPaletteOpen)
   const setView = useAppStore((s) => s.setView)
   return (
@@ -144,7 +143,7 @@ function HeaderActions({ member }: { member: boolean }) {
           Search and commands <Kbd className="ml-1">⌘K</Kbd>
         </TooltipContent>
       </Tooltip>
-      {!member && (
+      {
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -159,7 +158,7 @@ function HeaderActions({ member }: { member: boolean }) {
           </TooltipTrigger>
           <TooltipContent side="bottom">All workspaces</TooltipContent>
         </Tooltip>
-      )}
+      }
     </div>
   )
 }
@@ -172,12 +171,10 @@ function PrimaryNav() {
   const openTasks = useAppStore(
     (s) => s.tasks.filter((t) => t.status !== TaskStatus.Done).length
   )
-  const failedRuns = useAppStore((s) => s.automation?.failedSinceSeen ?? 0)
   const staleCards = useContextStore((s) =>
     s.status?.enabled ? s.status.cards.stale : 0
   )
-  const member = useIsMember()
-  const all: NavItem[] = [
+  const items: NavItem[] = [
     {
       view: View.Inbox,
       badge: needs.total,
@@ -198,14 +195,7 @@ function PrimaryNav() {
         staleCards > 0 &&
         `${staleCards} module ${staleCards === 1 ? "card is" : "cards are"} out of date`,
     },
-    {
-      view: View.Automation,
-      badge: failedRuns,
-      tone: "danger",
-      badgeLabel: `${failedRuns} automation ${failedRuns === 1 ? "run" : "runs"} failed`,
-    },
   ]
-  const items = member ? all.filter((i) => !OWNER_ONLY_VIEWS.has(i.view)) : all
   return (
     <SidebarGroup className="py-1">
       <SidebarGroupContent>
@@ -395,7 +385,12 @@ function BotList() {
   const selected = useAppStore((s) => s.selectedBot)
   const select = useAppStore((s) => s.select)
   // One line under the avatars: who is busy right now, and who waits on you.
-  const busy = bots.find((b) => statuses[b.id] && isBusy(statuses[b.id].status) && statuses[b.id].status !== BotStatus.Waiting)
+  const busy = bots.find(
+    (b) =>
+      statuses[b.id] &&
+      isBusy(statuses[b.id].status) &&
+      statuses[b.id].status !== BotStatus.Waiting
+  )
   const waiting = bots.find((b) => statuses[b.id]?.status === BotStatus.Waiting)
 
   return (
@@ -415,11 +410,18 @@ function BotList() {
                     onClick={() => select(b.id)}
                     className={cn(
                       "relative rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
-                      selected === b.id && "ring-2 ring-brand ring-offset-2 ring-offset-sidebar"
+                      selected === b.id &&
+                        "ring-2 ring-brand ring-offset-2 ring-offset-sidebar"
                     )}
                   >
-                    <BotAvatar bot={b} showStatus className="size-7 rounded-lg text-sm" />
-                    {previews[b.id] && <GlobeIcon className="absolute -top-1 -right-1 size-3 rounded-full bg-sidebar text-info" />}
+                    <BotAvatar
+                      bot={b}
+                      showStatus
+                      className="size-7 rounded-lg text-sm"
+                    />
+                    {previews[b.id] && (
+                      <GlobeIcon className="absolute -top-1 -right-1 size-3 rounded-full bg-sidebar text-info" />
+                    )}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent side="right">{label}</TooltipContent>
@@ -431,13 +433,15 @@ function BotList() {
           <p className="text-xs leading-snug text-muted-foreground group-data-[collapsible=icon]:hidden">
             {busy && (
               <>
-                <span className="text-brand-ink">{busy.name}</span> {statuses[busy.id]?.activity ?? "working"}
+                <span className="text-brand-ink">{busy.name}</span>{" "}
+                {statuses[busy.id]?.activity ?? "working"}
               </>
             )}
             {busy && waiting && " · "}
             {waiting && (
               <>
-                <span className="text-warning-ink">{waiting.name}</span> needs you
+                <span className="text-warning-ink">{waiting.name}</span> needs
+                you
               </>
             )}
           </p>

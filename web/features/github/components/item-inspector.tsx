@@ -157,7 +157,6 @@ export function GithubItemInspector({ id }: { id: string }) {
             actions: true,
             directContent: "the card details",
             send: (input) => githubApi.handoff({ itemIds: [item.id], ...input }),
-            later: { source: "github", ids: [item.id], label: item.number ? `#${item.number}` : item.title },
             onDone: close,
           }}
         />

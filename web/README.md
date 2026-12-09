@@ -1,6 +1,6 @@
 # Cox web UI
 
-The control room in your browser: goals, the team, the inbox of things that need you, the board, context, automation, security and every integration. A Next.js + shadcn/ui app, built as a static export that the Cox server serves on `127.0.0.1`.
+The control room in your browser: goals, the team, the inbox of things that need you, the board, context, security and every integration. A Next.js + shadcn/ui app, built as a static export that the Cox server serves on `127.0.0.1`.
 
 - **How it's built:** [ARCHITECTURE.md](ARCHITECTURE.md)
 - **The whole system:** [root README → Architecture](../README.md#%EF%B8%8F-architecture)

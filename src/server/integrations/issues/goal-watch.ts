@@ -1,5 +1,5 @@
-import { GoalStatus } from '../../shared/enums.js';
-import type { Goal } from '../../shared/types/index.js';
+import { GoalStatus } from '../../../shared/enums.js';
+import type { Goal } from '../../../shared/types/index.js';
 
 /** What changed about a goal since the last look. */
 export type GoalChange =

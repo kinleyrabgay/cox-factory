@@ -15,7 +15,6 @@ import type { PermissionGate } from './permission-gate.js';
 import type { SessionStore } from './session-store.js';
 import type { BaToolHolder } from './tools/board.tools.js';
 import { buildHostTools } from './tools/index.js';
-import type { AutopilotReporter } from './tools/autopilot.tools.js';
 import { expandSkillCommands } from './skill-commands.js';
 import type { SecurityService } from '../security/security.service.js';
 import { toAttachment, type ResolvedAttachment, type UploadStore } from '../services/upload.store.js';
@@ -44,8 +43,6 @@ export interface TeamDeps {
   mcp?: McpService;
   /** Repo context: the map in every bot's instructions and the context_* tools. */
   context?: ContextService;
-  /** Incident autopilot (`autopilot_report` on autopilot goals). */
-  autopilot?: AutopilotReporter;
   /** Other providers (Codex, Gemini, OpenAI-compatible) for phase routing and fallbacks. */
   providers?: ProviderPool;
   /** A/B experiments: may change the bot's skills/prompt for runs inside goals. */
@@ -361,7 +358,6 @@ export class Team {
           security: this.deps.security,
           memory: project.memory,
           ...(repoMap && this.deps.context ? { context: this.deps.context.reader } : {}),
-          ...(this.deps.autopilot ? { autopilot: this.deps.autopilot } : {}),
           ...(this.deps.ba ? { ba: this.deps.ba } : {}),
           ...(workspace ? { repos: workspace.registry.ids(), primaryRepo: workspace.registry.primaryId } : {}),
           delegate: (to, instruction) => {

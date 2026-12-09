@@ -7,7 +7,6 @@ import type {
   Experiment,
   ExperimentResult,
   GoalOutcome,
-  IntegrationStatus,
   McpPreset,
   McpServerState,
   McpSnapshot,
@@ -44,13 +43,6 @@ export function settingsText(settings: Record<string, unknown>): string {
 export function infoText(i: { root: string; name: string; branch?: string; provider?: string; model?: string; config?: unknown; sharing?: unknown }): string {
   const head = [`  ${i.name}  ${i.root}`, i.branch ? `  branch ${i.branch}` : '', i.sharing ? `  sharing ${shown(i.sharing)}` : ''].filter(Boolean);
   return [...head, '', ...flatten(i.config).map(([k, v]) => `  ${k} = ${shown(v)}`)].join('\n');
-}
-
-/** Which integrations are set (never their values). */
-export function integrationsText(s: IntegrationStatus & Record<string, unknown>): string {
-  return Object.entries(s)
-    .map(([k, v]) => `  ${k.padEnd(10)} ${v === true ? 'set' : v === false ? 'not set' : shown(v)}`)
-    .join('\n');
 }
 
 /** Models the current provider offers. */
@@ -209,26 +201,6 @@ export function registerSettings(program: Command) {
       let v: Record<string, unknown> = {};
       for (const k of keys) v = await client.del<Record<string, unknown>>(`/settings/personal?key=${encodeURIComponent(k)}`);
       print(o, v, () => `  Reset ${keys.join(', ')}.`);
-    }),
-  );
-}
-
-/** `cox integrations`: which are set, and set them (values may come from stdin with `key=-`). */
-export function registerIntegrations(program: Command) {
-  const g = program.command('integrations').description('Slack, Teams, email and other integrations (secrets are write-only)');
-  common(g.command('show', { isDefault: true }).description('which integrations are set')).action(
-    run(async (o: Common) => {
-      const client = await connect(o);
-      const v = await client.get<IntegrationStatus & Record<string, unknown>>('/integrations');
-      print(o, v, () => integrationsText(v));
-    }),
-  );
-  common(g.command('set <pairs...>').description('e.g. slackWebhook=- (value from stdin) or smtp.host=smtp.example.com. Empty value clears.')).action(
-    run(async (pairs: string[], o: Common) => {
-      const client = await connect(o);
-      const patch = await resolveStdinValues(parsePairs(pairs), pairs);
-      const v = await client.request<IntegrationStatus & Record<string, unknown>>('PUT', '/integrations', patch);
-      print(o, v, () => `  Saved ${Object.keys(patch).join(', ')}.\n\n${integrationsText(v)}`);
     }),
   );
 }

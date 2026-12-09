@@ -2,19 +2,16 @@ import {
   BotIcon,
   CogIcon,
   PlugIcon,
-  CalendarClockIcon,
   FilePenLineIcon,
   GitPullRequestIcon,
   HandIcon,
   InboxIcon,
   SendIcon,
   ShieldIcon,
-  SmartphoneIcon,
   SquareTerminalIcon,
   TargetIcon,
   UploadIcon,
   UserIcon,
-  UsersIcon,
   WalletIcon,
   WorkflowIcon,
   type LucideIcon,
@@ -34,7 +31,6 @@ export const KIND_META: Record<AuditKind, { label: string; icon: LucideIcon }> =
   [AuditKind.Security]: { label: "Security", icon: ShieldIcon },
   [AuditKind.Settings]: { label: "Settings", icon: CogIcon },
   [AuditKind.Mcp]: { label: "MCP", icon: PlugIcon },
-  [AuditKind.Automation]: { label: "Automation", icon: CalendarClockIcon },
   [AuditKind.Goal]: { label: "Goal", icon: TargetIcon },
   [AuditKind.Intake]: { label: "Intake", icon: InboxIcon },
 }
@@ -46,10 +42,8 @@ export const ACTOR_META: Record<ActorType, { label: string; icon: LucideIcon; to
   [ActorType.Human]: { label: "You", icon: UserIcon, tone: "info" },
   [ActorType.Policy]: { label: "Policy", icon: ShieldIcon, tone: "neutral" },
   [ActorType.Session]: { label: "Session rule", icon: HandIcon, tone: "brand" },
-  [ActorType.Remote]: { label: "Remote", icon: SmartphoneIcon, tone: "warning" },
   [ActorType.Bot]: { label: "Bot", icon: BotIcon, tone: "success" },
   [ActorType.System]: { label: "Cox", icon: WorkflowIcon, tone: "neutral" },
-  [ActorType.External]: { label: "Teams", icon: UsersIcon, tone: "brand" },
 }
 
 export const AUDIT_PAGE_SIZE = 50

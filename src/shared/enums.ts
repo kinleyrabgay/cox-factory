@@ -97,9 +97,7 @@ export const AuditKind = {
   Goal: 'goal',
   /** A call to an external MCP server (Sentry, …). */
   Mcp: 'mcp',
-  /** Schedules and triggers: created, changed, fired. */
-  Automation: 'automation',
-  /** Work from outside: Teams messages, Linear/Jira writes, PR reviews. */
+  /** Work from outside: Linear/Jira writes, PR reviews. */
   Intake: 'intake',
 } as const;
 export type AuditKind = ValueOf<typeof AuditKind>;
@@ -112,14 +110,10 @@ export const ActorType = {
   Policy: 'policy',
   /** Allowed by an "Always allow" rule from earlier in this session. */
   Session: 'session',
-  /** The human, via remote (phone) approval. */
-  Remote: 'remote',
   /** A bot acting on its own. */
   Bot: 'bot',
-  /** Cox itself (workflow engine, scheduler, guards). */
+  /** Cox itself (workflow engine, guards). */
   System: 'system',
-  /** Someone in an outside tool (a Teams user on the allow-list). */
-  External: 'external',
 } as const;
 export type ActorType = ValueOf<typeof ActorType>;
 
@@ -285,8 +279,6 @@ export const HostTool = {
   ContextFind: 'context_find',
   ContextDeps: 'context_deps',
   ContextImpact: 'context_impact',
-  /** Autopilot goals: reproduced?, failing test (Cox verifies fail → pass). */
-  AutopilotReport: 'autopilot_report',
   BrowserOpen: 'browser_open',
   BrowserSnapshot: 'browser_snapshot',
   BrowserClick: 'browser_click',
@@ -366,8 +358,6 @@ export const ServerMessageKind = {
   BridgeCmd: 'bridge_cmd',
   Account: 'account',
   Notification: 'notification',
-  /** Shared team room: presence, comments, per-person notifications. */
-  Room: 'room',
   /** A bot's message queue, hold and steers changed. */
   Queue: 'queue',
   /** Chat events were deleted (chat history): drop them from the open chat. */
@@ -385,7 +375,6 @@ export const StateType = {
   Findings: 'findings',
   Config: 'config',
   Mcp: 'mcp',
-  Automation: 'automation',
   /** Repo context status (sync progress, card counts). */
   Context: 'context',
   /** Your personal todos for this project. */

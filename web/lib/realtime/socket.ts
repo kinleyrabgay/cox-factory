@@ -5,11 +5,8 @@ import { setFindings, useAppStore } from "@/lib/store/app-store"
 import { endSession } from "@/lib/session"
 import { handleServerMessage } from "./handlers"
 import { reportPresence, startPresence } from "./presence"
-import { roomApi } from "@/features/room/lib/room-api"
-import { isMember, useRoomStore } from "@/features/room/lib/room-store"
 
-/** Close codes: a team room member was removed, or the link stopped working. */
-const WS_REMOVED = 4403
+/** Close code: the session token stopped working. */
 const WS_UNAUTHORIZED = 4401
 
 let ws: WebSocket | null = null
@@ -34,12 +31,6 @@ export function connect() {
     .then((settings) => useAppStore.setState({ settings }))
     .catch(() => {})
 
-  // Team room: this person's mentions and comments (older servers don't have the route).
-  roomApi
-    .notifications()
-    .then((notifications) => useRoomStore.setState({ notifications }))
-    .catch(() => {})
-
   // Findings are pushed on change (StateType.Findings); fetch once so the badge is right from the start.
   securityApi
     .findings({})
@@ -59,12 +50,7 @@ export function connect() {
   ws.onclose = (e) => {
     ws = null
     useAppStore.setState({ connected: false })
-    // A teammate's access ended: say so instead of reconnecting forever.
-    if (e.code === WS_REMOVED || (e.code === WS_UNAUTHORIZED && isMember(useRoomStore.getState().me))) {
-      useRoomStore.setState({ removed: true })
-      return
-    }
-    // The owner's token was refused (Cox restarted): stop instead of retrying a dead token forever.
+    // The token was refused (Cox restarted): stop instead of retrying a dead token forever.
     if (e.code === WS_UNAUTHORIZED) {
       endSession()
       return

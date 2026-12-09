@@ -5,7 +5,7 @@ import type { HumanAudit } from '../../services/audit.service.js';
 import type { GoalRunner } from '../../workflow/goal-runner.js';
 import { body, respond } from '../respond.js';
 import { composeBrief, type GoalTemplateRepository } from '../../../core/repositories/goal-template.repository.js';
-import { designFromFields } from '../../autopilot/design.js';
+import { designFromFields } from '../../proof/design.js';
 
 /** Goals: start a run, and the human's controls over it (approve, request changes, pause/resume, cancel). */
 export function goalRoutes(app: Hono, goals: GoalRunner, audit: HumanAudit, templates?: GoalTemplateRepository) {

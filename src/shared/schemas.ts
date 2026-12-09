@@ -70,40 +70,6 @@ export const TaskSchema = z.object({
   updatedAt: z.string(),
 });
 
-/** Incident autopilot: a goal started from a Sentry issue that must reproduce, fail first, then pass. */
-export const GoalAutopilotSchema = z.object({
-  source: z.literal('sentry'),
-  issueId: z.string(),
-  shortId: z.string(),
-  title: z.string(),
-  permalink: z.string().optional(),
-  triggerId: z.string().optional(),
-  /** The trigger allows opening the PR without a human (still needs settings.autopilot.allowAutoPr and enough confidence). */
-  autoPr: z.boolean().default(false),
-  status: z.enum(['reproducing', 'reproduced', 'not_reproduced', 'needs_human', 'verified', 'unverified', 'pr_opened', 'ready']).default('reproducing'),
-  /** Reported by the bot (autopilot_report). */
-  reproduced: z.boolean().optional(),
-  how: z.string().optional(),
-  /** `repo`: workspaces, the repo the test is in (unset = the primary repo). */
-  test: z.object({ file: z.string(), command: z.string(), repo: z.string().optional() }).optional(),
-  /** Measured by Cox: the test fails on the starting commit and passes on the goal's branch. */
-  verification: z
-    .object({
-      failsOnBase: z.boolean().nullable(),
-      passesOnHead: z.boolean().nullable(),
-      at: z.string(),
-      detail: z.string().optional(),
-    })
-    .optional(),
-  confidence: z
-    .object({
-      score: z.number(),
-      at: z.string(),
-      factors: z.array(z.object({ label: z.string(), points: z.number(), max: z.number(), ok: z.boolean().nullable(), detail: z.string().optional() })),
-    })
-    .optional(),
-});
-
 /** "Implement design" goals: the design the Verify step compares the page against. */
 export const GoalDesignSchema = z.object({
   source: z.enum(['figma', 'upload']),
@@ -246,8 +212,6 @@ export const GoalSchema = z.object({
     .optional(),
   /** The human approved failing quality checks for this round. */
   proofOverride: z.object({ round: z.number(), at: z.string(), by: z.string() }).optional(),
-  /** Incident autopilot (Sentry → reproduce → failing test → fix → verify). */
-  autopilot: GoalAutopilotSchema.optional(),
   /** Design to match (Implement design goals). */
   design: GoalDesignSchema.optional(),
   /**
@@ -349,15 +313,6 @@ export const SettingsSchema = z.object({
     .prefault({}),
   worktrees: z.object({ enabled: z.boolean().default(true) }).default({ enabled: true }),
   audit: z.object({ retentionDays: z.number().int().min(1).default(90) }).default({ retentionDays: 90 }),
-  /** Daily summary sent to Slack/Teams webhooks (stored in local secrets). */
-  digest: z
-    .object({
-      enabled: z.boolean().default(false),
-      /** Local time, "HH:MM". */
-      time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('08:30'),
-      channels: z.array(z.enum(['slack', 'teams'])).default(['slack']),
-    })
-    .prefault({}),
   /** Repo context: the module map and cards bots read instead of exploring. */
   context: z
     .object({
@@ -416,15 +371,6 @@ export const SettingsSchema = z.object({
       design: z.boolean().default(true),
       /** Design match score (0–100) below which the check fails. */
       minDesignMatch: z.number().min(0).max(100).default(70),
-    })
-    .prefault({}),
-  /** Incident autopilot (Sentry triggers with "Autopilot"). */
-  autopilot: z
-    .object({
-      /** Allow autopilot to open a PR without a human. Off by default: it always stops for you. */
-      allowAutoPr: z.boolean().default(false),
-      /** Confidence (0–100) a fix needs before a PR may open on its own. */
-      minConfidence: z.number().min(0).max(100).default(80),
     })
     .prefault({}),
   /** Where Browse skills searches. A private registry is just another `index` URL. */
@@ -531,82 +477,3 @@ export const McpFileSchema = z.object({
   servers: z.record(z.string().regex(MCP_NAME, 'letters, digits, - and _ only'), McpFileEntrySchema).default({}),
 });
 
-const HHMM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'use HH:MM');
-const RunnerSchema = z.enum(['local', 'cloud']).default('local');
-
-export const AutomationActionSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('goal'),
-    brief: z.string().min(1, 'Describe the goal'),
-    title: z.string().optional(),
-    templateId: z.string().optional(),
-    fields: z.record(z.string(), z.string()).optional(),
-    budgetUsd: z.number().positive().optional(),
-    autoBuild: z.boolean().optional(),
-  }),
-  z.object({ type: z.literal('message'), botId: z.string().min(1), text: z.string().min(1, 'Write the message') }),
-  z.object({
-    type: z.literal('handoff'),
-    source: z.enum(['github', 'sentry', 'linear', 'jira']),
-    ids: z.array(z.string()).min(1, 'Pick at least one item'),
-    botId: z.string().optional(),
-    note: z.string().optional(),
-  }),
-]);
-
-export const ScheduleSchema = z.object({
-  id: z.string(),
-  name: z.string().min(1).max(120),
-  enabled: z.boolean().default(true),
-  when: z.discriminatedUnion('type', [
-    z.object({ type: z.literal('once'), at: z.string().datetime({ offset: true }) }),
-    z.object({ type: z.literal('cron'), cron: z.string().min(9), label: z.string() }),
-  ]),
-  action: AutomationActionSchema,
-  runner: RunnerSchema,
-  createdAt: z.string(),
-  createdBy: z.string().optional(),
-  owner: z.object({ name: z.string(), email: z.string() }).optional(),
-});
-export const SchedulesFileSchema = z.object({ schedules: z.array(ScheduleSchema).default([]) });
-
-export const TriggerSchema = z.object({
-  id: z.string(),
-  name: z.string().min(1).max(120),
-  enabled: z.boolean().default(true),
-  when: z.discriminatedUnion('source', [
-    z.object({
-      source: z.literal('sentry'),
-      event: z.enum(['new_issue', 'spike']),
-      level: z.enum(['fatal', 'error', 'warning']).optional(),
-      project: z.string().optional(),
-      /** spike: events in the last `windowMin` minutes ≥ `factor` × the window before, and at least `minEvents`. */
-      spike: z.object({ factor: z.number().min(1.5).max(100).default(3), windowMin: z.number().int().min(10).max(1440).default(60), minEvents: z.number().int().min(1).default(10) }).optional(),
-    }),
-    z.object({ source: z.literal('github'), event: z.literal('card_moved'), toColumn: z.string().min(1) }),
-    z.object({ source: z.literal('goal'), event: z.literal('failed') }),
-    z.object({ source: z.literal('linear'), event: z.literal('issue_moved'), toState: z.string().min(1) }),
-    z.object({ source: z.literal('jira'), event: z.literal('issue_moved'), toState: z.string().min(1) }),
-  ]),
-  then: z.object({
-    type: z.enum(['handoff', 'goal', 'message', 'notify', 'autopilot']),
-    botId: z.string().optional(),
-    planOnly: z.boolean().default(true),
-    /** Autopilot: may open the PR on its own when confident enough (also needs settings.autopilot.allowAutoPr). */
-    autoPr: z.boolean().optional(),
-    channel: z.enum(['inbox', 'slack', 'teams']).optional(),
-    text: z.string().optional(),
-  }),
-  limits: z
-    .object({
-      maxRunsPerDay: z.number().int().min(1).max(100).default(3),
-      budgetUsd: z.number().positive().optional(),
-      quietHours: z.object({ from: HHMM, to: HHMM }).optional(),
-    })
-    .prefault({}),
-  runner: RunnerSchema,
-  createdAt: z.string(),
-  createdBy: z.string().optional(),
-  owner: z.object({ name: z.string(), email: z.string() }).optional(),
-});
-export const TriggersFileSchema = z.object({ triggers: z.array(TriggerSchema).default([]) });

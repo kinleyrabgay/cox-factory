@@ -3,15 +3,12 @@
 import { useMemo, useState } from "react"
 import { ArrowRightIcon, FileTextIcon, LinkIcon, Loader2Icon, PlusIcon, SparklesIcon, XIcon } from "lucide-react"
 import { toast } from "sonner"
-import type { Bot, HandoffAction, HandoffResult, ScheduleWhen } from "@shared"
+import type { Bot, HandoffAction, HandoffResult } from "@shared"
 import { cn } from "@/lib/utils"
 import { BotTab, View } from "@/lib/constants"
-import { automationApi, filesApi } from "@/lib/api/endpoints"
+import { filesApi } from "@/lib/api/endpoints"
 import { fileTokens, isUrl, noteText, removeFileToken, targetBot } from "@/lib/handoff"
 import { useAppStore } from "@/lib/store/app-store"
-import { Segmented } from "@/components/kit/segmented"
-import { ScheduleChip } from "@/features/automation/components/schedule-chip"
-import { formatAt } from "@/features/automation/lib/format"
 import { BotAvatar } from "@/components/shared/bot-avatar"
 import { fuzzyScore, MentionTextarea, type MentionTrigger } from "@/components/shared/mention-textarea"
 import { Button } from "@/components/ui/button"
@@ -59,15 +56,13 @@ export interface HandoffFormProps {
   onDone?: () => void
   autoFocus?: boolean
   className?: string
-  /** Where the work comes from, to offer "Later" (a scheduled hand-off). */
-  later?: { source: "github" | "sentry" | "linear" | "jira"; ids: string[]; label: string }
 }
 
 /**
  * Who takes the work, what they should know (note, `@files`, links), and what happens next.
  * Used for GitHub cards and Sentry issues, inline in a details panel or in a multi-select dialog.
  */
-export function HandoffForm({ actions = false, send, count, directContent = "the details", newBot, onDone, autoFocus = false, className, later }: HandoffFormProps) {
+export function HandoffForm({ actions = false, send, count, directContent = "the details", newBot, onDone, autoFocus = false, className }: HandoffFormProps) {
   const bots = useAppStore((s) => s.bots)
   const ba = useAppStore((s) => s.info?.config.mode === "ba") && actions
   const hasAsana = useAppStore((s) => !!s.info?.config.links.some((l) => l.kind === "asana"))
@@ -80,13 +75,6 @@ export function HandoffForm({ actions = false, send, count, directContent = "the
   const [links, setLinks] = useState<string[]>([])
   const [link, setLink] = useState("")
   const [busy, setBusy] = useState(false)
-  const [timing, setTiming] = useState<"now" | "later">("now")
-  const [when, setWhen] = useState<ScheduleWhen>(() => {
-    const d = new Date()
-    d.setDate(d.getDate() + 1)
-    d.setHours(9, 0, 0, 0)
-    return { type: "once", at: d.toISOString() }
-  })
   const [creating, setCreating] = useState(false)
 
   // A `/bot` typed in the note wins over the chip, so keyboard users never need the mouse.
@@ -135,31 +123,8 @@ export function HandoffForm({ actions = false, send, count, directContent = "the
     setLink("")
   }
 
-  const scheduleLater = async () => {
-    if (!later || !target) return
-    const note = [noteText(text, typed), ...files.map((f) => `@${f}`), ...links].filter(Boolean).join("\n")
-    setBusy(true)
-    try {
-      await automationApi.createSchedule({
-        name: `Hand off ${later.label} to ${target.name}`.slice(0, 120),
-        when,
-        action: { type: "handoff", source: later.source, ids: later.ids, botId: target.id, ...(note ? { note } : {}) },
-      })
-      toast.success(when.type === "once" ? `Hand-off scheduled for ${formatAt(when.at)}` : `Hand-off scheduled: ${when.label}`)
-      setText("")
-      setLinks([])
-      setLink("")
-      onDone?.()
-    } catch (e) {
-      toast.error((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
   const submit = async () => {
     if (!count || !target || busy) return
-    if (later && timing === "later") return scheduleLater()
     setBusy(true)
     try {
       const pending = link.trim() && isUrl(link) ? [...links, link.trim()] : links
@@ -329,22 +294,6 @@ export function HandoffForm({ actions = false, send, count, directContent = "the
         )}
       </div>
 
-      {later && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented<"now" | "later">
-            size="sm"
-            aria-label="When"
-            value={timing}
-            onChange={setTiming}
-            options={[
-              { value: "now", label: "Now" },
-              { value: "later", label: "Later" },
-            ]}
-          />
-          {timing === "later" && <ScheduleChip when={when} onChange={setWhen} />}
-        </div>
-      )}
-
       <div className="flex flex-wrap items-center gap-3 border-t pt-4">
         <div className="min-w-0 flex-1 text-xs text-muted-foreground">
           {startsGoal ? (
@@ -366,7 +315,7 @@ export function HandoffForm({ actions = false, send, count, directContent = "the
         </div>
         <Button onClick={submit} disabled={!count || !target || busy}>
           {busy ? <Loader2Icon className="animate-spin" data-icon="inline-start" /> : null}
-          {later && timing === "later" ? "Schedule hand-off" : <>{ba ? "Send to" : "Hand to"} {target?.name ?? "bot"}</>} <ArrowRightIcon data-icon="inline-end" />
+          {ba ? "Send to" : "Hand to"} {target?.name ?? "bot"} <ArrowRightIcon data-icon="inline-end" />
         </Button>
       </div>
 

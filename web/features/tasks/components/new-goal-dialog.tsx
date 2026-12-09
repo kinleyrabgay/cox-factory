@@ -1,14 +1,11 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { WhenPicker } from "@/features/automation/components/when-picker"
-import { formatAt } from "@/features/automation/lib/format"
-import { BugIcon, CalendarClockIcon, FilePenLineIcon, FilePlusIcon, LayersIcon, PackageIcon, PaletteIcon, PlugIcon, RocketIcon, ShuffleIcon, SirenIcon, SmartphoneIcon, SparklesIcon, type LucideIcon } from "lucide-react"
+import { BugIcon, FilePenLineIcon, FilePlusIcon, LayersIcon, PackageIcon, PaletteIcon, PlugIcon, RocketIcon, ShuffleIcon, SirenIcon, SmartphoneIcon, SparklesIcon, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
-import { SecurityReviewMode, type GoalTemplate, type GoalTemplateList, type ScheduleWhen } from "@shared"
+import { SecurityReviewMode, type GoalTemplate, type GoalTemplateList } from "@shared"
 import { cn } from "@/lib/utils"
-import { automationApi, goalApi, goalTemplateApi } from "@/lib/api/endpoints"
+import { goalApi, goalTemplateApi } from "@/lib/api/endpoints"
 import { useAppStore } from "@/lib/store/app-store"
 import { ReviewModeSelect } from "@/features/security/components/review-mode-select"
 import { REVIEW_MODE_META } from "@/features/security/constants"
@@ -46,13 +43,6 @@ function NewGoalForm({ onDone, initialBrief }: { onDone: () => void; initialBrie
   const [budget, setBudget] = useState("")
   const [review, setReview] = useState<SecurityReviewMode | null>(null)
   const [busy, setBusy] = useState(false)
-  const [scheduling, setScheduling] = useState(false)
-  const [when, setWhen] = useState<ScheduleWhen>(() => {
-    const d = new Date()
-    d.setDate(d.getDate() + 1)
-    d.setHours(9, 0, 0, 0)
-    return { type: "once", at: d.toISOString() }
-  })
 
   useEffect(() => {
     goalTemplateApi
@@ -89,33 +79,6 @@ function NewGoalForm({ onDone, initialBrief }: { onDone: () => void; initialBrie
       toast.success(`${goal.id} started`, { description: "The Planner is breaking it into tasks." })
     } catch (err) {
       toast.error((err as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  /** Same goal, started by a schedule instead of now. */
-  const scheduleGoal = async () => {
-    const what = brief.trim() || template?.name || ""
-    if (!what || busy || budgetBad) return
-    setBusy(true)
-    try {
-      await automationApi.createSchedule({
-        name: (title.trim() || (template ? `${template.name}: ${Object.values(fields)[0] ?? ""}` : what)).slice(0, 120),
-        when,
-        action: {
-          type: "goal",
-          brief: what,
-          ...(title.trim() ? { title: title.trim() } : {}),
-          ...(template ? { templateId: template.id, fields } : {}),
-          ...(budgetUsd ? { budgetUsd } : {}),
-        },
-      })
-      toast.success(when.type === "once" ? `Goal scheduled for ${formatAt(when.at)}` : `Goal scheduled: ${when.label}`)
-      setScheduling(false)
-      onDone()
-    } catch (e) {
-      toast.error((e as Error).message)
     } finally {
       setBusy(false)
     }
@@ -220,20 +183,6 @@ function NewGoalForm({ onDone, initialBrief }: { onDone: () => void; initialBrie
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-        <Popover open={scheduling} onOpenChange={setScheduling}>
-          <PopoverTrigger asChild>
-            <Button type="button" variant="outline" disabled={!ready || busy || budgetBad}>
-              <CalendarClockIcon data-icon="inline-start" /> Schedule…
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" className="w-80 space-y-3 p-3">
-            <p className="text-sm font-medium">Start this goal later</p>
-            <WhenPicker value={when} onChange={setWhen} />
-            <Button type="button" className="w-full" onClick={scheduleGoal} disabled={busy}>
-              <CalendarClockIcon data-icon="inline-start" /> Schedule goal
-            </Button>
-          </PopoverContent>
-        </Popover>
         <Button type="submit" disabled={!ready || busy || budgetBad}>
           <RocketIcon data-icon="inline-start" /> Start goal
         </Button>

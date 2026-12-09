@@ -2,7 +2,6 @@ import { API_PREFIX, REPO_HEADER, TOKEN_HEADER } from "@shared"
 import { API_BASE } from "@/lib/constants"
 import { useAppStore } from "@/lib/store/app-store"
 import { endSession } from "@/lib/session"
-import { isMember, useRoomStore } from "@/features/room/lib/room-store"
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -33,8 +32,7 @@ export async function request<T = unknown>(method: string, path: string, body?: 
   // non-JSON reply as "not supported" so optional features fail quietly instead of reading `{}`.
   const json = (res.headers.get("content-type") ?? "").includes("application/json")
   const data = json ? await res.json().catch(() => undefined) : undefined
-  // Members have their own "access ended" screen (pushed over the socket); the owner's token is just stale.
-  if (res.status === 401 && !isMember(useRoomStore.getState().me)) endSession()
+  if (res.status === 401) endSession()
   if (!res.ok) throw new ApiError((data as { error?: string } | undefined)?.error ?? res.statusText, res.status)
   if (data === undefined) throw new ApiError("This Cox server doesn't support that yet. Restart `cox start` to update it.", 404)
   return data as T

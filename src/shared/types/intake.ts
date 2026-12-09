@@ -1,13 +1,10 @@
 /**
- * Intake: work that arrives from outside Cox — issue trackers (Linear, Jira), Microsoft Teams,
- * and pull requests to review. Everything a tracker or chat sends is untrusted text.
+ * Intake: work that arrives from outside Cox — issue trackers (Linear, Jira) and pull requests
+ * to review. Everything a tracker or chat sends is untrusted text.
  */
 
 /** Issue trackers that can hand work to the team (GitHub and Sentry have their own pages). */
 export type TrackerId = 'linear' | 'jira';
-
-/** Every source that can resolve an issue reference ("ENG-12", "WEB-4X", "#45"). */
-export type IssueSourceId = 'github' | 'sentry' | TrackerId;
 
 /** One workflow state of a tracker (Linear state, Jira status). */
 export interface TrackerState {
@@ -109,55 +106,6 @@ export interface TrackerHandoffInput {
   note?: string;
   files?: string[];
   links?: string[];
-}
-
-// ---------- Microsoft Teams ----------
-
-/** members can start goals and ask for status; approvers can also approve plans and requests. */
-export type TeamsRole = 'member' | 'approver';
-
-export interface TeamsUser {
-  /** Azure AD object id (from the outgoing webhook's `from.aadObjectId`). */
-  id: string;
-  name: string;
-  /** Git identity used in the audit log, "Name <email>". */
-  identity?: string;
-  role: TeamsRole;
-}
-
-/** Committed Teams setup: `.cox/integrations/teams.json`. Secrets (HMAC key, workflow URL) are local. */
-export interface TeamsConfig {
-  enabled: boolean;
-  users: TeamsUser[];
-  /** Goals started from Teams stop after the plan (default true). */
-  stopAfterPlan: boolean;
-  /** Post updates for every goal, not just the ones started from Teams. */
-  announceAll: boolean;
-  /** Public base URL that forwards to this machine (named tunnel, reverse proxy); empty = the phone tunnel's. */
-  publicUrl: string;
-}
-
-/** Someone who messaged the bot but isn't on the allow-list (shown in Settings so they can be added). */
-export interface TeamsUnknownSender {
-  id: string;
-  name: string;
-  at: string;
-  text: string;
-}
-
-export interface TeamsStatus {
-  config: TeamsConfig;
-  /** HMAC security token of the outgoing webhook is stored. */
-  hasSecret: boolean;
-  /** Workflow (Power Automate) webhook URL for updates is stored. */
-  hasWorkflow: boolean;
-  /** The URL to paste into the outgoing webhook, or null when no public URL is available yet. */
-  callbackUrl: string | null;
-  /** Where the public URL comes from. */
-  publicUrlSource: 'custom' | 'phone-tunnel' | 'none';
-  unknown: TeamsUnknownSender[];
-  /** Last inbound message (for the setup checklist). */
-  lastInboundAt?: string;
 }
 
 // ---------- PR review from a link ----------

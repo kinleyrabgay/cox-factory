@@ -11,9 +11,6 @@ import { Segmented } from "@/components/kit/segmented"
 import { BotPanel } from "@/features/bot-panel/components/bot-panel"
 import { BrowserWorkspace } from "@/features/browser/components/browser-workspace"
 import { CommandBar } from "@/features/command/components/command-bar"
-import { useCanDecide, useIsMember } from "@/features/room/lib/room-store"
-import { OWNER_ONLY_VIEWS } from "@/features/room/components/room-presence"
-import { AutomationPage } from "@/features/automation/components/automation-page"
 import { TaskBoard } from "@/features/tasks/components/task-board"
 import { GithubBoard } from "@/features/github/components/github-board"
 import { SentryPage } from "@/features/sentry/components/sentry-page"
@@ -36,7 +33,6 @@ const VIEWS: Record<View, React.ComponentType> = {
   [View.Inbox]: InboxPage,
   [View.Work]: TaskBoard,
   [View.Context]: ContextPage,
-  [View.Automation]: AutomationPage,
   [View.Github]: GithubBoard,
   [View.Sentry]: SentryPage,
   [View.Linear]: LinearPage,
@@ -80,23 +76,19 @@ function initialWidth() {
 export function Workspace() {
   const view = useAppStore((s) => s.view)
   const overCanvas = view === View.Team
-  // Team room viewers follow along; they don't start goals or message bots.
-  const decides = useCanDecide()
-  // A teammate never mounts an owner-only page (it would only fetch what they can't read); RoomGuards redirects.
-  const blocked = useIsMember() && OWNER_ONLY_VIEWS.has(view)
   const Main = VIEWS[view]
 
   return (
     <div className={cn("relative flex min-h-0 flex-1 flex-col", overCanvas && "pointer-events-none")}>
       <div className="relative min-h-0 flex-1">
-        {!overCanvas && !blocked && (
+        {!overCanvas && (
           // Keyed by view: switching views clears a crashed section.
           <ErrorBoundary key={view} label={VIEW_META[view].label}>
             <Main />
           </ErrorBoundary>
         )}
       </div>
-      {WITH_COMMAND_BAR.has(view) && decides && <CommandBar floating={overCanvas} />}
+      {WITH_COMMAND_BAR.has(view) && <CommandBar floating={overCanvas} />}
     </div>
   )
 }

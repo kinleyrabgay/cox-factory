@@ -18,13 +18,12 @@ import type {
   UsageSummary,
 } from '../../shared/types/index.js';
 import { CONSOLE_LIMIT, CONSOLE_TAIL, HISTORY_LIMIT } from '../config/constants.js';
-import { hiddenFromMembers } from '../room/access.js';
 
 /** A connected UI. */
 export interface Client {
   send(data: string): void;
-  /** A team room member's tab: never the primary (bridge) tab, never counts as "the human is here", no private pushes. */
-  guest?: boolean;
+  /** A non-UI listener (the CLI's event stream): never the primary (bridge) tab, never counts as "the human is here". */
+  watcher?: boolean;
 }
 
 /** Listeners get the stamped event (with goalId when it happened inside a goal run). */
@@ -75,14 +74,14 @@ export class Hub {
 
   add(client: Client) {
     this.clients.add(client);
-    if (!client.guest) this.primary ??= client;
+    if (!client.watcher) this.primary ??= client;
     this.sendTo(client, {
       kind: ServerMessageKind.Hello,
       history: this.history,
       statuses: this.statuses,
       costUsd: this.costUsd,
       usage: this.usage,
-      account: client.guest ? null : this.account,
+      account: this.account,
       previews: this.previews,
       consoles: this.consoles,
       notifications: this.notifications(),
@@ -91,33 +90,22 @@ export class Hub {
   }
 
   remove(client: Client) {
-    const before = this.isActive;
     this.clients.delete(client);
     this.active.delete(client);
-    if (this.primary === client) this.primary = [...this.clients].filter((c) => !c.guest).at(-1) ?? null;
-    if (before !== this.isActive) for (const fn of this.presenceListeners) fn();
+    if (this.primary === client) this.primary = [...this.clients].filter((c) => !c.watcher).at(-1) ?? null;
   }
 
   focus(client: Client) {
-    if (this.clients.has(client) && !client.guest) this.primary = client;
-  }
-
-  private presenceListeners: (() => void)[] = [];
-
-  /** Called when the human starts or stops looking at Cox (any tab). */
-  onPresence(fn: () => void) {
-    this.presenceListeners.push(fn);
+    if (this.clients.has(client) && !client.watcher) this.primary = client;
   }
 
   /** A UI tab reports whether it is visible and focused. */
   setPresence(client: Client, active: boolean) {
-    if (!this.clients.has(client) || client.guest) return;
-    const before = this.isActive;
+    if (!this.clients.has(client) || client.watcher) return;
     if (active) {
       this.active.add(client);
       this.primary = client;
     } else this.active.delete(client);
-    if (before !== this.isActive) for (const fn of this.presenceListeners) fn();
   }
 
   /** True while the human is looking at a Cox tab. */
@@ -125,9 +113,9 @@ export class Hub {
     return this.active.size > 0;
   }
 
-  /** An owner tab is open (members' tabs can't run the in-app browser). */
+  /** A UI tab is open. */
   get hasUi() {
-    for (const c of this.clients) if (!c.guest) return true;
+    for (const c of this.clients) if (!c.watcher) return true;
     return false;
   }
 
@@ -301,9 +289,7 @@ export class Hub {
 
   private broadcast(msg: ServerMessage) {
     const data = JSON.stringify(msg);
-    const hidden = hiddenFromMembers(msg);
     for (const c of this.clients) {
-      if (hidden && c.guest) continue;
       try {
         c.send(data);
       } catch {

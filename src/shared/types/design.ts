@@ -1,11 +1,5 @@
 import type { z } from 'zod';
-import type { GoalAutopilotSchema, GoalDesignSchema } from '../schemas.js';
-
-/** Incident autopilot state on a goal started from a Sentry issue (reproduce → failing test → fix → verify). */
-export type GoalAutopilot = z.infer<typeof GoalAutopilotSchema>;
-export type AutopilotStatus = GoalAutopilot['status'];
-export type AutopilotConfidence = NonNullable<GoalAutopilot['confidence']>;
-export type AutopilotFactor = AutopilotConfidence['factors'][number];
+import type { GoalDesignSchema } from '../schemas.js';
 
 /** "Implement design" goals: the reference the Verify step compares the page against. */
 export type GoalDesign = z.infer<typeof GoalDesignSchema>;
@@ -31,15 +25,4 @@ export interface DesignMatch {
   path: string;
   /** Why the comparison couldn't run. */
   error?: string;
-}
-
-/** Sentry issue page: autopilot runs for an issue. */
-export interface AutopilotIssueRun {
-  goalId: string;
-  title: string;
-  status: AutopilotStatus;
-  goalStatus: string;
-  confidence?: number;
-  pr?: string;
-  startedAt: string;
 }

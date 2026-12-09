@@ -1,6 +1,6 @@
 ---
 name: Reproduce-first fix
-description: Prove the bug with a failing test before fixing it. Used by Sentry autopilot.
+description: Prove the bug with a failing test before fixing it.
 icon: siren
 order: 5
 securityReview: auto
@@ -18,8 +18,8 @@ This goal must prove the bug before fixing it. Plan the tasks in this order:
 
 1. **Reproduce.** Find the code path from the stack trace (start at the innermost in-app frame; use context_find / context_impact). Reproduce it: for UI errors, open the page in the in-app browser and trigger it; for backend errors, call the code with the bad input in a test.
 2. **Failing test.** Add a test that fails because of the bug. Run it and confirm it fails for the right reason.
-3. **Report.** Call `autopilot_report` with `reproduced`, how you reproduced it, the test file and the exact command that runs only that test (e.g. `npx vitest run test/cart.test.ts`). If you can't reproduce it, call `autopilot_report` with `reproduced: false` and explain what you tried: Cox stops and asks the human instead of guessing a fix.
+3. **Report.** Write down how you reproduced it, the test file and the exact command that runs only that test (e.g. `npx vitest run test/cart.test.ts`). If you can't reproduce it, block the task and explain what you tried, so the human decides instead of you guessing a fix.
 4. **Fix.** Fix the root cause, not the symptom. Keep the change small and local.
-5. **QA.** Re-run the new test and the related suites. Cox then checks on its own that the test fails on the starting commit and passes on the fix.
+5. **QA.** Re-run the new test and the related suites, and confirm the test fails on the starting commit and passes on the fix.
 
 Mention the issue id in commit messages (e.g. `Fixes WEB-4X`).

@@ -1,5 +1,7 @@
 # Cox platform plan
 
+> **Scope change (0.0.6):** Cox is now a local, single-developer tool, shared only through the config committed in the repo. Schedules and triggers, background mode (`cox daemon`), the morning brief and digest, Slack/Teams/email webhooks, Microsoft Teams intake, the shared team room, phone approvals (tunnel), Sentry incident autopilot and parallel builders were removed. Plans for them below are kept for history only.
+
 > Your AI engineering team, from issue to merged PR, proven working, while you sleep.
 
 This plan builds on what shipped up to 0.0.3: bots and skills, the goal runner, worktrees and PRs, security gates, budgets, automation, phone approvals, Sentry, GitHub, MCP and the repo context map. It is organised in five pillars and seven milestones. Every feature has the same sections: **Why**, **UX**, **How**, **Data**, **Safety**, **Done when**, **Size** (S ≈ days, M ≈ 1–2 weeks, L ≈ 3+ weeks).

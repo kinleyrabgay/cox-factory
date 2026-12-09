@@ -4,7 +4,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { ProjectPaths } from '../../core/paths.js';
 import { BIND_HOST } from '../../shared/constants.js';
-import { liveSession } from '../runner/background.js';
+import { liveSession } from '../runner/session.js';
 
 /**
  * Opening another project from Home: Cox runs one project per server, so "open" finds the server
@@ -48,7 +48,6 @@ export async function launchServer(root: string, opts: { ref?: string; cli?: str
   if (!cli || !fs.existsSync(cli)) throw new Error(`Couldn't find the cox CLI to start ${what}. Run: ${how}`);
   const port = await freePort();
   const env = { ...process.env };
-  delete env.COX_DAEMON;
   let out: number | 'ignore' = 'ignore';
   if (opts.logFile) {
     fs.mkdirSync(path.dirname(opts.logFile), { recursive: true });

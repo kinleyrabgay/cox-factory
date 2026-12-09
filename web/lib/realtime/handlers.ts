@@ -16,7 +16,6 @@ import { emitNotification } from "./notification-bus"
 import { send } from "./socket"
 import { normalizeGoals, normalizeTasks } from "./normalize"
 import { applyContextStatus } from "@/features/context/lib/context-store"
-import { applyRoom } from "@/features/room/lib/room-store"
 import { contextPushInView } from "@/features/workspaces/lib/workspace-store"
 import { useTodoStore } from "@/features/todos/lib/todo-store"
 import { useRequirementsStore } from "@/features/requirements/lib/requirements-store"
@@ -112,10 +111,6 @@ export function handleServerMessage(msg: ServerMessage) {
       if (isNew) emitNotification(n)
       return
     }
-
-    case ServerMessageKind.Room:
-      applyRoom(msg.room)
-      return
   }
 }
 
@@ -133,8 +128,6 @@ function applyState(ev: StateEvent) {
       return set({ settings: ev.settings })
     case StateType.Findings:
       return setFindings(ev.findings)
-    case StateType.Automation:
-      return set({ automation: ev.automation })
     case StateType.Context:
       // Multi-repo workspaces push every repo's status; only the repo in view applies.
       return contextPushInView(ev.repo) ? applyContextStatus(ev.context) : undefined

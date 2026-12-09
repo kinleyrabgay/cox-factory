@@ -136,7 +136,6 @@ function IssuesView() {
           directContent: "the stack traces",
           newBot: BUG_FIXER,
           send: (input) => sentryApi.handoff({ issueIds: picked.map((i) => i.id), ...input }),
-          later: { source: "sentry", ids: picked.map((i) => i.id), label: picked.length === 1 ? picked[0]!.shortId : `${picked.length} issues` },
           onDone: () => {
             clearSelection()
             setSentry({ handoffOpen: false })

@@ -8,7 +8,7 @@
 
 Run a team of bots (Team Lead, Business Analyst, Planner, Developer, Security Auditor, QA, Reviewer) in any repository.<br>
 Watch every tool call live, approve risky actions, hand GitHub cards and Sentry errors to the team,<br>
-and schedule work for later: wake up to a reviewed branch and a PR, not surprise edits.
+and get a reviewed branch and a PR, not surprise edits. Local and single-developer: you share it through the config you commit.
 
 [![npm](https://img.shields.io/npm/v/@kinleyrabgay/coxswain.svg?logo=npm)](https://www.npmjs.com/package/@kinleyrabgay/coxswain)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -60,21 +60,16 @@ and schedule work for later: wake up to a reviewed branch and a PR, not surprise
   - [Sentry](#sentry)
   - [MCP servers (Connections)](#mcp-servers-connections)
   - [Proof of work and quality gates](#proof-of-work-and-quality-gates)
-  - [Intake: Teams, Linear, Jira and PR review](#intake-teams-linear-jira-and-pr-review)
+  - [Intake: Linear, Jira and PR review](#intake-linear-jira-and-pr-review)
   - [Team packs and skill registry](#team-packs-and-skill-registry)
-  - [Parallel builders](#parallel-builders)
   - [Appearance](#appearance)
   - [Branches, diff review and PRs](#branches-diff-review-and-prs)
   - [Budgets](#budgets)
-  - [Automation: schedules and triggers](#automation-schedules-and-triggers)
-  - [Morning brief and digest](#morning-brief-and-digest)
   - [Bot memory](#bot-memory)
   - [Goal templates](#goal-templates)
-  - [Shared team room](#shared-team-room)
-  - [Sentry autopilot and design match](#sentry-autopilot-and-design-match)
+  - [Design match](#design-match)
   - [Providers and the learning loop](#providers-and-the-learning-loop)
   - [Multi-repo workspaces](#multi-repo-workspaces)
-  - [Approve from your phone](#approve-from-your-phone)
   - [Replay and Insights](#replay-and-insights)
   - [Approvals and permission modes](#approvals-and-permission-modes)
   - [Inbox and desktop alerts](#inbox-and-desktop-alerts)
@@ -113,7 +108,7 @@ A single coding agent in a terminal is hard to supervise. You can't see what it'
 | 👀 **Everything is visible** | Every message, tool call, file edit and shell command streams into a local web UI as it happens. |
 | ✋ **You stay in control** | Edits and shell commands wait for approval. Dangerous commands (`git push`, `rm -rf`, `gh pr merge`, …) always ask. |
 | 📁 **Plain files, shared with your team** | Bots, skills and the task board live in `.cox/`. Commit it and everyone runs the same team. |
-| 🔒 **Local first** | The server binds to `127.0.0.1` and needs a per-run token. Bots reuse your own git, `gh` and Claude login; tokens you add (Sentry, MCP, webhooks) stay in a local, gitignored file. |
+| 🔒 **Local first** | The server binds to `127.0.0.1` and needs a per-run token. Bots reuse your own git, `gh` and Claude login; tokens you add (Sentry, MCP, trackers) stay in a local, gitignored file. |
 
 ---
 
@@ -268,7 +263,7 @@ stateDiagram-v2
 |---|---|
 | `planning` | The Planner explores the repo and writes a plan plus ordered tasks with acceptance criteria. |
 | `awaiting_approval` | Nothing runs until you **approve**, or **replan** with feedback. |
-| `building` | The Developer works through `dev` and `bug` tasks in order (side by side with [parallel builders](#parallel-builders)), committing on the goal's branch (`cox/<goal-id>`). Bots never push. |
+| `building` | The Developer works through `dev` and `bug` tasks in order, committing on the goal's branch (`cox/<goal-id>`). Bots never push. |
 | `securing` | The Security Auditor reviews the diff and the automated findings, records real issues with `security_finding`, and turns must-fix ones into `bug` tasks. |
 | `testing` | QA verifies acceptance criteria. Failures become `bug` tasks and go back to the Developer. |
 | `verifying` | The app is started from the goal's folder and QA's scenario is recorded in headless Chrome, with quality checks. See [Proof of work](#proof-of-work-and-quality-gates). |
@@ -314,20 +309,17 @@ cox goal pr G-4                                      # or: cox goal merge G-4
 
 `cox goal` follows the goal live and asks in the terminal when it needs you: approve the plan (or send changes), answer a bot's question, allow a tool call. Ctrl+C detaches; it keeps running (`cox goal watch G-4` picks it up again). For scripts and CI: `--auto` approves the plan, `--pr` / `--draft` / `--merge` ship it when done, `--json` prints the result, and the exit code is 0 done, 1 failed, 2 needs you. `--auto` never answers questions or allows tool calls for you; set `COX_PERMISSION_MODE=auto` for an unattended run (commands in `alwaysAsk` still stop it). `docs/ci/cox-goal.yml` runs a goal from a labelled GitHub issue and opens a draft PR.
 
-**The whole control room works from the terminal too.** `cox ui` opens a full-screen terminal app with the web UI's main views (Inbox, Goals, Team chat, Flow, Tasks, Activity, Automation, Security), kept live over the same channel the browser uses. Goals show their stage pipeline, the plan's readback and a task table; Team shows each bot's step log (read, edit, bash, test) with tool approvals as cards you answer in place; **Flow** shows every bot live side by side, with a pane for what needs you. Move with ↑↓ and Tab, act with single keys (`a` approve, `y`/`n` allow or deny, `i` talk to a bot, `s` steer, `e` edit the plan in `$EDITOR`, `P` open a PR), `?` for help. The mouse works too: click tabs, rows, key chips and question options, click the message box to type, scroll with the wheel (`COX_UI_MOUSE=off` to turn it off). `T` switches between the dark and light theme and remembers your choice. Every other view has a scriptable command with `--json`:
+**The whole control room works from the terminal too.** `cox ui` opens a full-screen terminal app with the web UI's main views (Inbox, Goals, Team chat, Flow, Tasks, Activity, Security), kept live over the same channel the browser uses. Goals show their stage pipeline, the plan's readback and a task table; Team shows each bot's step log (read, edit, bash, test) with tool approvals as cards you answer in place; **Flow** shows every bot live side by side, with a pane for what needs you. Move with ↑↓ and Tab, act with single keys (`a` approve, `y`/`n` allow or deny, `i` talk to a bot, `s` steer, `e` edit the plan in `$EDITOR`, `P` open a PR), `?` for help. The mouse works too: click tabs, rows, key chips and question options, click the message box to type, scroll with the wheel (`COX_UI_MOUSE=off` to turn it off). `T` switches between the dark and light theme and remembers your choice. Every other view has a scriptable command with `--json`:
 
 ```bash
 cox ui                                  # full-screen control room
 cox chat developer "why is CI red?"     # talk to a bot; no message = live chat (/stop, /steer, /queue)
 cox bot list|show|add|edit|remove|reset|skill|memory
 cox task list|add|move|assign|edit      # task board
-cox schedule add "every weekday at 9am" "triage new Sentry issues"
-cox trigger list|add|test               # run something when Sentry, GitHub, Linear, Jira or a goal fires
-cox brief                               # what happened while you were away
 cox github|sentry|linear|jira issues    # browse sources; `handoff <id>` gives one to the team
 cox pr-review <pr-link>                 # review a PR in the terminal, then post / edit / skip
 cox security|audit|ledger|insights|usage
-cox settings|integrations|config|models|alerts|engine|servers|proof
+cox settings|config|models|alerts|engine|servers|proof
 ```
 
 Secrets (API keys, tokens, MCP secrets) are read from stdin or a hidden prompt and never printed.
@@ -556,12 +548,11 @@ After QA passes, the **Verify** phase records the feature working ([spec](docs/s
 - A failing scenario becomes a Bug task and another fix round. Infrastructure problems (no browser, the app won't start) never fail a goal.
 - The **Proof** tab shows the recording, steps, before/after and checks; the PR gets a Proof section with images on the orphan `cox/proof` branch, or kept local. Settings → Proof and Quality.
 
-### Intake: Teams, Linear, Jira and PR review
+### Intake: Linear, Jira and PR review
 
-Work arrives where your team already is ([spec](docs/specs/intake.md)):
+Work arrives from the trackers you already use ([spec](docs/specs/intake.md)):
 
-- **Microsoft Teams** without an Azure bot: an outgoing webhook brings messages in (HMAC-verified, allow-listed people, replay-protected, rate-limited, checked for prompt injection); a Workflows webhook posts Adaptive Cards for plan ready, progress, PR and done/failed. Approvals are typed commands, audited with the approver's name. Setup wizard in Settings.
-- **Linear** and **Jira Cloud** pages list issues with filters; hand them to a bot like GitHub cards. Status sync is opt-in, "issue moved to state" can trigger automation, and PRs say `Fixes KEY`.
+- **Linear** and **Jira Cloud** pages list issues with filters; hand them to a bot like GitHub cards. Status sync is opt-in, and PRs say `Fixes KEY`.
 - **PR review from a link:** paste a PR URL in the web UI or run `cox pr-review`. It's checked out in its own worktree, and the Reviewer drafts a verdict, a summary and line comments against your blueprint rules, `PRODUCT.md` and the PR's own brief. Nothing reaches GitHub until you post it. Fork PRs make every shell command ask. Rules always come from the repo's default branch (usually `main`), whatever branch the PR targets. A PR in another repo (not this project or its workspace) is reviewed in a cached clone of that repo, by that repo's own blueprint, with every shell command asking until you run `cox review rerun <id> --allow-scripts`. Posting a review removes its PR checkout; the clone is kept so the next review of that repo starts fast, and `cox review cleanup --clones` deletes the clones.
 
 #### PR review in the terminal
@@ -606,7 +597,7 @@ Change the `event:` line, rewrite any text, delete a finding's block to drop it,
 | Command | Use it for |
 |---|---|
 | `cox pr-review <prs…>` | Review one or more PRs, then post / edit / skip each |
-| `cox pr-review <prs…> --post` | No questions: post each review when it's ready (CI, schedules) |
+| `cox pr-review <prs…> --post` | No questions: post each review when it's ready (CI) |
 | `cox pr-review <prs…> --post --event comment` | Same, but always as a plain comment |
 | `cox review cleanup --clones` | Delete the cached clones of other repos' PRs (cloned again when needed) |
 | `cox review list` | Every review and its state |
@@ -623,10 +614,6 @@ Start from a team made for your stack, and share skills ([spec](docs/specs/packs
 
 - **Packs:** built-in **Next.js SaaS** and **Flutter app** packs bring bots, skills, goal templates and sensitive paths. `cox init --pack <name>` or `cox pack add`. `pack update` merges with your edits; on a conflict your file stays and the pack's version is written next to it as `<file>.pack-incoming`.
 - **Skill registry:** install from a Cox index (sha256-verified), skills.sh, GitHub or a `.zip`/`.tgz`. You see the full `SKILL.md`, every file and any injection warnings first; nothing is ever run. `cox skill publish` packs a skill and its index entry for your own registry (nothing is uploaded). Skills → **Browse skills…** in the UI.
-
-### Parallel builders
-
-Add a second developer (`cox bot add "Developer 2" --role developer`) and ready tasks whose `files` don't overlap build side by side in the goal's folder. Each task is committed with the files its own run wrote; shell commands' writes go in one commit shared by the batch, and the remaining budget is split between the builders. Tasks without `files`, and multi-repo workspace goals, build one at a time.
 
 ### Appearance
 
@@ -649,22 +636,6 @@ Caps per goal and per day in **Settings → Budgets**, plus a per-goal override 
 - At the cap the goal pauses with "Paused at its $5.00 budget"; **Add $3 and resume** continues it. Each run gets the remaining budget as its limit.
 - Chats outside goals respect the daily cap too. The top bar shows "Today $3.20 / $10".
 
-### Automation: schedules and triggers
-
-Run the team without you. **Automation** in the sidebar lists schedules, triggers and every run.
-
-- **Schedule from anywhere:** type a time in the goal box ("Start the dependency rules tomorrow at 9", "every weekday at 8:30") and Send becomes **Schedule**. Hand-offs have **Now / Later**, and New goal has **Schedule…**.
-- **Just me or Team:** new schedules and triggers are personal (`.cox/runs/`, never committed). Switch one to **Team** to commit it (`.cox/schedules.json` / `triggers.json`) with you as its owner: it runs only on the owner's machine, so a team of five never runs it five times. Teammates see *On Kinley's machine* and can **Run it here instead** to take it over.
-- **Schedules** run once or repeat (every day, weekdays, weekly, or a cron rule), and can start a goal, message a bot or hand off GitHub cards or Sentry issues. **Build without waiting for my approval** is off by default: the team plans and waits for you.
-- **Triggers** read like a sentence: *When Sentry reports a new fatal issue, hand it to Bug Fixer and stop after the plan.* Sources: new Sentry issues, GitHub cards moved to a column, failed goals. Limits: runs per day, budget per run, quiet hours.
-- **History** shows each run with its result, goal and cost; failures also land in the Inbox.
-- **Background mode** (macOS): `cox daemon install` (or **Settings → Runner**) adds a LaunchAgent so schedules fire with the tab closed while the Mac is awake. `cox start` then opens the running instance.
-- A missed one-off (Cox was off for more than 12 hours) is skipped and listed, never run late by surprise.
-
-### Morning brief and digest
-
-After two or more hours away, the Inbox opens with **While you were away**: goals finished, PRs ready, what needs you, and what it cost. **Settings → Integrations → Digests** sends a one-line daily summary to Slack or Teams at a time you pick.
-
 ### Bot memory
 
 Each bot keeps `bots/<dir>/memory.md` (committed): conventions it learned about the repo, added to its context. Bots suggest notes with a `memory_note` tool; you **Keep** or **Ignore** them in the bot's **Memory** tab, and can edit, pin or delete any note.
@@ -673,23 +644,8 @@ Each bot keeps `bots/<dir>/memory.md` (committed): conventions it learned about 
 
 **New goal** offers Bug fix, New endpoint, Refactor and Dependency upgrade, each with its own fields and guidance for the Planner. Templates live in `.cox/goal-templates/*.md` and can be edited or added.
 
-### Shared team room
+### Design match
 
-Teammates join your Cox from their own browser to watch, approve, comment and start goals. Your machine still runs everything: bots, git, tokens and secrets never leave it ([spec](docs/specs/multiplayer.md)).
-
-| Role | Can |
-|---|---|
-| **Owner** | Everything (the person who ran `cox start`; only from this machine) |
-| **Approver** | Approve or deny, answer questions, approve plans, start goals, message bots, Stop, comment |
-| **Viewer** | Read goals, changes, proof, the map, insights and comments |
-
-- **Settings → Team room** creates per-person links that are signed, expire and can be revoked at once. Access over the **local network** or a **Cloudflare tunnel** are separate switches, off by default and off again after every restart. Your own start link never works remotely.
-- Roles are enforced on the server for every request and message. Members never see secrets, integrations, MCP, automation or the in-app browser.
-- Presence avatars, a goal **Discussion** tab with @mentions, and per-person notifications (Inbox → **For you**). Audit entries name who acted.
-
-### Sentry autopilot and design match
-
-- **Incident autopilot** ([spec](docs/specs/autopilot.md)): a Sentry trigger (new issue, or a spike) or **Run autopilot** on an issue starts a reproduce-first goal. Cox checks the test itself: it must fail on the starting commit and pass on the fix. A confidence score comes from that evidence, the blast radius on the map and the risk score. A PR opens on its own only when the trigger, Settings → Autopilot (off by default), the score and the check all allow it.
 - **Implement a design:** a goal template with a Figma frame link or an uploaded image. Verify renders the page at the frame size and scores it against the design, with a diff image, side by side on the Proof tab.
 
 ### Providers and the learning loop
@@ -709,11 +665,7 @@ cox start --project acme/shop
 
 - The Planner plans per repo; each repo a goal touches gets its own folder, branch, checkpoints, changes and linked PR (Part i of n).
 - The map links repos through HTTP routes, OpenAPI, GraphQL, tRPC and shared packages; confirm, hide or add links.
-- Security scans, the dependency guard, risk, publish gates and autopilot cover every repo a goal touched. Other repos' Sentry projects and MCP servers are offered too.
-
-### Approve from your phone
-
-**Settings → Remote approvals** opens a temporary link (via `cloudflared`) with a QR code. The phone page can only approve or deny requests, answer bot questions and approve plans; nothing else is reachable. The link expires (1–24 h, default 8 h) and can be revoked.
+- Security scans, the dependency guard, risk, publish gates cover every repo a goal touched. Other repos' Sentry projects and MCP servers are offered too.
 
 ### Replay and Insights
 
@@ -793,7 +745,7 @@ Removes the private exclude line and adds `.cox/runs/` to `.gitignore`, so you c
 | `--private` | — | When setting up, keep `.cox/` out of git for just you |
 | `--workspace <name>` | — | Open a [multi-repo workspace](#multi-repo-workspaces) instead of this folder |
 
-If Cox is already running for the repo (for example in background mode), `start` opens that instance instead of starting a second one.
+If Cox is already running for the repo, `start` opens that instance instead of starting a second one.
 
 </details>
 
@@ -822,18 +774,6 @@ If Cox is already running for the repo (for example in background mode), `start`
 | `cox mcp` / `cox claude setup` | The factory as MCP tools for Claude Code |
 
 Every command takes `--project <workspace>/<name>`; ids can be short (`4` for `G-4`). Exit codes: 0 done, 1 failed or error, 2 needs you.
-
-</details>
-
-<details>
-<summary><b><code>cox daemon install</code> / <code>uninstall</code> / <code>status</code></b>: background mode (macOS)</summary>
-
-Installs a LaunchAgent (`~/Library/LaunchAgents/dev.cox.<repo>-<hash>.plist`) that runs `cox start --no-open` for this repo at login and keeps it running, so schedules and triggers fire with the tab closed. Output goes to `.cox/runs/daemon.log`.
-
-| Option | Default | Description |
-|---|---|---|
-| `--port <n>` | from config | Port for the background server |
-| `-p, --provider <name>` | from config | Agent provider |
 
 </details>
 
@@ -961,15 +901,12 @@ your-project/
     ├── github/project.json           # GitHub board config (when connected)
     ├── sentry.json                   # Sentry org/projects for the Sentry page (token is a local secret)
     ├── mcp.json                      # team MCP servers (${secret:NAME} references only)
-    ├── schedules.json                # team schedules (each runs on its owner's machine)
-    ├── triggers.json                 # team "when … then …" automation
     ├── goal-templates/*.md           # New goal templates (fields + planner guidance)
     ├── context/
     │   ├── INDEX.md                  # repo map bots read first (~1.5k tokens)
     │   └── modules/<id>.md           # module cards, your notes and decisions
     └── runs/                         # gitignored, yours only:
         ├── board.json                #   goals + tasks
-        ├── schedules.json, triggers.json  # personal automation
         ├── settings.local.json       #   your settings overrides
         ├── config.local.json         #   your port / model / permission mode
         ├── context/graph.json        #   fact graph cache
@@ -983,13 +920,12 @@ your-project/
 | Bots, skills, goal templates, bot memory, context map and cards | Goals and tasks |
 | `settings.json`, `config.json` (team defaults) | Personal overrides: `settings.local.json`, `config.local.json` |
 | `mcp.json`, `sentry.json`, `github/project.json` | Your own MCP servers, secrets and tokens |
-| Team schedules and triggers (run on the owner's machine) | Personal schedules and triggers |
 | | Sessions, ledger, audit log, findings, uploads |
 
 In Settings, **Save changes for: Team · Just me** picks where a change goes; sections you've overridden show **Just for you · Reset**. Prefer to keep Cox entirely to yourself? Use `cox init --private`.
 
 > [!TIP]
-> Commit everything except `runs/`. Teammates get the same bots, skills, settings and board config, while goals, tasks and personal automation stay on your machine. Edit any file by hand and the UI updates live.
+> Commit everything except `runs/`. Teammates get the same bots, skills, settings and board config, while goals, tasks and personal settings stay on your machine. Edit any file by hand and the UI updates live.
 
 ---
 
@@ -1180,7 +1116,7 @@ Cox runs agents that can change files and run commands on your machine. It's des
 | **Publish gate** | Commits, pushes and PRs wait while blocking security findings are open |
 | **Untrusted content** | Browser pages and GitHub cards are labeled untrusted; injection attempts are flagged |
 | **Git** | Bots commit on `cox/<goal-id>` branches and are instructed never to push |
-| **Local secrets** | Webhook URLs and similar live in `.cox/runs/` (gitignored) |
+| **Local secrets** | API tokens (Sentry, MCP, Linear, Jira) live in `.cox/runs/` (gitignored) |
 | **Audit** | Append-only log of commands, writes, pushes, PRs and approvals |
 | **OS commands** | Alerts call OS tools with argv arrays, never through a shell |
 
@@ -1193,7 +1129,7 @@ Found a vulnerability? Please report it privately. See [SECURITY.md](SECURITY.md
 
 ## 🏗️ Architecture
 
-Cox is one local Node server with several ways in. The web UI, the `cox` CLI and terminal app, Claude Code and your phone all talk to the same server. The server runs a team of bots on your repo through a provider (Claude by default), streams everything live, and stops at a permission gate whenever a bot wants to do something risky. Three deeper dives:
+Cox is one local Node server with several ways in. The web UI, the `cox` CLI and terminal app, and Claude Code all talk to the same server. The server runs a team of bots on your repo through a provider (Claude by default), streams everything live, and stops at a permission gate whenever a bot wants to do something risky. Three deeper dives:
 
 - **This page**: the whole system.
 - **[web/ARCHITECTURE.md](web/ARCHITECTURE.md)**: how the web UI is built.
@@ -1206,8 +1142,6 @@ flowchart LR
         UI["Web UI<br/>Next.js static export"]
         CLI["cox CLI · cox ui (TUI)<br/>cox goal · cox chat"]
         CC["Claude Code<br/>cox plugin + cox mcp"]
-        PHONE["Phone<br/>remote approvals page"]
-        MATES["Teammates<br/>shared room"]
     end
 
     subgraph Server["Cox server · 127.0.0.1 · per-run token"]
@@ -1220,8 +1154,7 @@ flowchart LR
             TEAM["Team of bots<br/>context builder · host tools"]
             GATE["Permission gate<br/>+ prompt-injection guard"]
         end
-        AUTO["Automation<br/>schedules · triggers · brief"]
-        INTAKE["Intake<br/>GitHub · Sentry · Linear · Jira · Teams"]
+        INTAKE["Intake<br/>GitHub · Sentry · Linear · Jira"]
         CTX["Repo context map<br/>cards · deps · ask the codebase"]
         SEC["Security<br/>scanner · findings · publish gate"]
         PROOF["Proof<br/>scenarios · recordings"]
@@ -1247,11 +1180,8 @@ flowchart LR
     UI <--> WS
     CLI <--> API
     CC <--> API
-    PHONE <--> API
-    MATES <--> WS
 
     API --> GOALS
-    AUTO --> GOALS
     INTAKE --> GOALS
     GOALS --> TEAM --> GATE --> CLAUDE
     GATE --> OTHERS
@@ -1280,7 +1210,7 @@ sequenceDiagram
     participant Bots as Bots (via provider)
     participant Repo as Repo + .plans/
 
-    You->>In: "Add bulk price import" (or a GitHub card, a Sentry error, a schedule)
+    You->>In: "Add bulk price import" (or a GitHub card, a Sentry error)
     In->>Srv: start goal
     Srv->>Bots: scout · readback · plan
     Bots->>Repo: .plans/840-…/brief.md, plan.md
@@ -1305,12 +1235,10 @@ sequenceDiagram
 | [`src/server/workflow/`](src/server/workflow) | Goal runner, phase prompts, role resolution |
 | [`src/server/agents/`](src/server/agents) | Team, permission gate, session store, context builder, host tools |
 | [`src/server/providers/`](src/server/providers) | `Provider` interface, router, Claude, Codex, Gemini and OpenAI-compatible providers |
-| [`src/server/automation/`](src/server/automation) | Schedules, triggers, natural-language times, morning brief |
-| [`src/server/intake/`](src/server/intake), [`integrations/`](src/server/integrations) | GitHub Projects, Sentry, Linear, Jira, Teams hand-off |
+| [`integrations/`](src/server/integrations) | GitHub Projects, Sentry, Linear, Jira hand-off |
 | [`src/server/context/`](src/server/context) | Repo context map, module cards, knowledge and ask-the-codebase |
 | [`src/server/security/`](src/server/security) | Scanner, dependency guard, risk score, findings store, publish gate, injection guard |
 | [`src/server/proof/`](src/server/proof), [`preview/`](src/server/preview) | Proof scenarios and recordings; reverse proxy and bridge for the in-app browser |
-| [`src/server/room/`](src/server/room), [`remote/`](src/server/remote) | Shared team room; phone approvals and tunnel |
 | [`src/server/services/`](src/server/services) | Alerts, notifications, ledger, audit, uploads, account usage, models |
 | [`src/server/watch/`](src/server/watch) | `.cox/` file watcher (chokidar) |
 | [`src/core/`](src/core) | Project paths, file repositories, git helpers, packs, workspaces |
@@ -1337,10 +1265,9 @@ All routes are under `/api` and require the token.
 | Factory | `GET /blueprint` · `POST /blueprint/init` · `GET\|PUT /goals/:id/plan` (the plan folder; PUT saves your `plan.md`) |
 | GitHub | `GET/PUT/PATCH/DELETE /github` · `POST /github/sync-columns` · `GET /github/items` · `GET /github/items/:id` · `POST /github/items/:id/assign` · `POST /github/handoff` |
 | Sentry | `GET/PUT/DELETE /sentry` · `PUT /sentry/token` · `GET /sentry/{orgs,projects,environments}` · `GET /sentry/issues` · `GET /sentry/issues/:id` · `POST /sentry/handoff` |
-| Automation | `GET /automation` · `GET /automation/next` · `GET /automation/history` · `POST /schedule/parse` · `GET/POST /schedules` · `PATCH/DELETE /schedules/:id` · `POST /schedules/:id/run-now` · `GET/POST /triggers` · `PATCH/DELETE /triggers/:id` · `POST /triggers/:id/test` · `GET /brief` · `POST /brief/dismiss` · `GET /runner` · `POST /runner/{install,uninstall}` |
 | MCP | `GET /mcp` · `GET /mcp/presets` · `POST /mcp/refresh` · `POST /mcp/servers` · `POST /mcp/import` · `PATCH/DELETE /mcp/servers/:name` · `PUT /mcp/servers/:name/secrets` · `POST /mcp/servers/:name/sign-in` |
 | Alerts | `GET /alerts` · `PUT /alerts` · `POST /alerts/test` |
-| Settings & governance | `GET /settings` · `PATCH /settings` · `GET /ledger` · `GET /audit` · `GET/PUT /integrations` |
+| Settings & governance | `GET /settings` · `PATCH /settings` · `GET /ledger` · `GET /audit` |
 | Security | `GET /security/findings` · `POST /security/findings/:id/resolve` · `POST /security/scan` |
 | Uploads | `POST /uploads` · `GET /uploads/:id` · `GET /uploads/:id/meta` |
 | Files | `GET /files` (repo file search for `@` mentions, max 100) |
@@ -1500,7 +1427,7 @@ Not without you. `git push`, `gh pr merge` and others are in `alwaysAsk` by defa
 <details>
 <summary><b>Can my team share the same bots?</b></summary>
 
-Yes. Commit `.cox/` (except `runs/`, which is gitignored). Everyone gets the same bots, skills, settings and GitHub board config. Goals, tasks, personal schedules and settings overrides stay local, so you never fight over merge conflicts in the board. See [What's shared and what's yours](#whats-shared-and-whats-yours).
+Yes. Commit `.cox/` (except `runs/`, which is gitignored). Everyone gets the same bots, skills, settings and GitHub board config. Goals, tasks and settings overrides stay local, so you never fight over merge conflicts in the board. See [What's shared and what's yours](#whats-shared-and-whats-yours).
 
 </details>
 
@@ -1527,15 +1454,14 @@ Goal: people can comfortably let their bots work unattended. Security comes firs
 - [x] Attachments in chat and goals
 - [x] **P2 Review & isolation:** PR-style diffs with inline comments, worktrees, open PR
 - [x] **P3 Control:** budgets, replay, goal templates, bot memory
-- [x] **P4 Automation:** schedules, triggers, background mode, morning brief and digest, insights, remote approvals
+- [x] **P4 Insights:** insights and replay
 - [x] **Context:** repo context map, module cards, impact analysis
-- [x] **0.0.4:** proof of work and quality gates; Teams, Linear, Jira and PR review from a link; team packs and a skill registry; ask the codebase, docs and tour; shared team room; Sentry autopilot and design match; multiple providers and a learning loop; multi-repo workspaces; message queue, steering and usage-limit resume; parallel builders; appearance
+- [x] **0.0.4:** proof of work and quality gates; Linear, Jira and PR review from a link; team packs and a skill registry; ask the codebase, docs and tour; design match; multiple providers and a learning loop; multi-repo workspaces; message queue, steering and usage-limit resume; appearance
 - [x] **0.0.5:** BA mode (a second product for business analysts: stories, board, wiki, Asana); a full audit with about 90 fixes; PR reviews from any repo; `/cox-lite` and cox-factory 0.5.0; Node 22+
-- [ ] Run it on your own server: headless start, Linux background service, Tailscale access
-- [ ] Hosted relay with end-to-end encryption (stable URL, sign-in, replaces per-feature tunnels)
-- [ ] Sandboxes per task (parallel builders, untrusted PR review) and a cloud runner for schedules and triggers
+- [x] **0.0.6:** local and single-developer: schedules, background mode, webhooks, Teams intake, the team room, phone approvals, Sentry autopilot and parallel builders removed
+- [ ] Sandboxes per task (untrusted PR review)
 
-Details: [docs/roadmap.md](docs/roadmap.md) and [docs/platform-plan.md](docs/platform-plan.md). Cloud plan: [docs/specs/cloud-runner.md](docs/specs/cloud-runner.md).
+Details: [docs/roadmap.md](docs/roadmap.md) and [docs/platform-plan.md](docs/platform-plan.md).
 
 ---
 

@@ -144,7 +144,7 @@ export class PermissionGate {
     });
   }
 
-  /** Requests waiting on the human right now (for the phone approvals page). */
+  /** Requests waiting on the human right now (for the inbox). */
   pendingRequests(): { requestId: string; botId: string; tool: string; summary: string; held: boolean }[] {
     return [...this.pending.entries()].map(([requestId, p]) => ({
       requestId,

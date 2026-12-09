@@ -11,7 +11,7 @@ export function workspaceRoutes(app: Hono, workspace: WorkspaceService, audit: H
   app.get('/workspace/graph', (c) => respond(c, () => workspace.graph({ hidden: c.req.query('hidden') === '1' })));
   app.get('/workspace/edges', (c) => respond(c, () => workspace.crossEdges({ hidden: c.req.query('hidden') === '1' })));
 
-  // ----- Settings → Projects (owner only: the team room's access policy denies members) -----
+  // ----- Settings → Projects -----
   app.get('/workspaces', (c) => respond(c, () => workspace.workspaces()));
   // Home: open another saved project (its running server, or one started in the background).
   app.post('/workspaces/open', async (c) => {

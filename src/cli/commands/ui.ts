@@ -7,7 +7,7 @@ export function registerUi(program: Command) {
   program
     .command('ui')
     .alias('tui')
-    .description('the control room in your terminal: inbox, goals, team chat, tasks, activity, automation, security')
+    .description('the control room in your terminal: inbox, goals, team chat, tasks, activity, security')
     .option('--project <ref>', 'saved project <workspace>/<name> (default: the repo you are in)')
     .action(
       run(async (o: { project?: string }) => {

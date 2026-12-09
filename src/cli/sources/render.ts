@@ -1,5 +1,4 @@
 import type {
-  AutopilotIssueRun,
   GithubBoard,
   GithubItem,
   GithubItemDetail,
@@ -107,14 +106,6 @@ export function sentryDetailText(d: SentryIssueDetail): string {
   const tags = d.tags.slice(0, 5).map((t) => `${t.key}=${t.top[0]?.value ?? '?'}`);
   if (tags.length) lines.push('', `Tags: ${tags.join('  ')}`);
   return lines.join('\n');
-}
-
-export function autopilotRunsText(runs: AutopilotIssueRun[]): string {
-  if (!runs.length) return 'No autopilot runs for this issue yet.';
-  return table(
-    ['GOAL', 'AUTOPILOT', 'GOAL STATUS', 'CONFIDENCE', 'PR', 'STARTED'],
-    runs.map((r) => [r.goalId, r.status, r.goalStatus, r.confidence === undefined ? '-' : `${Math.round(r.confidence <= 1 ? r.confidence * 100 : r.confidence)}%`, r.pr ?? '-', ago(r.startedAt)]),
-  );
 }
 
 export function trackerStatusText(label: string, s: TrackerStatus): string {

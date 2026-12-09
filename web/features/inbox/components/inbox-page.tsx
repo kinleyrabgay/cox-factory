@@ -1,6 +1,5 @@
 "use client"
 
-import { AwayBrief } from "@/features/automation/components/away-brief"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
 
 import { useEffect, useMemo, useState } from "react"
@@ -32,7 +31,6 @@ import { markRead } from "../lib/actions"
 import { needsAnswer } from "../lib/route"
 import { NotificationItem } from "./notification-item"
 import { QuestionAnswer } from "./question-answer"
-import { RoomMentions } from "@/features/room/components/room-mentions"
 import { TodoPanel } from "@/features/todos/components/todo-panel"
 import { RequirementsPanel } from "@/features/requirements/components/requirements-panel"
 
@@ -73,12 +71,6 @@ export function InboxPage() {
 
       <div className="mx-auto max-w-6xl space-y-8 px-6 py-5 pb-24">
         {/* Optional card: if it fails, the rest of the Inbox still shows. */}
-        <ErrorBoundary label="Brief" compact>
-          <AwayBrief />
-        </ErrorBoundary>
-        <ErrorBoundary label="For you" compact>
-          <RoomMentions />
-        </ErrorBoundary>
         <ErrorBoundary label="Todos" compact>
           <TodoPanel />
         </ErrorBoundary>

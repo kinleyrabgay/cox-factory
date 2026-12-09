@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-import { useIsMember } from "@/features/room/lib/room-store"
 import { todoApi, useTodoStore } from "../lib/todo-store"
 
 const DONE_SHOWN = 3
@@ -18,11 +17,6 @@ const DONE_SHOWN = 3
  * and the terminal UI's Inbox; only you see it.
  */
 export function TodoPanel() {
-  // Todos are the owner's own notes; team room members don't see them.
-  return useIsMember() ? null : <Todos />
-}
-
-function Todos() {
   const todos = useTodoStore((s) => s.todos)
   const loaded = useTodoStore((s) => s.loaded)
   const load = useTodoStore((s) => s.load)

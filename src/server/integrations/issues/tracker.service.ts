@@ -23,7 +23,6 @@ import { HANDOFF_COMMENTS } from '../../config/constants.js';
 import { JiraClient, jiraSite } from './jira-client.js';
 import { LinearClient } from './linear-client.js';
 import { TrackerError, type FetchLike, type TrackerClient } from './tracker-client.js';
-import type { IssueSource, SourceIssue } from './issue-source.js';
 
 export const TRACKER_LABEL: Record<TrackerId, string> = { linear: 'Linear', jira: 'Jira' };
 const TITLE_MAX = 80;
@@ -265,31 +264,6 @@ export class TrackerService {
     return errors;
   }
 
-  /** This tracker as a generic issue source (triggers, chat intake). */
-  asSource(): IssueSource {
-    const toSource = (i: { id: string; key: string; title: string; url: string; state: { name: string } }): SourceIssue => ({
-      source: this.deps.tracker,
-      id: i.id,
-      ref: i.key,
-      title: i.title,
-      url: i.url,
-      state: i.state.name,
-    });
-    return {
-      id: this.deps.tracker,
-      label: this.label,
-      ready: () => this.ready(),
-      list: async () => (await this.issues({}, { refresh: true })).issues.map(toSource),
-      matches: (ref) => {
-        const key = this.config()?.scopeKey;
-        return !!key && ref.toUpperCase().startsWith(`${key.toUpperCase()}-`);
-      },
-      find: async (ref) => toSource((await this.detail(ref)).issue),
-      handoff: (input) => this.handoff({ issueIds: input.ids, ...(input.botId ? { botId: input.botId } : {}), ...(input.note ? { note: input.note } : {}) }),
-      transition: (id, state) => this.moveTo(id, state, 'explicit action'),
-      comment: (id, body) => this.comment(id, body, 'explicit action'),
-    };
-  }
 }
 
 /** Markdown brief: each issue (body + recent comments, as untrusted data), then the human's notes. */

@@ -7,13 +7,12 @@ import {
   OctagonXIcon,
   PlugIcon,
   SquareKanbanIcon,
-  SunIcon, CalendarClockIcon, GitPullRequestIcon, ZapIcon, BoxIcon, EyeIcon, FileCodeIcon, MessageSquareIcon, RefreshCwIcon, SquareFunctionIcon, MapIcon, FileTextIcon, MessageSquareTextIcon, FolderGit2Icon } from "lucide-react"
+  SunIcon, GitPullRequestIcon, BoxIcon, EyeIcon, FileCodeIcon, MessageSquareIcon, RefreshCwIcon, SquareFunctionIcon, MapIcon, FileTextIcon, MessageSquareTextIcon, FolderGit2Icon } from "lucide-react"
 import { ClientMessageType, GoalStatus, type ContextHit } from "@shared"
 import { BotTab, View } from "@/lib/constants"
 import { VIEW_META } from "@/lib/views"
 import { send } from "@/lib/realtime/socket"
 import { useAppStore } from "@/lib/store/app-store"
-import { openSchedule, openTrigger } from "@/features/automation/lib/ui-store"
 import { contextApi } from "@/lib/api/endpoints"
 import { askAbout, loadGraph, openModule, setContext, setContextTab, useContextStore } from "@/features/context/lib/context-store"
 import { openHit } from "@/features/context/components/context-search"
@@ -39,7 +38,6 @@ const PAGES: View[] = [
   View.Inbox,
   View.Work,
   View.Context,
-  View.Automation,
   View.Github,
   View.Reviews,
   View.Linear,
@@ -283,17 +281,6 @@ export function CommandPalette() {
               goal
             </CommandItem>
             <CommandItem
-              value="new schedule schedule later tomorrow every day automation"
-              onSelect={() =>
-                run(() => {
-                  app().setView(View.Automation)
-                  openSchedule()
-                })
-              }
-            >
-              <CalendarClockIcon className="size-4 text-muted-foreground" /> New schedule
-            </CommandItem>
-            <CommandItem
               value="review a pull request pr link github reviewer"
               onSelect={() =>
                 run(() => {
@@ -303,17 +290,6 @@ export function CommandPalette() {
               }
             >
               <GitPullRequestIcon className="size-4 text-muted-foreground" /> Review a pull request…
-            </CommandItem>
-            <CommandItem
-              value="new trigger when sentry github linear jira automation"
-              onSelect={() =>
-                run(() => {
-                  app().setView(View.Automation)
-                  openTrigger()
-                })
-              }
-            >
-              <ZapIcon className="size-4 text-muted-foreground" /> New trigger
             </CommandItem>
             {codeReady && (
               <CommandItem value="sync repo context map cards" onSelect={() => run(() => startSync({}))}>

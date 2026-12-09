@@ -1,9 +1,8 @@
-import type { AutomationRun, AutomationSnapshot, Brief, NextRun, RunnerStatus, Schedule, TimeParse, Trigger, BudgetSummary, GoalChanges, PrDraft, SentryHandoffInput, SentryIssueDetail, SentryIssuePage, SentryIssueQuery, SentryOrg, SentryProject, SentryStatus, McpPreset, McpScope, McpServerEntry, McpSnapshot, McpTransportConfig, FindingQuery, SecurityFinding, SecurityReviewMode, AuditPage, AuditQuery, IntegrationSecrets, IntegrationStatus, LedgerEntry, Settings, SettingsPatch, AlertCapabilities, AlertPrefs, Bot, BotPatch, GithubBoard, GithubItem, GithubItemDetail, GithubProjectConfig, HandoffInput, HandoffResult, Config, EffortLevel, Goal, GoalPatch, NewTaskInput, ProjectInfo, ProviderModels, Skill, SkillInput, Task, TaskPatch } from "@shared"
+import type { BudgetSummary, GoalChanges, PrDraft, SentryHandoffInput, SentryIssueDetail, SentryIssuePage, SentryIssueQuery, SentryOrg, SentryProject, SentryStatus, McpPreset, McpScope, McpServerEntry, McpSnapshot, McpTransportConfig, FindingQuery, SecurityFinding, SecurityReviewMode, AuditPage, AuditQuery, LedgerEntry, Settings, SettingsPatch, AlertCapabilities, AlertPrefs, Bot, BotPatch, GithubBoard, GithubItem, GithubItemDetail, GithubProjectConfig, HandoffInput, HandoffResult, Config, EffortLevel, Goal, GoalPatch, NewTaskInput, ProjectInfo, ProviderModels, Skill, SkillInput, Task, TaskPatch } from "@shared"
 import { request } from "./client"
-import type { BotMemory, GoalTemplateList, MemoryNote, RemoteStatus } from "@shared"
+import type { BotMemory, GoalTemplateList, MemoryNote } from "@shared"
 import type { GoalTimeline, Insights, InsightsPeriod } from "@shared"
 import type { ProofAvailability, ProofScenario, ProofView } from "@shared"
-import type { AutopilotIssueRun } from "@shared"
 import type { ContextClaimSection, ContextFilePeek, ContextGraphView, ContextHit, ContextImpact, ContextIndexView, ContextModuleDetail, ContextStatus } from "@shared"
 import type { ContextAsk, ContextDocFileId, ContextDocPreview, ContextTour } from "@shared"
 import type { CostEstimate, EvalRun, Experiment, ExperimentResult, ExperimentVariant, GoalOutcome, ProviderStatus, Suggestion } from "@shared"
@@ -136,12 +135,6 @@ export const ledgerApi = {
   list: (query: { goalId?: string; botId?: string; since?: string }) => request<LedgerEntry[]>("GET", `/ledger${qs(query)}`),
 }
 
-/** Local integration secrets (never returned, only whether each is set). */
-export const integrationsApi = {
-  get: () => request<IntegrationStatus>("GET", "/integrations"),
-  update: (patch: Partial<IntegrationSecrets>) => request<IntegrationStatus>("PUT", "/integrations", patch),
-}
-
 /** Security findings: scanner, dependency guard, security review, prompt-injection guard. */
 export const securityApi = {
   findings: (query: FindingQuery) => request<SecurityFinding[]>("GET", `/security/findings${qs({ ...query })}`),
@@ -221,13 +214,6 @@ export const memoryApi = {
   ignore: (botId: string, id: string) => request<BotMemory>("POST", `/bots/${seg(botId)}/memory/suggestions/${seg(id)}/ignore`),
 }
 
-/** Phone approvals: tunnel status (with a QR code while on), turn on, revoke. */
-export const remoteApi = {
-  get: () => request<RemoteStatus & { qrSvg?: string }>("GET", "/remote"),
-  enable: (hours: number) => request<RemoteStatus & { qrSvg?: string }>("POST", "/remote/enable", { hours }),
-  disable: () => request<RemoteStatus>("POST", "/remote/disable"),
-}
-
 /** A goal's own branch: diff review, review comments, per-task revert, PR, local merge, cleanup. */
 export const goalWorkApi = {
   changes: (id: string, repo?: string) => request<GoalChanges>("GET", `/goals/${seg(id)}/changes${qs({ repo })}`),
@@ -245,35 +231,6 @@ export const goalWorkApi = {
 export const budgetApi = {
   summary: () => request<BudgetSummary>("GET", "/budgets"),
 }
-
-/** Schedules, triggers, history, the brief, time parsing and background mode. */
-export const automationApi = {
-  get: () => request<AutomationSnapshot>("GET", "/automation"),
-  next: () => request<NextRun | null>("GET", "/automation/next"),
-  history: (limit = 100) => request<AutomationRun[]>("GET", `/automation/history?limit=${limit}`),
-  seen: () => request<{ ok: true }>("POST", "/automation/seen"),
-  parse: (text: string) => request<TimeParse>("POST", "/schedule/parse", { text }),
-  createSchedule: (input: ScheduleInput) => request<Schedule>("POST", "/schedules", input),
-  updateSchedule: (id: string, patch: Partial<ScheduleInput>) => request<Schedule>("PATCH", `/schedules/${seg(id)}`, patch),
-  deleteSchedule: (id: string) => request<{ ok: true }>("DELETE", `/schedules/${seg(id)}`),
-  runNow: (id: string) => request<AutomationRun>("POST", `/schedules/${seg(id)}/run-now`),
-  createTrigger: (input: TriggerInput) => request<Trigger>("POST", "/triggers", input),
-  updateTrigger: (id: string, patch: Partial<TriggerInput>) => request<Trigger>("PATCH", `/triggers/${seg(id)}`, patch),
-  deleteTrigger: (id: string) => request<{ ok: true }>("DELETE", `/triggers/${seg(id)}`),
-  testTrigger: (id: string) => request<{ wouldFire: boolean; reason?: string; event?: string; action: string }>("POST", `/triggers/${seg(id)}/test`),
-  brief: () => request<Brief | null>("GET", "/brief"),
-  dismissBrief: () => request<{ ok: true }>("POST", "/brief/dismiss"),
-}
-
-/** Background mode (macOS LaunchAgent). */
-export const runnerApi = {
-  status: () => request<RunnerStatus>("GET", "/runner"),
-  install: () => request<RunnerStatus>("POST", "/runner/install"),
-  uninstall: () => request<RunnerStatus>("POST", "/runner/uninstall"),
-}
-
-export type ScheduleInput = Pick<Schedule, "name" | "when" | "action"> & Partial<Pick<Schedule, "enabled" | "runner" | "scope">> & { owner?: "me" }
-export type TriggerInput = Pick<Trigger, "name" | "when" | "then"> & Partial<Pick<Trigger, "enabled" | "runner" | "limits" | "scope">> & { owner?: "me" }
 
 /** Repo context: the module map bots read, its cards, and the human's feedback on them. */
 export const contextApi = {
@@ -308,13 +265,6 @@ export const proofApi = {
   run: (goalId: string) => request<Goal>("POST", `/goals/${seg(goalId)}/proof/run`),
   override: (goalId: string) => request<Goal>("POST", `/goals/${seg(goalId)}/proof/override`),
   setScenarios: (goalId: string, scenarios: ProofScenario[]) => request<ProofScenario[]>("PUT", `/goals/${seg(goalId)}/proof/scenarios`, { scenarios }),
-}
-
-/** Incident autopilot (Sentry → reproduce → failing test → fix → verify). */
-export const autopilotApi = {
-  start: (issueId: string) => request<Goal>("POST", `/autopilot/sentry/${seg(issueId)}`),
-  runs: (issueId: string) => request<AutopilotIssueRun[]>("GET", `/autopilot/sentry/${seg(issueId)}`),
-  verify: (goalId: string) => request<Goal>("POST", `/goals/${seg(goalId)}/autopilot/verify`),
 }
 
 /** Providers, routing estimate and the learning loop (experiments, suggestions, replay evals). */

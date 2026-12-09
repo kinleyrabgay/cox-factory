@@ -4,7 +4,7 @@ import path from 'node:path';
 import { ProjectPaths } from '../../core/paths.js';
 import { formatAddress, loadProject, primaryOf, projectsWithRepo } from '../../core/workspaces/index.js';
 import { API_PREFIX, TOKEN_HEADER, TOKEN_QUERY, WS_PATH } from '../../shared/constants.js';
-import { liveSession, readSession, type SessionInfo } from '../../server/runner/background.js';
+import { liveSession, readSession, type SessionInfo } from '../../server/runner/session.js';
 import { launchServer } from '../../server/workspaces/launcher.js';
 import type { ClientMessage, FeedMessage, ServerMessage } from '../../shared/types/index.js';
 

@@ -8,8 +8,6 @@ import { MemoryRepository, parseMemory, formatMemory, MEMORY_CONTEXT_LIMIT } fro
 import { GoalTemplateRepository, composeBrief, parseTemplate } from '../src/core/repositories/goal-template.repository.js';
 import { templatesDir } from '../src/core/fs/templates.js';
 import { buildContext } from '../src/server/agents/context-builder.js';
-import { RemoteService } from '../src/server/remote/remote.service.js';
-import { remotePublicRoutes, tunnelGuard, REMOTE_TOKEN_HEADER } from '../src/server/http/routes/remote.routes.js';
 import { requireToken } from '../src/server/http/auth.js';
 import { GoalStatus, NotificationKind } from '../src/shared/enums.js';
 import type { Bot } from '../src/shared/types/index.js';
@@ -83,74 +81,3 @@ describe('goal templates', () => {
   });
 });
 
-describe('phone approvals', () => {
-  const setup = () => {
-    let now = 1_000_000;
-    const resolved: { id: string; allow: boolean; actor?: unknown }[] = [];
-    const remote = new RemoteService({
-      port: 4317,
-      startTunnel: async () => ({ url: 'https://abc.trycloudflare.com', stop: () => {}, onExit: () => {} }),
-      bots: () => [bot],
-      gate: {
-        pendingRequests: () => [
-          { requestId: 'r1', botId: 'developer', tool: 'Bash', summary: 'git push', held: false },
-          { requestId: 'r2', botId: 'developer', tool: 'Bash', summary: 'gh pr create', held: true },
-        ],
-        resolve: (id, allow, _always, actor) => void resolved.push({ id, allow, actor }),
-      },
-      notifications: { list: () => [{ id: 'n1', ts: 1, kind: NotificationKind.Question, title: 'Q', body: 'Which env?', read: false, botId: 'developer', options: ['staging'] }], answer: () => {} },
-      goals: { list: () => [{ id: 'G-1', title: 'Fix logout', status: GoalStatus.AwaitingApproval } as never], approve: (id) => ({ id }) as never, replan: (id) => ({ id }) as never },
-      tasks: () => [],
-      audit: () => {},
-      now: () => now,
-    });
-    return { remote, resolved, advance: (ms: number) => (now += ms) };
-  };
-
-  it('issues a separate token that expires', async () => {
-    const { remote, advance } = setup();
-    const s = await remote.enable(1);
-    expect(s.state).toBe('on');
-    const token = new URL(s.link!).searchParams.get('r')!;
-    expect(remote.validate(token)).toBe(true);
-    expect(remote.validate('nope')).toBe(false);
-    advance(3600_000 + 1);
-    expect(remote.validate(token)).toBe(false);
-    expect(remote.status().state).toBe('off');
-  });
-
-  it('lists only what waits on the human, and never security-held requests', async () => {
-    const { remote, resolved } = setup();
-    await remote.enable(8);
-    const p = remote.pending();
-    expect(p.approvals.map((a) => a.requestId)).toEqual(['r1']);
-    expect(p.questions[0]!.question).toBe('Which env?');
-    expect(p.plans[0]!.goalId).toBe('G-1');
-    expect(() => remote.decide('r2', true)).toThrow();
-    remote.decide('r1', true);
-    expect(resolved[0]).toMatchObject({ id: 'r1', allow: true, actor: { type: 'remote' } });
-  });
-
-  it('remote tokens reach only the remote API; the tunnel exposes nothing else', async () => {
-    const { remote } = setup();
-    const s = await remote.enable(8);
-    const token = new URL(s.link!).searchParams.get('r')!;
-    const app = new Hono();
-    app.use('*', tunnelGuard());
-    const api = new Hono();
-    api.use('*', requireToken('session-token'));
-    api.get('/info', (c) => c.json({ ok: true }));
-    app.route('/api', api);
-    remotePublicRoutes(app, remote);
-
-    // A remote token is not a session token.
-    expect((await app.request('/api/info', { headers: { 'x-cox-token': token } })).status).toBe(401);
-    // Through the tunnel, the API is not even there.
-    expect((await app.request('/api/info', { headers: { 'x-cox-token': 'session-token', 'cf-ray': 'x' } })).status).toBe(404);
-    // The remote API needs the remote token.
-    expect((await app.request('/remote-api/pending', { headers: { 'cf-ray': 'x' } })).status).toBe(401);
-    const ok = await app.request('/remote-api/pending', { headers: { 'cf-ray': 'x', [REMOTE_TOKEN_HEADER]: token } });
-    expect(ok.status).toBe(200);
-    expect((await app.request('/m', { headers: { 'cf-ray': 'x' } })).status).toBe(200);
-  });
-});

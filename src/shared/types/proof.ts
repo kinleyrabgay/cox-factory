@@ -1,4 +1,4 @@
-import type { DesignMatch } from './autopilot.js';
+import type { DesignMatch } from './design.js';
 
 /** One step of a proof scenario. Mirrors the browser_* tool vocabulary bots already know. */
 export interface ProofStep {

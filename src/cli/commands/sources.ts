@@ -1,6 +1,5 @@
 import type { Command } from 'commander';
 import type {
-  AutopilotIssueRun,
   Goal,
   GithubBoard,
   GithubItem,
@@ -28,7 +27,6 @@ import { common, connect, many, openInEditor, parseBool, print, readStdin, run, 
 import { ask, confirm, originRepo, pickByName, prUrl, readSecret, splitList } from '../sources/helpers.js';
 import { describeChanges, draftToText, textToDraft } from '../sources/review-draft.js';
 import {
-  autopilotRunsText,
   columnOf,
   githubBoardText,
   githubItemRef,
@@ -377,9 +375,9 @@ interface SentryIssueFlags extends Common {
   cursor?: string;
 }
 
-/** `cox sentry`: errors from Sentry, hand them to the team or start an autopilot run. */
+/** `cox sentry`: errors from Sentry, hand them to the team. */
 export function registerSentry(program: Command) {
-  const s = program.command('sentry').enablePositionalOptions().description('Sentry: connect, browse issues, hand them to the team, start incident autopilot');
+  const s = program.command('sentry').enablePositionalOptions().description('Sentry: connect, browse issues, hand them to the team');
 
   common(s.command('status').description('is Sentry connected?')).action(
     run(async (o: Common) => {
@@ -512,22 +510,6 @@ export function registerSentry(program: Command) {
       for (const id of ids) issueIds.push(await sentryId(client, id));
       const r = await client.post<HandoffResult>('/sentry/handoff', { issueIds, ...handoffBody(o) });
       print(o, r, () => handoffText(r));
-    }),
-  );
-
-  const startAutopilot = async (id: string, o: Common) => {
-    const client = await connect(o);
-    const goal = await client.post<Goal>(`/autopilot/sentry/${enc(await sentryId(client, id))}`);
-    print(o, goal, () => `✔ Autopilot started as ${goal.id}. It never opens a PR on its own.\n  Follow it: cox goal watch ${goal.id}`);
-  };
-  const ap = s.command('autopilot').enablePositionalOptions().description('reproduce a production error with a failing test, then fix it (cox sentry autopilot <id>)').argument('[id]', 'issue id or short id');
-  common(ap).action(run(async (id: string | undefined, o: Common) => (id ? startAutopilot(id, o) : ap.help())));
-  common(ap.command('start <id>').description('start an autopilot run for an issue')).action(run(startAutopilot));
-  common(ap.command('status <id>').description("an issue's autopilot runs")).action(
-    run(async (id: string, o: Common) => {
-      const client = await connect(o);
-      const runs = await client.get<AutopilotIssueRun[]>(`/autopilot/sentry/${enc(await sentryId(client, id))}`);
-      print(o, runs, () => autopilotRunsText(runs));
     }),
   );
 }

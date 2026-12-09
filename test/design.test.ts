@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { designFromFields, designReference, parseFigmaUrl, parseSize } from '../src/server/autopilot/design.js';
+import { designFromFields, designReference, parseFigmaUrl, parseSize } from '../src/server/proof/design.js';
 import { compareDesign, designCheck, diffImage, encodePng } from '../src/server/proof/design-match.js';
 import { decodePng, resize, type Bitmap } from '../src/server/proof/image.js';
 
