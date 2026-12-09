@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import { BA_SECTION_GROUPS, SettingsSection } from "@/features/settings/lib/constants"
 import { useSettingsNav } from "@/features/settings/lib/settings-nav"
-import { BookOpenIcon, MessageSquareIcon } from "lucide-react"
+import { MessageSquareIcon } from "lucide-react"
 import { useAppStore } from "@/lib/store/app-store"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -14,6 +14,7 @@ import { SettingsPage } from "@/features/settings/components/settings-page"
 import { BaView, useBaStore } from "@/features/ba/lib/ba-route"
 import { TeamPage } from "./team-page"
 import { BaProjectsPage } from "./ba-projects-page"
+import { WikiPage } from "./wiki/wiki-page"
 
 function Placeholder({ icon: Icon, title, children }: { icon: React.ComponentType; title: string; children: React.ReactNode }) {
   return (
@@ -28,15 +29,6 @@ function Placeholder({ icon: Icon, title, children }: { icon: React.ComponentTyp
         </EmptyHeader>
       </Empty>
     </div>
-  )
-}
-
-function WikiPage() {
-  return (
-    <Placeholder icon={BookOpenIcon} title="Wiki">
-      Read, search and edit the GitHub wiki of your linked repos here, and let the Business Analyst draft pages from
-      stories. Coming in a later step.
-    </Placeholder>
   )
 }
 
