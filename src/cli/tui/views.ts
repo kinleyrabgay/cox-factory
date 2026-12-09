@@ -1,6 +1,8 @@
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { AgentEventType, BotStatus, ClientMessageType, FindingStatus, GoalStatus, TaskStatus } from '../../shared/enums.js';
-import type { Bot, ClientMessage, Goal, InboxApproval, InboxGoal, InboxQuestion, MemorySuggestion, PlanFolder, Todo, ScheduleView, SecurityFinding, StampedEvent, Task } from '../../shared/types/index.js';
+import type { Bot, ClientMessage, Goal, InboxApproval, InboxGoal, InboxQuestion, MemorySuggestion, PlanFolder, RequirementsPack, RequirementsPackDetail, Todo, ScheduleView, SecurityFinding, StampedEvent, Task } from '../../shared/types/index.js';
 import type { GoalChanges } from '../../shared/types/index.js';
 import { READBACK, sections } from '../../core/blueprint/plan-folder.js';
 import type { CoxClient } from '../factory/client.js';
@@ -125,24 +127,27 @@ const goalGlyph = (g: Goal) =>
   needsHuman(g.status) ? amber('▲') : g.status === GoalStatus.Failed ? c.red('✖') : g.status === GoalStatus.Done ? teal('✓') : isFinished(g.status) ? c.gray('·') : c.green('●');
 const goalTone = (g: Goal) => (needsHuman(g.status) ? c.yellow : g.status === GoalStatus.Failed ? c.red : isFinished(g.status) ? c.gray : c.green);
 
-const PHASES: { name: string; at: Goal['status'][] }[] = [
+const PHASES: { name: string; at: Goal['status'][]; ba?: boolean }[] = [
+  { name: 'discover', at: [GoalStatus.Discovering], ba: true },
   { name: 'plan', at: [GoalStatus.Planning] },
   { name: 'approve', at: [GoalStatus.AwaitingApproval] },
   { name: 'build', at: [GoalStatus.Building] },
   { name: 'security', at: [GoalStatus.Securing] },
   { name: 'test', at: [GoalStatus.Testing] },
   { name: 'proof', at: [GoalStatus.Verifying] },
+  { name: 'accept', at: [GoalStatus.Accepting], ba: true },
   { name: 'report', at: [GoalStatus.Reporting] },
 ];
 
-/** `✓ plan ── ✓ approve ── ● build ── ○ security …` */
+/** `✓ plan ── ✓ approve ── ● build ── ○ security …` (discover and accept only for business-analyst goals) */
 export function pipeline(g: Goal): string {
+  const steps = PHASES.filter((p) => !p.ba || g.ba);
   const done = g.status === GoalStatus.Done;
-  let now = PHASES.findIndex((p) => p.at.includes(g.status));
-  // Paused or failed: the step it stopped in (planning before approval, build after).
-  if (now < 0 && !done) now = g.approvedAt ? 2 : 0;
+  let now = steps.findIndex((p) => p.at.includes(g.status));
+  // Paused or failed: the step it stopped in (discover/plan before approval, build after).
+  if (now < 0 && !done) now = steps.findIndex((p) => p.name === (g.approvedAt ? 'build' : g.ba && !g.requirements ? 'discover' : 'plan'));
   const stalled = g.status === GoalStatus.Paused || g.status === GoalStatus.Failed;
-  return PHASES.map((p, i) => {
+  return steps.map((p, i) => {
     if (done || i < now) return teal(`✓ ${p.name}`);
     if (i === now) return stalled ? (g.status === GoalStatus.Failed ? c.red : c.yellow)(c.bold(`${g.status === GoalStatus.Failed ? '✖' : '▲'} ${p.name}`)) : c.green(c.bold(`● ${p.name}`));
     return c.gray(`○ ${p.name}`);
@@ -547,6 +552,77 @@ const todoKeys: KeyAction[] = [
   },
 ];
 
+const packOf = (s: TuiState, key: string | undefined): RequirementsPack | undefined => (key?.startsWith('req:') ? s.requirements.find((p) => `req:${p.id}` === key) : undefined);
+const PACK_MARK: Record<RequirementsPack['state'], string> = { writing: '◐', reviewing: '◑', revising: '◐', ready: '●', failed: '✖' };
+
+/** Business-analyst requirements packs: b write one · v read · E edit · G start a goal · X delete. */
+const requirementsKeys: KeyAction[] = [
+  {
+    key: 'b',
+    label: 'business analyst: write requirements',
+    run: async (ctx) => {
+      const idea = await ctx.prompt('Idea for the business analyst: ');
+      if (!idea?.trim()) return;
+      const p = await ctx.client.post<RequirementsPack>('/requirements', { idea: idea.trim() });
+      ctx.flash(`${p.id}: the business analyst is on it. It shows up under Requirements.`, 'ok');
+    },
+  },
+  {
+    key: 'v',
+    label: 'read requirements',
+    when: (s, k) => packOf(s, k)?.state === 'ready',
+    run: async (ctx, k) => {
+      const p = await ctx.client.get<RequirementsPackDetail>(`/requirements/${encodeURIComponent(packOf(ctx.state(), k)!.id)}`);
+      ctx.setExtra(k!, ['', c.gray(p.file), '', ...p.text.split('\n').map((l) => (l.startsWith('#') ? c.cyan(l) : c.soft(l)))]);
+    },
+  },
+  {
+    key: 'E',
+    label: 'edit requirements',
+    when: (s, k) => packOf(s, k)?.state === 'ready',
+    run: async (ctx, k) => {
+      const p = await ctx.client.get<RequirementsPackDetail>(`/requirements/${encodeURIComponent(packOf(ctx.state(), k)!.id)}`);
+      const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cox-ba-')), `${p.id}.md`);
+      fs.writeFileSync(file, p.text);
+      let failure = '';
+      await ctx.suspend(() => {
+        try {
+          openInEditor(file);
+        } catch (err) {
+          failure = (err as Error).message;
+        }
+      });
+      if (failure) return ctx.flash(failure, 'err');
+      const text = fs.readFileSync(file, 'utf8');
+      if (text === p.text) return ctx.flash('No changes.');
+      await ctx.client.patch(`/requirements/${encodeURIComponent(p.id)}`, { text });
+      ctx.flash(`${p.id} saved.`, 'ok');
+    },
+  },
+  {
+    key: 'G',
+    label: 'start a goal from it',
+    when: (s, k) => packOf(s, k)?.state === 'ready' && !packOf(s, k)!.goalId,
+    run: async (ctx, k) => {
+      const p = packOf(ctx.state(), k)!;
+      if (!(await ctx.confirm(`Hand ${p.id} to the team as a goal?`))) return;
+      const out = await ctx.client.post<{ goal: Goal }>(`/requirements/${encodeURIComponent(p.id)}/goal`);
+      ctx.flash(`Started ${out.goal.id}; the Planner plans from ${p.id}.`, 'ok');
+    },
+  },
+  {
+    key: 'X',
+    label: 'delete requirements',
+    when: (s, k) => !!packOf(s, k) && packOf(s, k)!.state !== 'writing',
+    run: async (ctx, k) => {
+      const p = packOf(ctx.state(), k)!;
+      if (!(await ctx.confirm(`Delete ${p.id} and its file?`))) return;
+      await ctx.client.del(`/requirements/${encodeURIComponent(p.id)}`);
+      ctx.flash(`Deleted ${p.id}.`, 'ok');
+    },
+  },
+];
+
 // ── Inbox ────────────────────────────────────────────────────────────────────
 
 const inboxView: ViewDef = {
@@ -569,6 +645,15 @@ const inboxView: ViewDef = {
           key: `todo:${t.id}`,
           line: t.done ? c.gray(`✓ ${t.text.split('\n')[0]}`) : `${teal('○')} ${t.text.split('\n')[0]}`,
           right: c.gray(t.goalId ? `→ ${t.goalId}` : `#${t.id}`),
+        })),
+      );
+    if (s.requirements.length)
+      out.push(
+        section('Requirements', s.requirements.length),
+        ...s.requirements.slice(0, 8).map((p) => ({
+          key: `req:${p.id}`,
+          line: `${p.state === 'failed' ? c.red(PACK_MARK[p.state]) : p.state === 'writing' ? c.green(PACK_MARK[p.state]) : teal(PACK_MARK[p.state])} ${c.bold(p.id)} ${p.title}`,
+          right: c.gray(p.goalId ? `→ ${p.goalId}` : p.state),
         })),
       );
     const plans = goals.filter((g) => g.need === 'approve_plan');
@@ -598,6 +683,8 @@ const inboxView: ViewDef = {
     return out;
   },
   detailTitle: (s, key) => {
+    const p = packOf(s, key);
+    if (p) return { title: `${p.id} ${p.title}`, right: p.goalId ? `→ ${p.goalId}` : p.state };
     const t = todoOf(s, key);
     if (t) return { title: `Todo #${t.id}`, right: t.done ? c.green('done') : c.gray('open') };
     const m = memoryItem(s, key);
@@ -610,6 +697,18 @@ const inboxView: ViewDef = {
     return { title: `${it.v.goalId} ${it.v.title}`, right: g ? STATUS_LABEL[g.status] : NEED[it.v.need].label };
   },
   detail: (s, key, w) => {
+    const p = packOf(s, key);
+    if (p)
+      return [
+        c.gray('IDEA'),
+        ...p.idea.split('\n').flatMap((l) => (l.trim() ? wrapText(l, w) : [''])),
+        '',
+        p.state === 'writing' ? c.green('◐ The business analyst is writing the requirements…') : p.state === 'failed' ? c.red(`✖ ${p.error ?? 'failed'}`) : c.gray(`${p.file} · ${ago(p.updatedAt)}`),
+        '',
+        p.state === 'ready' ? hints([['v', 'read'], ['E', 'edit'], ...(p.goalId ? [] : [['G', 'start a goal'] as [string, string]]), ['X', 'delete'], ['b', 'write another']], 0) : hints([['b', 'write another']], 0),
+        '',
+        c.gray('Business-analyst mode: requirements only, nothing is built until you start a goal (cox ba, the web Inbox).'),
+      ];
     const t = todoOf(s, key);
     if (t)
       return [
@@ -624,7 +723,7 @@ const inboxView: ViewDef = {
     const m = memoryItem(s, key);
     if (m) return [memoryCard(s, m, w), '', c.gray('Kept notes go into the bot\'s memory for this repo (web UI → Team → Memory).')];
     const it = inboxItem(s, key);
-    if (!it) return [c.green('Nothing needs you. ✓'), '', c.gray('Plans to approve, questions, tool approvals and goals to ship show up here.'), '', `${keyChip('t')} ${c.soft('add a todo for next time')}`];
+    if (!it) return [c.green('Nothing needs you. ✓'), '', c.gray('Plans to approve, questions, tool approvals and goals to ship show up here.'), '', `${keyChip('t')} ${c.soft('add a todo for next time')}`, `${keyChip('b')} ${c.soft('ask the business analyst for requirements')}`];
     if (it.kind === 'approval') return [approvalCard(it.v, w)];
     if (it.kind === 'question') {
       const q = it.v;
@@ -635,6 +734,7 @@ const inboxView: ViewDef = {
     return g ? [...goalBody(s, g, w), '', hints(keys)] : [it.v.title];
   },
   keys: [
+    ...requirementsKeys,
     ...todoKeys,
     ...memoryKeys(memoryItem),
     ...approvalKeys((s, k) => {

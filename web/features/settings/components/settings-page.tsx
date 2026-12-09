@@ -24,6 +24,7 @@ import { TeamRoomSection } from "@/features/room/components/team-room-section"
 import { ProvidersSection } from "@/features/engine/components/providers-section"
 import { WorkspaceSection } from "@/features/workspaces/components/workspace-section"
 import { AppearanceSection } from "@/features/appearance/components/appearance-section"
+import { LinksSection } from "@/features/ba/components/links-section"
 
 /** Order the page renders sections in; matches the sidebar groups so the scroll spy reads top to bottom. */
 const RENDER: Record<SettingsSection, () => React.ReactNode> = {
@@ -44,6 +45,7 @@ const RENDER: Record<SettingsSection, () => React.ReactNode> = {
   [SettingsSection.Alerts]: () => <AlertsSection />,
   [SettingsSection.Integrations]: () => <IntegrationsSection />,
   [SettingsSection.Data]: () => <DataSection />,
+  [SettingsSection.Links]: () => <LinksSection />,
 }
 
 /**

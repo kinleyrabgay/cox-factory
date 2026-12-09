@@ -13,6 +13,7 @@ import { buildContext } from './context-builder.js';
 import { blueprintContext, loadBlueprint } from '../../core/blueprint/blueprint.js';
 import type { PermissionGate } from './permission-gate.js';
 import type { SessionStore } from './session-store.js';
+import type { BaToolHolder } from './tools/board.tools.js';
 import { buildHostTools } from './tools/index.js';
 import type { AutopilotReporter } from './tools/autopilot.tools.js';
 import { expandSkillCommands } from './skill-commands.js';
@@ -53,6 +54,8 @@ export interface TeamDeps {
   workspace?: WorkspaceService;
   /** Messages you send while a bot is busy, and steers into its running turn. */
   queue?: BotQueues;
+  /** Business-analysis integrations for BA bots (filled in after the team is built). */
+  ba?: BaToolHolder;
 }
 
 /** What the learning loop does to a run: the bot as this run sees it, and the variants it's part of. */
@@ -281,6 +284,8 @@ export class Team {
 
   resetSession(botId: string) {
     this.deps.sessions.clear(botId);
+    // A marker in the run log, so chat history can split the conversations.
+    this.deps.hub.emit({ type: AgentEventType.SessionReset, botId });
   }
 
   private async run(bot: Bot, text: string, from: string, opts: DispatchOptions, attachments: ResolvedAttachment[]): Promise<RunOutcome> {
@@ -357,6 +362,7 @@ export class Team {
           memory: project.memory,
           ...(repoMap && this.deps.context ? { context: this.deps.context.reader } : {}),
           ...(this.deps.autopilot ? { autopilot: this.deps.autopilot } : {}),
+          ...(this.deps.ba ? { ba: this.deps.ba } : {}),
           ...(workspace ? { repos: workspace.registry.ids(), primaryRepo: workspace.registry.primaryId } : {}),
           delegate: (to, instruction) => {
             hub.emit({ type: AgentEventType.Delegation, from: bot.id, to, instruction });

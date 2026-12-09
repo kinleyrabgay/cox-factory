@@ -15,7 +15,7 @@ import { goalApi } from "@/lib/api/endpoints"
 import { ToneBadge } from "@/components/kit/badge"
 import { Callout } from "@/components/kit/callout"
 import { Progress } from "@/components/ui/progress"
-import { GOAL_STATUS_META } from "../constants"
+import { GOAL_STATUS_META, phasesFor } from "../constants"
 import { goalProgress, phaseIndex } from "../lib/goal-phase"
 import { GoalActions } from "./goal-actions"
 import { ReportSection } from "./goal-sections"
@@ -147,6 +147,7 @@ export function GoalHeader({ goal, tasks, switcher }: { goal: Goal; tasks: Task[
         <PhaseTrack
           className="min-w-[18rem] flex-1"
           current={phaseIndex(goal, tasks)}
+          phases={phasesFor(goal)}
           waiting={!!stopped || goal.status === GoalStatus.AwaitingApproval}
           skipped={{ ...(securitySkip ? { security: securitySkip } : {}), ...(goal.proof?.status === "skipped" ? { verify: "skipped" } : {}) }}
         />
@@ -159,6 +160,24 @@ export function GoalHeader({ goal, tasks, switcher }: { goal: Goal; tasks: Task[
           {goal.status === GoalStatus.Verifying && (
             <span className="flex items-center gap-1.5">
               <Loader2Icon className="size-3.5 animate-spin" /> Recording proof
+            </span>
+          )}
+          {goal.status === GoalStatus.Discovering && (
+            <span className="flex items-center gap-1.5">
+              <Loader2Icon className="size-3.5 animate-spin" /> Business Analyst writing the requirements
+            </span>
+          )}
+          {goal.status === GoalStatus.Accepting && (
+            <span className="flex items-center gap-1.5">
+              <Loader2Icon className="size-3.5 animate-spin" /> Business Analyst checking it like the client
+            </span>
+          )}
+          {goal.acceptance && goal.status !== GoalStatus.Accepting && (
+            <span
+              className={cn("flex items-center gap-1.5", goal.acceptance.verdict === "pass" ? "tone-success tone-text" : "tone-warning tone-text")}
+              title={[goal.acceptance.summary, ...goal.acceptance.gaps.map((g) => `• ${g}`)].join("\n")}
+            >
+              {goal.acceptance.verdict === "pass" ? "✓ Accepted" : `✗ Acceptance: ${goal.acceptance.gaps.length} ${goal.acceptance.gaps.length === 1 ? "gap" : "gaps"}`} (round {goal.acceptance.round})
             </span>
           )}
           {total > 0 && (

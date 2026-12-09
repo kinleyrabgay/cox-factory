@@ -241,7 +241,7 @@ function CellButton({
   );
 }
 
-function HourColumn({ selected, onSelect }: { selected: number; onSelect: (v: number) => void }) {
+export function HourColumn({ selected, onSelect }: { selected: number; onSelect: (v: number) => void }) {
   return (
     <ColumnShell scrollKey={selected}>
       {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
@@ -256,7 +256,7 @@ function HourColumn({ selected, onSelect }: { selected: number; onSelect: (v: nu
   );
 }
 
-function MinuteColumn({ selected, onSelect }: { selected: number; onSelect: (v: number) => void }) {
+export function MinuteColumn({ selected, onSelect }: { selected: number; onSelect: (v: number) => void }) {
   return (
     <ColumnShell scrollKey={selected}>
       {Array.from({ length: 60 }, (_, i) => i).map((m) => (
@@ -271,7 +271,7 @@ function MinuteColumn({ selected, onSelect }: { selected: number; onSelect: (v: 
   );
 }
 
-function PeriodColumn({
+export function PeriodColumn({
   selected,
   onSelect,
 }: {

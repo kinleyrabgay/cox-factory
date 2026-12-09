@@ -7,6 +7,7 @@ import type { AutopilotIssueRun } from "@shared"
 import type { ContextClaimSection, ContextFilePeek, ContextGraphView, ContextHit, ContextImpact, ContextIndexView, ContextModuleDetail, ContextStatus } from "@shared"
 import type { ContextAsk, ContextDocFileId, ContextDocPreview, ContextTour } from "@shared"
 import type { CostEstimate, EvalRun, Experiment, ExperimentResult, ExperimentVariant, GoalOutcome, ProviderStatus, Suggestion } from "@shared"
+import type { ChatConversation, ChatTranscript } from "@shared"
 import type { CrossRepoEdge, WorkspaceGraphView, WorkspaceLinks, WorkspacesView, WorkspaceView } from "@shared"
 
 const seg = encodeURIComponent
@@ -93,6 +94,7 @@ export const githubApi = {
   disconnect: () => request("DELETE", "/github"),
   syncColumns: () => request<GithubProjectConfig>("POST", "/github/sync-columns"),
   setHiddenColumns: (hiddenColumns: string[]) => request<GithubProjectConfig>("PATCH", "/github", { hiddenColumns }),
+  setIncludeClosed: (includeClosed: boolean) => request<GithubProjectConfig>("PATCH", "/github", { includeClosed }),
   /** Without `refresh` the server answers from its cache instantly. */
   items: (refresh = false) => request<GithubBoard>("GET", `/github/items${refresh ? "?refresh=1" : ""}`),
   item: (id: string) => request<GithubItemDetail>("GET", `/github/items/${seg(id)}`),
@@ -356,4 +358,12 @@ export const workspaceApi = {
   /** Edit a project (`<workspace>/<name>`; null = the running one). */
   edit: (ref: string | null, change: { add?: string; remove?: string; primary?: string; repo?: string; devCommand?: string; url?: string }) =>
     request<{ view: WorkspaceView | null }>("PATCH", ref ? `/projects/${ref.split("/").map(encodeURIComponent).join("/")}` : "/projects", change),
+}
+
+/** BA chat history: past conversations read from the run logs. */
+export const chatHistoryApi = {
+  list: (botId?: string) => request<{ chats: ChatConversation[] }>("GET", `/ba/chats${botId ? `?bot=${seg(botId)}` : ""}`),
+  get: (id: string) => request<ChatTranscript>("GET", `/ba/chats/${seg(id)}`),
+  remove: (ids: string[]) => request<{ removed: number }>("POST", "/ba/chats/delete", { ids }),
+  clear: (botId: string) => request<{ removed: number }>("POST", "/ba/chats/clear", { bot: botId }),
 }

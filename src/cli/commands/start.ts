@@ -1,7 +1,7 @@
 import { Option, type Command } from 'commander';
 import open from 'open';
 import { startServer } from '../../server/index.js';
-import { currentProject, ensureInitialized } from '../context.js';
+import { currentProject, ensureInitialized, parseMode } from '../context.js';
 import { liveSession } from '../../server/runner/background.js';
 import { shareProject, teamProject } from '../team-project.js';
 import { Project } from '../../core/project.js';
@@ -19,6 +19,7 @@ export function registerStart(program: Command) {
     .option('--port <n>', 'port (default from config)')
     .option('--no-open', 'do not open the browser')
     .option('--private', 'when setting up, keep .cox/ out of git for you only')
+    .option('--mode <mode>', 'when setting up: dev (default) or ba (business analysis). Saved in .cox/config.json')
     .option('--project <ref>', 'open a saved project, <workspace>/<name> (see `cox project`), instead of this folder')
     .addOption(new Option('--workspace <name>', 'old name of --project').hideHelp())
     .action(async (opts) => {
@@ -30,7 +31,13 @@ export function registerStart(program: Command) {
       if (ref && saved) saved = (await teamProject(primaryOf(saved).path)) ?? saved;
       const label = saved ? formatAddress({ workspace: saved.workspace, project: saved.name }) : null;
       const project = saved ? new Project(primaryOf(saved).path) : currentProject();
-      ensureInitialized(project, { private: opts.private });
+      try {
+        const mode = parseMode(opts.mode);
+        ensureInitialized(project, { private: opts.private, ...(mode ? { mode } : {}) });
+      } catch (err) {
+        console.error(`✖ ${(err as Error).message}`);
+        process.exit(1);
+      }
       if (saved) for (const r of saved.repos) if (r.path !== project.root) prepareMember(r.path, (root) => sharingMode(root) === 'private');
       if (saved) shareProject(saved);
       const port = Number(opts.port ?? project.config.get().port);

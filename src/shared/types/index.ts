@@ -32,3 +32,5 @@ export type * from './changes-turn.js';
 export type * from './inbox.js';
 export type * from './blueprint.js';
 export type * from './todo.js';
+export type * from './requirements.js';
+export type * from './chat-history.js';

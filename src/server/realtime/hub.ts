@@ -52,6 +52,8 @@ export class Hub {
   private history: StampedEvent[] = [];
   private seq = 0;
   private readonly logFile: string;
+  /** Log writes run one after another, so a rewrite (dropping events) never races an append. */
+  private logQueue: Promise<unknown> = Promise.resolve();
   private consoles: Record<string, ConsoleLine[]> = {};
   private notifications: () => Notification[] = () => [];
   private queues: () => QueueMap = () => ({});
@@ -148,9 +150,47 @@ export class Hub {
     this.reduce(event);
     this.history.push(stamped);
     if (this.history.length > HISTORY_LIMIT) this.history.splice(0, this.history.length - HISTORY_LIMIT);
-    fs.appendFile(this.logFile, JSON.stringify(stamped) + '\n', () => {});
+    this.appendLog(JSON.stringify(stamped) + '\n');
     this.broadcast({ kind: ServerMessageKind.Event, event: stamped });
     for (const fn of this.listeners) fn(stamped);
+  }
+
+  /** This run's log file name without the extension (e.g. `2026-12-09T09-53-26-697Z`). */
+  get logStem() {
+    return path.basename(this.logFile, '.jsonl');
+  }
+
+  private appendLog(text: string) {
+    this.logQueue = this.logQueue.then(() => fs.promises.appendFile(this.logFile, text)).catch(() => {});
+  }
+
+  /** Resolves when every queued log write has landed. */
+  flushLog(): Promise<void> {
+    return this.logQueue.then(() => undefined);
+  }
+
+  /**
+   * Start with earlier events already in history (a restored conversation). They are re-sequenced after
+   * this run's own, keep their time, are logged tagged with `resumedFrom`, and are not broadcast.
+   */
+  seed(events: StampedEvent[], resumedFrom: string) {
+    const out = events.map((e) => ({ ...e, seq: ++this.seq, resumedFrom }) as StampedEvent);
+    this.history.push(...out);
+    if (this.history.length > HISTORY_LIMIT) this.history.splice(0, this.history.length - HISTORY_LIMIT);
+    if (out.length) this.appendLog(out.map((e) => JSON.stringify(e)).join('\n') + '\n');
+  }
+
+  /**
+   * Forget events: out of memory, out of this run's log file (rewritten atomically after queued
+   * appends), and out of every open UI. Returns how many were dropped.
+   */
+  async dropEvents(match: (e: StampedEvent) => boolean): Promise<number> {
+    const gone = this.history.filter(match);
+    const seqs = new Set(gone.map((e) => e.seq));
+    this.history = this.history.filter((e) => !seqs.has(e.seq));
+    await (this.logQueue = this.logQueue.then(() => rewriteLog(this.logFile, (e) => !match(e))).catch(() => {}));
+    if (seqs.size) this.broadcast({ kind: ServerMessageKind.EventsRemoved, seqs: [...seqs] });
+    return seqs.size;
   }
 
   /** Attribute a bot's events to a goal/task/phase until cleared (pass null). */
@@ -277,4 +317,25 @@ export class Hub {
 function subjectBot(event: AgentEvent): string | undefined {
   if (event.type === AgentEventType.Delegation) return event.from;
   return 'botId' in event ? event.botId : undefined;
+}
+
+/** Rewrite a JSONL log keeping only the events `keep` accepts (unparseable lines are kept); temp file + rename. */
+export function rewriteLog(file: string, keep: (e: StampedEvent) => boolean): void {
+  let text: string;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch {
+    return;
+  }
+  const lines = text.split('\n').filter((l) => {
+    if (!l.trim()) return false;
+    try {
+      return keep(JSON.parse(l) as StampedEvent);
+    } catch {
+      return true;
+    }
+  });
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, lines.length ? lines.join('\n') + '\n' : '');
+  fs.renameSync(tmp, file);
 }

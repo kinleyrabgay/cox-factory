@@ -51,7 +51,7 @@ export type BotTab = ValueOf<typeof BotTab>
 /** Tabs under a goal's header in the Tasks view, in display order (P2 adds Changes and Timeline). */
 export const GoalTab = {
   Tasks: "tasks",
-  /** The goal's plan folder (.plan/<goal>/): brief, plan (editable), decisions, review. */
+  /** The goal's plan folder (.plans/<goal>/): brief, plan (editable), decisions, review. */
   Plan: "plan",
   /** The goal's diff with inline review comments. */
   Changes: "changes",

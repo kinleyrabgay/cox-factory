@@ -5,7 +5,7 @@ import type { Goal, PlanEdit, PlanFileName, PlanFolder, Task } from '../../share
 export type { PlanEdit, PlanFileName, PlanFolder };
 
 /**
- * The committed record of one goal (cox-factory's `.plan/<slug>/`):
+ * The committed record of one goal (cox-factory's `.plans/<slug>/`):
  *   brief.md      what the person asked for (readback + their original words)
  *   plan.md       the plan; the person may edit it any time and their edits win
  *   decisions.md  rulings and plan edits, one line each
@@ -13,7 +13,9 @@ export type { PlanEdit, PlanFileName, PlanFolder };
  *   .agent-copy.md  the last plan the team wrote (never committed; used to spot the person's edits)
  */
 
-export const PLAN_ROOT = '.plan';
+export const PLAN_ROOT = '.plans';
+/** Older projects kept plan folders here; an existing goal's folder is still found there. */
+export const LEGACY_PLAN_ROOT = '.plan';
 export const AGENT_COPY = '.agent-copy.md';
 export const PLAN_FILES: readonly PlanFileName[] = ['brief.md', 'plan.md', 'decisions.md', 'review.md'];
 
@@ -25,22 +27,24 @@ const slugify = (s: string) =>
     .slice(0, 40)
     .replace(/-+$/, '') || 'goal';
 
-/** `.plan/g-12-export-reports-as-csv` (stable once created: the folder is looked up by goal id first). */
+/** `.plans/g-12-export-reports-as-csv` (stable once created: the folder is looked up by goal id first). */
 export function planSlug(goal: Pick<Goal, 'id' | 'title'>): string {
   return `${goal.id.toLowerCase()}-${slugify(goal.title)}`;
 }
 
 /** The goal's plan folder under `cwd`, reusing an existing one for the goal even if the title changed. */
 export function planDir(cwd: string, goal: Pick<Goal, 'id' | 'title'>): string {
-  const root = path.join(cwd, PLAN_ROOT);
   const prefix = `${goal.id.toLowerCase()}-`;
-  try {
-    const found = fs.readdirSync(root).find((d) => d.startsWith(prefix) || d === goal.id.toLowerCase());
-    if (found) return path.join(root, found);
-  } catch {
-    /* no .plan yet */
+  for (const dir of [PLAN_ROOT, LEGACY_PLAN_ROOT]) {
+    const root = path.join(cwd, dir);
+    try {
+      const found = fs.readdirSync(root).find((d) => d.startsWith(prefix) || d === goal.id.toLowerCase());
+      if (found) return path.join(root, found);
+    } catch {
+      /* no folder yet */
+    }
   }
-  return path.join(root, planSlug(goal));
+  return path.join(cwd, PLAN_ROOT, planSlug(goal));
 }
 
 const read = (f: string) => {
@@ -76,8 +80,11 @@ export function renderBrief(goal: Goal): string {
   return [
     `# ${goal.id}: ${goal.title}`,
     readback || '_The readback appears here once the plan is written._',
+    goal.requirements?.trim() ? `## Requirements (business analyst)\n${goal.requirements.trim().replace(/^(#{1,5}) /gm, '#$1 ')}` : '',
     `## Original\n${goal.brief.trim()}`,
-  ].join('\n\n') + '\n';
+  ]
+    .filter(Boolean)
+    .join('\n\n') + '\n';
 }
 
 const taskBlock = (t: Task) =>

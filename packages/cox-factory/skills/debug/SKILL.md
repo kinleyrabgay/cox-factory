@@ -7,7 +7,7 @@ description: Find the real cause of a bug before fixing it - pin the symptom, re
 
 **A fix without a proven cause is a guess, and guesses do not ship.** Every line you ship traces to runtime evidence.
 
-1. **Pin the symptom.** Expected vs actual, where, who, how often, since when, which release. Check earlier `.plan/` folders for the same area.
+1. **Pin the symptom.** Expected vs actual, where, who, how often, since when, which release. Check earlier `.plans/` folders for the same area.
 2. **Follow the data path** the blueprint's ARCHITECTURE describes (for example component → state → service → API → schema), citing `file:line`.
 3. **Reproduce it yourself** on the surface where the bug lives: a failing test is best; otherwise drive the app, the API or the CLI. If it does not fire, tighten conditions (data volume, timing, flags, roles) or add instrumentation until it does. Ask the person only with a specific reason the surface cannot be reached.
 4. **Narrow the cause.** List hypotheses. Each pass, run the check that eliminates the most of them. For regressions: `git log -S '<symbol>'`, `git blame -L`, `git bisect run <repro>` between a good and a bad release. When state is unclear, add logging and read it as the code runs.

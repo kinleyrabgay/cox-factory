@@ -18,14 +18,21 @@ export const FACTORY_SOURCE = 'cox-factory';
 const NOT_IN_COX = new Set(['cox-mode', 'cox-lite']);
 
 /** Which factory skills each role uses (matched on the bot's role, lowercased). */
+const ANALYST_ALIASES = new Set(['analyst', 'ba', 'business-analyst', 'business analyst']);
+
 export const ROLE_SKILLS: Record<string, string[]> = {
   lead: ['review', 'blueprint', 'triage', 'sentry-triage', 'teach-me'],
+  analyst: ['discover', 'user-stories', 'process-map', 'gap-analysis', 'acceptance', 'readback', 'triage', 'teach-me', 'ba-ops'],
   planner: ['readback', 'plan', 'investigate'],
   developer: ['build-slice', 'debug', 'babysit-pr'],
   qa: ['prove'],
   reviewer: ['review', 'pr-review'],
   security: ['security-pass'],
+  'story-reviewer': ['story-review', 'user-stories', 'readback'],
 };
+
+/** The only factory skills a business-analysis project (`mode: ba`) installs: no build, debug or code review. */
+export const BA_SKILLS = [...new Set([...ROLE_SKILLS.analyst!, ...ROLE_SKILLS['story-reviewer']!])];
 
 /** The cox-factory skills folder: next to the built CLI (dist/factory/skills) or in the repo. */
 export function factorySkillsDir(): string | null {
@@ -118,7 +125,8 @@ export function syncFactorySkills(project: Project, opts: { force?: boolean; ass
   const src = factorySkillsDir();
   if (!src) return out;
   const version = factoryVersion();
-  for (const name of factorySkillNames()) {
+  const ba = project.config?.get().mode === 'ba';
+  for (const name of factorySkillNames().filter((n) => !ba || BA_SKILLS.includes(n))) {
     const dest = path.join(project.paths.skills, name);
     const packaged = parseFrontmatter(fs.readFileSync(path.join(src, name, 'SKILL.md'), 'utf8')).body;
     const state = stateOf(path.join(dest, 'SKILL.md'), packaged);
@@ -134,7 +142,8 @@ export function syncFactorySkills(project: Project, opts: { force?: boolean; ass
     const st = readState(project);
     const library = new Set(project.library.list().map((s) => s.name));
     for (const bot of project.bots.list()) {
-      const wanted = (ROLE_SKILLS[bot.role.toLowerCase()] ?? []).filter((s) => library.has(s) && !st.assigned.includes(`${bot.id}:${s}`));
+      const role = bot.role.toLowerCase();
+      const wanted = (ROLE_SKILLS[ANALYST_ALIASES.has(role) ? 'analyst' : role] ?? []).filter((s) => library.has(s) && !st.assigned.includes(`${bot.id}:${s}`));
       if (!wanted.length) continue;
       const add = wanted.filter((s) => !bot.skills.includes(s));
       if (add.length) project.bots.update(bot.id, { skills: [...bot.skills, ...add] });

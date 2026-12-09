@@ -37,6 +37,8 @@ export type TaskKind = ValueOf<typeof TaskKind>;
 
 /** Lifecycle of a goal run: plan → human review → build → test → report. */
 export const GoalStatus = {
+  /** Business analyst gathering requirements (before planning; only when the team has an analyst). */
+  Discovering: 'discovering',
   Planning: 'planning',
   AwaitingApproval: 'awaiting_approval',
   Building: 'building',
@@ -45,6 +47,8 @@ export const GoalStatus = {
   Testing: 'testing',
   /** Proof of work: record the feature working and run quality checks (between Test and Report). */
   Verifying: 'verifying',
+  /** Business analyst checking the result against the requirements, like a client would (before the report). */
+  Accepting: 'accepting',
   Reporting: 'reporting',
   /** Waiting on the human (blocked task or question) or paused by them. */
   Paused: 'paused',
@@ -121,10 +125,12 @@ export type ActorType = ValueOf<typeof ActorType>;
 
 /** Workflow phases used for model selection and budgets. */
 export const WorkPhase = {
+  Discovery: 'discovery',
   Planning: 'planning',
   Build: 'build',
   Security: 'security',
   Testing: 'testing',
+  Acceptance: 'acceptance',
   Reporting: 'reporting',
   Chat: 'chat',
 } as const;
@@ -336,6 +342,8 @@ export const AgentEventType = {
   /** Files a chat run wrote, with before/after diffs (Claude runs outside goals). */
   TurnChanges: 'turn_changes',
   Error: 'error',
+  /** A bot's conversation was reset ("New session"): the next messages start a new conversation. */
+  SessionReset: 'session_reset',
 } as const;
 export type AgentEventType = ValueOf<typeof AgentEventType>;
 
@@ -362,6 +370,8 @@ export const ServerMessageKind = {
   Room: 'room',
   /** A bot's message queue, hold and steers changed. */
   Queue: 'queue',
+  /** Chat events were deleted (chat history): drop them from the open chat. */
+  EventsRemoved: 'events_removed',
 } as const;
 export type ServerMessageKind = ValueOf<typeof ServerMessageKind>;
 
@@ -380,6 +390,8 @@ export const StateType = {
   Context: 'context',
   /** Your personal todos for this project. */
   Todos: 'todos',
+  /** Business-analyst requirements packs (written without a goal). */
+  Requirements: 'requirements',
 } as const;
 export type StateType = ValueOf<typeof StateType>;
 

@@ -8,6 +8,7 @@ import { setSentry, useSentryStore } from "@/features/sentry/lib/sentry-store"
 import { CONTEXT_TABS, openModule, setContextTab, useContextStore, type ContextTab } from "@/features/context/lib/context-store"
 import { setTracker, useTrackerStore } from "@/features/issues/lib/tracker-store"
 import { setReviews, useReviewStore } from "@/features/reviews/lib/review-store"
+import { isBaHash } from "@/features/ba/lib/ba-route"
 
 /**
  * Hash routes for a static export (the session token stays in the query string):
@@ -111,7 +112,9 @@ function apply(route: Route) {
 export function RouteSync() {
   useEffect(() => {
     let applying = false
+    // `#/ba/...` belongs to the BA UI: never parse or rewrite it here.
     const fromLocation = () => {
+      if (isBaHash(location.hash)) return
       applying = true
       apply(parseHash(location.hash))
       applying = false
@@ -119,10 +122,10 @@ export function RouteSync() {
     fromLocation()
 
     let last = currentHash()
-    if (location.hash !== last) history.replaceState(null, "", last)
+    if (location.hash !== last && !isBaHash(location.hash)) history.replaceState(null, "", last)
 
     const write = () => {
-      if (applying) return
+      if (applying || isBaHash(location.hash)) return
       const next = currentHash()
       if (next === last) return
       // A new page or item is a history step; bot/tab changes just update the address.

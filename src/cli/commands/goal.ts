@@ -90,7 +90,7 @@ export function registerGoal(program: Command) {
     }),
   );
 
-  common(goal.command('plan <id>').description("the goal's plan folder (.plan/<goal>/): brief, plan, decisions, review"))
+  common(goal.command('plan <id>').description("the goal's plan folder (.plans/<goal>/): brief, plan, decisions, review"))
     .option('--file <name>', 'show one file: brief, plan, decisions or review', 'plan')
     .option('--edit', 'open plan.md in $EDITOR; your edits win and the team picks them up before its next step')
     .action(

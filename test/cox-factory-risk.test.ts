@@ -35,7 +35,7 @@ describe('risk.mjs: passes decided from the diff', () => {
   it('too many files or lines leaves the fast lane; plan notes do not count', () => {
     expect(assess(Array.from({ length: 5 }, (_, i) => f(`src/f${i}.ts`))).fastLane).toBe(false);
     expect(assess([f('src/a.ts', Array.from({ length: 90 }, () => 'x'))]).fastLane).toBe(false);
-    expect(assess([f('src/a.ts'), f('.plan/x/plan.md', Array.from({ length: 200 }, () => 'note'))]).files).toBe(1);
+    expect(assess([f('src/a.ts'), f('.plans/x/plan.md', Array.from({ length: 200 }, () => 'note'))]).files).toBe(1);
   });
   it('plan notes, docs and snapshots do not count toward lines', () => {
     const r = assess([f('src/a.ts', ['x', 'y']), f('.plan/x/plan.md', Array.from({ length: 200 }, () => 'n')), f('README.md', Array.from({ length: 50 }, () => 'n')), f('src/__snapshots__/a.snap', Array.from({ length: 300 }, () => 'n'))]);

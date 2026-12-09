@@ -1,13 +1,10 @@
 import { cn } from "@/lib/utils"
-import { PHASES } from "../constants"
-
-type PhaseKey = (typeof PHASES)[number]["key"]
-
-const last = PHASES.length - 1
+import { PHASES, type Phase, type PhaseKey } from "../constants"
 
 /** State of each step: done (success), current (brand, or warning when waiting/stopped), upcoming, skipped. */
-function stepState(i: number, current: number, skipped: Partial<Record<PhaseKey, string>>) {
-  const skip = skipped[PHASES[i]!.key]
+function stepState(phases: readonly Phase[], i: number, current: number, skipped: Partial<Record<PhaseKey, string>>) {
+  const last = phases.length - 1
+  const skip = skipped[phases[i]!.key]
   if (skip) return "skipped" as const
   if (i < current || (i === last && current === last)) return "done" as const
   if (i === current) return "current" as const
@@ -15,10 +12,11 @@ function stepState(i: number, current: number, skipped: Partial<Record<PhaseKey,
 }
 
 /** The same progress as a thin segmented bar (goal list rows). */
-export function PhaseBar({ current, waiting, className }: { current: number; waiting: boolean; className?: string }) {
+export function PhaseBar({ current, waiting, phases = PHASES, className }: { current: number; waiting: boolean; phases?: readonly Phase[]; className?: string }) {
+  const last = phases.length - 1
   return (
-    <div className={cn("flex gap-0.5", className)} role="img" aria-label={`Step ${Math.min(current + 1, last + 1)} of ${last + 1}: ${PHASES[current]?.label}`}>
-      {PHASES.slice(0, last).map((p, i) => (
+    <div className={cn("flex gap-0.5", className)} role="img" aria-label={`Step ${Math.min(current + 1, last + 1)} of ${last + 1}: ${phases[current]?.label}`}>
+      {phases.slice(0, last).map((p, i) => (
         <span
           key={p.key}
           className={cn(
@@ -39,17 +37,19 @@ export function PhaseTrack({
   current,
   waiting,
   skipped = {},
+  phases = PHASES,
   className,
 }: {
   current: number
   waiting: boolean
   skipped?: Partial<Record<PhaseKey, string>>
+  phases?: readonly Phase[]
   className?: string
 }) {
   return (
-    <ol className={cn("grid min-w-0 grid-cols-8 gap-1", className)} aria-label="Goal progress">
-      {PHASES.map((p, i) => {
-        const state = stepState(i, current, skipped)
+    <ol className={cn("grid min-w-0 gap-1", className)} style={{ gridTemplateColumns: `repeat(${phases.length}, minmax(0, 1fr))` }} aria-label="Goal progress">
+      {phases.map((p, i) => {
+        const state = stepState(phases, i, current, skipped)
         const skip = skipped[p.key]
         return (
           <li

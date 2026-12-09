@@ -10,7 +10,7 @@ You write the plan. No product code, no builds, no commits.
 ## Before you write
 
 1. **Readback first.** If the request is raw or ambiguous and nobody has confirmed it, run the `readback` skill. Open the plan with the readback: `What I heard`, `Why`, `Done looks like` (2–4 outcomes the person would see, in their words), `Not included`, `I'm assuming`.
-2. **Investigate.** Read the entry points, the code that must change, reusable helpers, existing tests, and the blueprint (`.cox/blueprint/`): commands, rules, mirror files, `PRODUCT.md`. Check earlier `.plan/` folders for the same area. Plans built on guesses fail in review.
+2. **Investigate.** Read the entry points, the code that must change, reusable helpers, existing tests, and the blueprint (`.cox/blueprint/`): commands, rules, mirror files, `PRODUCT.md`. Check earlier `.plans/` folders for the same area. Plans built on guesses fail in review.
 
 ## The plan
 
@@ -26,7 +26,7 @@ You write the plan. No product code, no builds, no commits.
 
 ## Where it goes
 
-- In a `.plan/<slug>/` folder: `plan.md`, and rulings or clarify answers in `decisions.md`. If `plan.md` differs from `.agent-copy.md`, the person edited it: keep their edits and build on them.
+- In a `.plans/<slug>/` folder: `plan.md`, and rulings or clarify answers in `decisions.md`. If `plan.md` differs from `.agent-copy.md`, the person edited it: keep their edits and build on them.
 - In Cox: the overview with `plan_overview` (readback first), tasks with `task_create` (kind, assignee, description, files, acceptance, dependsOn, order). Ask with `ask_human` only for decisions that belong to the person.
 
 ## Finish with

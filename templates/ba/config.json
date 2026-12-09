@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "mode": "ba",
+  "provider": "claude",
+  "model": "claude-opus-5-5",
+  "port": 4317,
+  "permissionMode": "ask-writes",
+  "alwaysAsk": []
+}

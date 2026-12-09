@@ -24,6 +24,41 @@ export interface GithubProjectConfig {
   /** Column ids the user chose to hide. */
   hiddenColumns: string[];
   columnsSyncedAt: string;
+  /** Also load closed issues and merged PRs (off: open work only, much faster on long-lived boards). */
+  includeClosed?: boolean;
+  /** Every field of the board (Status, Priority, Iteration, Estimate, dates…), for editing cards. */
+  fields?: GithubField[];
+}
+
+export type GithubFieldType = 'SINGLE_SELECT' | 'ITERATION' | 'TEXT' | 'NUMBER' | 'DATE' | 'OTHER';
+
+/** A Projects (v2) field a card can have a value for. Built-in fields (Title, Assignees, Labels…) are not listed. */
+export interface GithubField {
+  id: string;
+  name: string;
+  type: GithubFieldType;
+  options?: { id: string; name: string; color?: string }[];
+  iterations?: { id: string; title: string; startDate: string; duration: number }[];
+}
+
+/** A card's value for one field. */
+export interface GithubFieldValue {
+  text?: string;
+  number?: number;
+  date?: string;
+  optionId?: string;
+  iterationId?: string;
+  /** Display text (option name, iteration title, the number or date). */
+  display: string;
+}
+
+/** Labels, milestones and people of a repo, for pickers. */
+export interface GithubRepoMeta {
+  repo: string;
+  id: string;
+  labels: { id: string; name: string; color: string }[];
+  milestones: { id: string; title: string; dueOn?: string }[];
+  assignees: { id: string; login: string; avatarUrl: string }[];
 }
 
 export interface GithubUser {
@@ -65,6 +100,11 @@ export interface GithubItem {
   assignees: GithubUser[];
   linkedPrs: GithubLinkedPr[];
   updatedAt: string;
+  /** Values of every board field, by field id. */
+  fields?: Record<string, GithubFieldValue>;
+  milestone?: string;
+  /** Archived cards are hidden from the board unless asked for. */
+  archived?: boolean;
 }
 
 /** GET /api/github/items */
@@ -78,6 +118,10 @@ export interface GithubBoard {
 }
 
 export interface GithubComment {
+  /** Comment node id (issues and PRs), for editing and deleting. */
+  id?: string;
+  /** The signed-in user may edit / delete it. */
+  canEdit?: boolean;
   author: string;
   body: string;
   createdAt: string;
@@ -88,6 +132,9 @@ export interface GithubItemDetail {
   item: GithubItem;
   body: string;
   comments: GithubComment[];
+  /** Issues only: its sub-issues and parent. */
+  subIssues?: { id: string; number: number; title: string; state: string; url: string; repo: string }[];
+  parent?: { id: string; number: number; title: string; url: string } | null;
 }
 
 /** POST /api/github/handoff — give cards to a bot. The lead bot starts a goal run; others get a direct message. */
@@ -100,7 +147,12 @@ export interface HandoffInput {
   files?: string[];
   /** PR links, docs, designs… */
   links?: string[];
+  /** Business analysis: what the bot should do with the cards (instead of starting a goal). */
+  action?: HandoffAction;
 }
+
+/** What a BA hands cards over for. */
+export type HandoffAction = 'wiki' | 'stories' | 'groom' | 'summary' | 'release-notes' | 'asana';
 
 export interface HandoffResult {
   botId: string;

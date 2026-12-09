@@ -125,7 +125,7 @@ export function assess(files, yaml = '') {
   const adversary = [];
   let lines = 0;
   for (const f of files) {
-    if (/\.(md|txt|snap)$/.test(f.path) || /(^|\/)\.plan\//.test(f.path)) continue;
+    if (/\.(md|txt|snap)$/.test(f.path) || /(^|\/)\.plans?\//.test(f.path)) continue;
     lines += f.added.length + (f.removed ?? 0);
     const isTest = /(\.|_)(spec|test)\.|(^|\/)(__tests__|test|tests)\//.test(f.path);
     if (matchesAny(f.path, securityPaths)) security.push(`${f.path}: security path`);
@@ -138,7 +138,7 @@ export function assess(files, yaml = '') {
     // Removed lines count too: deleting a fee rule is as risky as adding one.
     if ([...f.added, ...(f.removedLines ?? [])].some((l) => MONEY_PATTERNS.test(l))) adversary.push(`${f.path}: money logic`);
   }
-  const code = files.filter((f) => !/(^|\/)\.plan\//.test(f.path) && !/\.(md|txt)$/.test(f.path));
+  const code = files.filter((f) => !/(^|\/)\.plans?\//.test(f.path) && !/\.(md|txt)$/.test(f.path));
   return {
     security: security.length > 0 || adversary.length > 0,
     adversary: adversary.length > 0,
@@ -184,7 +184,7 @@ Reads the diff since <base> (default: the blueprint's git.base, else main) and p
   security   run the security pass      adversary  run the adversary pass
   fastLane   fits the bug-fix fast lane (<= ${FAST_LANE.maxFiles} files, ${FAST_LANE.maxLines} lines, no money/auth/data-loss code)
   lite       fits /cox-lite (<= ${LITE.maxFiles} files, ${LITE.maxLines} lines, no money/auth/data-loss code)
-Not counted: .plan/**, *.md, *.txt; *.snap counts as a file but not its lines.`;
+Not counted: .plans/** (and an old .plan/**), *.md, *.txt; *.snap counts as a file but not its lines.`;
 
 function main() {
   if (process.argv[2]?.startsWith('-')) {
@@ -213,7 +213,7 @@ function main() {
   for (const f of must(['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean))
     diff += must(['diff', '--no-index', ...P, '/dev/null', f], [0, 1]).replace(/^\+\+\+ b\/(\.\/)?/m, '+++ b/');
   // Say what is not counted, so nobody has to read this file to trust the numbers.
-  console.log(JSON.stringify({ base: mb, ...assess(parseDiff(diff), yaml), notCounted: ['.plan/**', '*.md', '*.txt', '*.snap (lines only)'] }, null, 2));
+  console.log(JSON.stringify({ base: mb, ...assess(parseDiff(diff), yaml), notCounted: ['.plans/** (and an old .plan/**)', '*.md', '*.txt', '*.snap (lines only)'] }, null, 2));
 }
 
 const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };

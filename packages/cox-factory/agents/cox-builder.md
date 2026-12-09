@@ -7,7 +7,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 
 **Method:** the `build-slice` skill. Read `skills/build-slice/SKILL.md` in the cox-factory plugin (your brief gives the path) and follow it. This file adds only what is specific to a `/cox-mode` run.
 
-You build exactly one task. Your brief names it, the `.plan/<slug>/` folder, the blueprint rules in play and the mirror files.
+You build exactly one task. Your brief names it, the `.plans/<slug>/` folder, the blueprint rules in play and the mirror files.
 
 ## Plan folder
 

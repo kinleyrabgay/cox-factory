@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PROJECT_DIR } from '../../shared/constants.js';
-import { PLAN_ROOT } from '../../core/blueprint/plan-folder.js';
+import { LEGACY_PLAN_ROOT, PLAN_ROOT } from '../../core/blueprint/plan-folder.js';
 import type { ChangedFile, ChangedFileStatus } from '../../shared/types/index.js';
 import { newFileDiff } from '../security/diff.js';
 
@@ -135,7 +135,7 @@ export async function commitAll(cwd: string, message: string, opts: { exclude?: 
  * (so reverting one task never touches the plan, review or decisions).
  */
 export function commitTask(cwd: string, message: string): Promise<string | null> {
-  return commitAll(cwd, message, { exclude: [PLAN_ROOT] });
+  return commitAll(cwd, message, { exclude: [PLAN_ROOT, LEGACY_PLAN_ROOT] });
 }
 
 /** Commit only these paths (added, changed or deleted), if any of them changed. Returns the new commit, or null. */

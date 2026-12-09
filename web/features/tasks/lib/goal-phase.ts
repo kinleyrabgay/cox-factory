@@ -1,35 +1,43 @@
 import { GoalStatus, TaskStatus, type Goal, type Task } from "@shared"
+import { phasesFor, type PhaseKey } from "../constants"
 
-const PHASE_OF: Partial<Record<GoalStatus, number>> = {
-  [GoalStatus.Planning]: 0,
-  [GoalStatus.AwaitingApproval]: 1,
-  [GoalStatus.Building]: 2,
-  [GoalStatus.Securing]: 3,
-  [GoalStatus.Testing]: 4,
-  [GoalStatus.Verifying]: 5,
-  [GoalStatus.Reporting]: 6,
-  [GoalStatus.Done]: 7,
+const KEY_OF: Partial<Record<GoalStatus, PhaseKey>> = {
+  [GoalStatus.Discovering]: "discover",
+  [GoalStatus.Planning]: "plan",
+  [GoalStatus.AwaitingApproval]: "review",
+  [GoalStatus.Building]: "build",
+  [GoalStatus.Securing]: "security",
+  [GoalStatus.Testing]: "test",
+  [GoalStatus.Verifying]: "verify",
+  [GoalStatus.Accepting]: "accept",
+  [GoalStatus.Reporting]: "report",
+  [GoalStatus.Done]: "done",
 }
 
-/** Index into PHASES for a goal. Paused/failed/cancelled goals stay on the step where they stopped. */
+/** Index into phasesFor(goal). Paused/failed/cancelled goals stay on the step where they stopped. */
 export function phaseIndex(goal: Goal, tasks: Task[]): number {
-  const direct = PHASE_OF[goal.status]
-  if (direct !== undefined) return direct
+  const phases = phasesFor(goal)
+  const at = (key: PhaseKey) => Math.max(0, phases.findIndex((p) => p.key === key))
+  const direct = KEY_OF[goal.status]
+  if (direct) return at(direct)
   // Held at the quality gate, or proof failed: the goal stopped in Verify.
-  if (goal.reason?.startsWith("Quality gate") || goal.reason?.startsWith("Proof failed")) return PHASE_OF[GoalStatus.Verifying]!
+  if (goal.reason?.startsWith("Quality gate") || goal.reason?.startsWith("Proof failed")) return at("verify")
+  if (goal.reason?.startsWith("Acceptance")) return at("accept")
   // Infer where a stopped goal got to from its tasks.
-  if (!tasks.length) return 0
-  if (tasks.every((t) => t.status === TaskStatus.Done)) return 6
-  if (tasks.some((t) => t.status !== TaskStatus.Todo)) return 2
-  return 1
+  if (!tasks.length) return at(goal.ba && !goal.requirements ? "discover" : "plan")
+  if (tasks.every((t) => t.status === TaskStatus.Done)) return at("report")
+  if (tasks.some((t) => t.status !== TaskStatus.Todo)) return at("build")
+  return at("review")
 }
 
 export const isRunning = (s: GoalStatus) =>
+  s === GoalStatus.Discovering ||
   s === GoalStatus.Planning ||
   s === GoalStatus.Building ||
   s === GoalStatus.Securing ||
   s === GoalStatus.Testing ||
   s === GoalStatus.Verifying ||
+  s === GoalStatus.Accepting ||
   s === GoalStatus.Reporting
 
 export const isFinished = (s: GoalStatus) =>

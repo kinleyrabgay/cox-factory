@@ -18,6 +18,8 @@ import { autopilotTools, type AutopilotReporter } from './autopilot.tools.js';
 import type { ContextReader } from '../../../core/context/index.js';
 import type { MemoryRepository } from '../../../core/repositories/memory.repository.js';
 import { planningTools, taskTools } from './task.tools.js';
+import { githubBoardTools, type BaToolHolder } from './board.tools.js';
+import { isBaRole } from '../../workflow/roles.js';
 
 export interface HostToolDeps {
   tasks: TaskRepository;
@@ -41,6 +43,8 @@ export interface HostToolDeps {
   /** Multi-repo workspaces: repo ids tasks may name (`repo` on task_create/task_update). */
   repos?: string[];
   primaryRepo?: string;
+  /** Business-analysis integrations (GitHub board, wiki, capacity, Asana) for BA bots. */
+  ba?: BaToolHolder;
 }
 
 /**
@@ -68,6 +72,11 @@ export function buildHostTools(bot: Bot, team: Bot[], deps: HostToolDeps, signal
     tools.push(...browserTools(bot, deps.previews, deps.hub, signal, guard));
   }
   if (deps.security && isSecurityRole(bot)) tools.push(...securityTools(bot, deps.security, deps.goalId, { ids: deps.repos ?? [], ...(deps.primaryRepo ? { primary: deps.primaryRepo } : {}) }));
+  // BA bots work the project's tools: the board (and wiki, capacity, Asana when linked).
+  if (deps.ba && isBaRole(bot)) {
+    tools.push(...githubBoardTools(bot.id, deps.ba));
+    for (const more of deps.ba.more ?? []) tools.push(...more(bot.id));
+  }
   const reports = team.filter((b) => b.reportsTo === bot.id).map((b) => b.id);
   if (reports.length) tools.push(delegateTool(reports, deps.delegate));
   return tools;

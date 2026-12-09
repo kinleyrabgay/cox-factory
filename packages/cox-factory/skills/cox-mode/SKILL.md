@@ -59,7 +59,7 @@ Pick one playbook from the request and its size, then read that file. If the req
 Announce the route in one line, then the goal:
 
 ```
-cox-mode · feature · 4 tasks · plan .plan/840-bulk-price-import/plan.md
+cox-mode · feature · 4 tasks · plan .plans/840-bulk-price-import/plan.md
 goal: <one sentence> · smallest change: <one sentence>
 ```
 
@@ -73,8 +73,8 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 |---|---|---|---|
 | Intake | Lead | inputs read: issue + comments, links, files the user named. Note whether it is a raw dump: no issue, error or PR to anchor it, several ideas, or loose paragraphs | |
 | Scout | `cox-scout` agent | brief ≤60 lines with `file:line`, rules in play, open questions | |
-| Clarify | Lead | ≤5 numbered questions, each with a recommended default. For a raw dump, this step **is** a readback (the `readback` skill) built with the scout's brief: its Questions hold the clarify questions and "yes" answers them; saved to `.plan/<slug>/brief.md` | ⛔ wait, or skip with one line if nothing is open |
-| Plan | `cox-planner` agent | `.plan/<slug>/`: ACs, seams, phases, test cases (`references/plan-folder.md`) | ⛔ user approves (they may edit `plan.md` first) |
+| Clarify | Lead | ≤5 numbered questions, each with a recommended default. For a raw dump, this step **is** a readback (the `readback` skill) built with the scout's brief: its Questions hold the clarify questions and "yes" answers them; saved to `.plans/<slug>/brief.md` | ⛔ wait, or skip with one line if nothing is open |
+| Plan | `cox-planner` agent | `.plans/<slug>/`: ACs, seams, phases, test cases (`references/plan-folder.md`) | ⛔ user approves (they may edit `plan.md` first) |
 | Build | `cox-builder` agent, fresh per task | one slice at a time: failing test → code → blueprint `commands` | |
 | Task review | `cox-reviewer` agent | spec verdict + quality verdict, each finding citing a rule or AC | fix loop ≤3 |
 | Proof | `cox-qa` agent | evidence on the blueprint `surfaces`; every test case gets a status | |
@@ -109,14 +109,14 @@ Fresh agent per job, briefed with only what it needs: `worker.md` first, then it
 
 ## 6. The plan folder
 
-One folder per goal at `.plan/<issue>-<slug>/` (no issue: `.plan/<slug>/`), committed with the code: `brief.md`, `plan.md` (the person's edits win, law 8), `decisions.md`, `review.md` and `evidence/`. Every stage reads and extends it; nothing lives only in chat. Before starting, look in `.plan/` for earlier folders in the same area. Layout, templates and the edit check: `references/plan-folder.md`.
+One folder per goal at `.plans/<issue>-<slug>/` (no issue: `.plans/<slug>/`), committed with the code: `brief.md`, `plan.md` (the person's edits win, law 8), `decisions.md`, `review.md` and `evidence/`. Every stage reads and extends it; nothing lives only in chat. Before starting, look in `.plans/` for earlier folders in the same area. Layout, templates and the edit check: `references/plan-folder.md`.
 
 ## 7. Final reply
 
 ```
 Goal:     <one sentence>
 Playbook: <name> · <size>
-Plan:     .plan/<slug>/ (<n> edits by you, all applied)
+Plan:     .plans/<slug>/ (<n> edits by you, all applied)
 Tests:    <pass>/<total> (<n> manual pending)
 Review:   <rounds> round(s) · <parked> parked
 Proof:    <what ran on which surface>

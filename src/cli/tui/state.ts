@@ -1,5 +1,5 @@
 import { AgentEventType, BotStatus, ServerMessageKind, StateType, StreamDeltaType } from '../../shared/enums.js';
-import type { Bot, Goal, InboxView, MemorySuggestion, Todo, ScheduleView, SecurityFinding, ServerMessage, StampedEvent, Task } from '../../shared/types/index.js';
+import type { Bot, Goal, InboxView, MemorySuggestion, RequirementsPack, Todo, ScheduleView, SecurityFinding, ServerMessage, StampedEvent, Task } from '../../shared/types/index.js';
 
 /** What the terminal UI knows about the project. Filled from REST, kept live by the WebSocket. */
 export interface TuiState {
@@ -11,6 +11,8 @@ export interface TuiState {
   memory: MemorySuggestion[];
   /** Your todos for this project (open first). */
   todos: Todo[];
+  /** Business-analyst requirements packs (newest first). */
+  requirements: RequirementsPack[];
   schedules: ScheduleView[];
   findings: SecurityFinding[];
   /** Newest last; capped at EVENT_LIMIT. */
@@ -31,6 +33,7 @@ export const emptyState = (): TuiState => ({
   inbox: { approvals: [], questions: [], goals: [] },
   memory: [],
   todos: [],
+  requirements: [],
   schedules: [],
   findings: [],
   events: [],
@@ -76,6 +79,7 @@ export function reduce(s: TuiState, m: ServerMessage): TuiState {
       if (e.type === StateType.Tasks) return { ...s, tasks: e.tasks };
       if (e.type === StateType.Findings) return { ...s, findings: e.findings };
       if (e.type === StateType.Todos) return { ...s, todos: e.todos };
+      if (e.type === StateType.Requirements) return { ...s, requirements: e.requirements };
       if (e.type === StateType.Automation) return { ...s, schedules: e.automation.schedules };
       return s;
     }

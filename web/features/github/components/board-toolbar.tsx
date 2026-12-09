@@ -1,6 +1,7 @@
 "use client"
 
-import { ExternalLinkIcon, RefreshCwIcon, SearchIcon, TriangleAlertIcon, XIcon } from "lucide-react"
+import { useState } from "react"
+import { ExternalLinkIcon, PlusIcon, RefreshCwIcon, SearchIcon, TriangleAlertIcon, XIcon } from "lucide-react"
 import type { GithubItem, GithubProjectConfig } from "@shared"
 import { cn } from "@/lib/utils"
 import { timeAgo } from "@/lib/time"
@@ -16,13 +17,19 @@ import { loadBoard } from "../lib/actions"
 import { facets, isAuthError } from "../lib/board-view"
 import { setAssignee, setGithub, useGithubStore } from "../lib/github-store"
 import { BoardSettings } from "./board-settings"
+import { NewCardDialog } from "./new-card-dialog"
 
 const ALL = "__all__"
 
 /** Top-bar action: the project on GitHub. Freshness, Refresh and settings sit at the end of the toolbar. */
 export function BoardActions({ project }: { project: GithubProjectConfig }) {
+  const [adding, setAdding] = useState(false)
   return (
     <PageActions>
+      <Button size="sm" onClick={() => setAdding(true)}>
+        <PlusIcon data-icon="inline-start" /> New
+      </Button>
+      {adding && <NewCardDialog open onOpenChange={setAdding} />}
       <Button asChild size="sm" variant="ghost" className="hidden text-muted-foreground md:inline-flex">
         <a href={project.url} target="_blank" rel="noreferrer noopener">
           <span className="max-w-48 truncate">{project.title}</span>

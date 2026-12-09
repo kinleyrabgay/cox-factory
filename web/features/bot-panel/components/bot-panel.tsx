@@ -18,7 +18,20 @@ import { MemoryTab, MemoryTabLabel } from "@/features/memory/components/memory-t
 import { BotPanelHeader } from "./bot-panel-header"
 
 /** Side panel for one bot: chat, activity, skills, browser and config. */
-export function BotPanel({ botId }: { botId: string }) {
+export function BotPanel({
+  botId,
+  aboveComposer,
+  headerActions,
+  closable = true,
+}: {
+  botId: string
+  /** Passed to the chat tab, above the message box. */
+  aboveComposer?: React.ReactNode
+  /** Extra header buttons, before the status badge. */
+  headerActions?: React.ReactNode
+  /** Show the close button (a page that is only this panel has nothing to close to). */
+  closable?: boolean
+}) {
   const bot = useAppStore((s) => s.bots.find((b) => b.id === botId))
   const status = useAppStore((s) => s.statuses[botId]?.status ?? BotStatus.Idle)
   const tab = useAppStore((s) => s.botTab)
@@ -32,7 +45,7 @@ export function BotPanel({ botId }: { botId: string }) {
 
   return (
     <div className="flex h-full flex-col bg-background">
-      <BotPanelHeader bot={bot} />
+      <BotPanelHeader bot={bot} actions={headerActions} closable={closable} />
       <Tabs value={tab} onValueChange={(v) => setTab(v as BotTab)} className="min-h-0 flex-1 gap-0">
         <div className="overflow-x-auto border-b px-2">
           <TabsList variant="line" className="h-9 gap-0 text-xs [&_svg]:size-3.5">
@@ -53,7 +66,7 @@ export function BotPanel({ botId }: { botId: string }) {
           </TabsList>
         </div>
         <TabsContent value={BotTab.Chat} className="flex min-h-0 flex-col">
-          <Chat bot={bot} running={isBusy(status)} />
+          <Chat bot={bot} running={isBusy(status)} aboveComposer={aboveComposer} />
         </TabsContent>
         <TabsContent value={BotTab.Activity} className="min-h-0">
           <Activity botId={bot.id} />

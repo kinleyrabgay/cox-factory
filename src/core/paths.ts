@@ -31,6 +31,9 @@ export class ProjectPaths {
   get inboxFile() { return path.join(this.runs, 'inbox.json'); }
   /** Your todos for this project (personal, not committed). */
   get todosFile() { return path.join(this.runs, 'todos.json'); }
+  /** Requirements packs index (state); the packs themselves are markdown in `requirements/` (shared). */
+  get requirementsFile() { return path.join(this.runs, 'requirements.json'); }
+  get requirementsDir() { return path.join(this.dir, 'requirements'); }
   /** Files the human attached to messages (local, never committed). */
   get uploads() { return path.join(this.runs, 'uploads'); }
   /** Personal alert preferences (OS notifications, sound, voice). */

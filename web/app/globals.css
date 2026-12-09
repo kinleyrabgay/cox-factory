@@ -285,6 +285,13 @@ html[data-wallpaper] [data-slot="sidebar-inner"],
 html[data-wallpaper] [data-slot="sidebar-inset"] {
   backdrop-filter: blur(28px) saturate(1.15);
 }
+/* Inset layout: the app background already carries the sidebar tint, so the sidebar column draws
+   no second layer (two translucent tints and a blur showed as a band with a hard edge beside the
+   page panel). Only the floating page panel is glass. */
+html[data-wallpaper] [data-variant="inset"] [data-slot="sidebar-inner"] {
+  background: transparent;
+  backdrop-filter: none;
+}
 /* Asked for less transparency: keep the wallpaper only at the edges, panels solid. */
 @media (prefers-reduced-transparency: reduce) {
   html[data-wallpaper]:root:not(.dark) {

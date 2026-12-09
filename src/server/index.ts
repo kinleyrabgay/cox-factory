@@ -24,6 +24,17 @@ import { ModelCatalog } from './services/model-catalog.js';
 import { NotificationService } from './services/notification.service.js';
 import { AlertService } from './services/alerts/alert.service.js';
 import { createAlertChannel } from './services/alerts/channels.js';
+import { loadBlueprint } from '../core/blueprint/blueprint.js';
+import { AsanaService, ASANA_TOKEN_SECRET } from './ba/asana.service.js';
+import { asanaTools } from './agents/tools/asana.tools.js';
+import { WikiService } from './ba/wiki.service.js';
+import { ChatHistoryService, restoreChats } from './ba/chat-history.service.js';
+import { wikiTools } from './agents/tools/wiki.tools.js';
+import { CapacityService } from './ba/capacity.service.js';
+import { capacityTools } from './agents/tools/capacity.tools.js';
+import { linksOf } from '../core/ba/projects.js';
+import type { BaToolHolder } from './agents/tools/board.tools.js';
+import { GithubBoardEditor } from './integrations/github/board-editor.js';
 import { GhCliClient } from './integrations/github/gh-client.js';
 import { GithubProjectService } from './integrations/github/github-project.service.js';
 import { HandoffService } from './integrations/github/handoff.service.js';
@@ -54,7 +65,7 @@ import { AutomationService } from './automation/automation.service.js';
 import { launchProject, liveUrl } from './workspaces/launcher.js';
 import { backgroundStatus, clearSession, installBackground, uninstallBackground, writeSession } from './runner/background.js';
 import { composeBrief } from '../core/repositories/goal-template.repository.js';
-import { ActorType, AuditKind, NotificationKind, PermissionMode, StateType } from '../shared/enums.js';
+import { ActorType, BotStatus, AuditKind, NotificationKind, PermissionMode, StateType } from '../shared/enums.js';
 import { ContextService } from './context/context.service.js';
 import { ProofService } from './proof/proof.service.js';
 import { TrackerService } from './integrations/issues/tracker.service.js';
@@ -64,6 +75,9 @@ import { GoalWatch, startedBuilding } from './intake/goal-watch.js';
 import { IntakeService } from './intake/intake.service.js';
 import { TeamsService } from './intake/teams/teams.service.js';
 import { PrReviewService } from './review/pr-review.service.js';
+import { analystGuard, ANALYST_WRITABLE, BA_PROJECT_WRITABLE } from './safety/analyst-guard.js';
+import { RequirementsService } from './requirements/requirements.service.js';
+import { isBaRole } from './workflow/roles.js';
 import { AUTOPILOT_TEMPLATE, AutopilotService, type AutopilotGoals } from './autopilot/autopilot.service.js';
 import { designReference, FIGMA_TOKEN_SECRET } from './autopilot/design.js';
 import { loadProject, ProjectRegistry } from '../core/workspaces/index.js';
@@ -128,9 +142,16 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   });
   // cox-factory guard: the same rules as the Claude Code hook, checked in the folder the bot works in.
   permissions.useFactoryGuard((botId, tool, input) => {
-    if (!factoryEnabled()) return null;
     const wt = project.goals.get(hub.contextOf(botId)?.goalId ?? '')?.worktree;
-    return factoryGuard(tool, input, wt && fs.existsSync(wt.path) ? wt.path : project.root, project.root);
+    const cwd = wt && fs.existsSync(wt.path) ? wt.path : project.root;
+    // Business analysts and story reviewers never develop: enforced even with the factory layer off.
+    // In a business-analysis project they also keep the product notes and the wiki.
+    const bot = project.bots.get(botId);
+    const writable = project.mode() === 'ba' ? BA_PROJECT_WRITABLE : ANALYST_WRITABLE;
+    const ba = bot && isBaRole(bot) ? analystGuard(tool, input, [cwd, project.root], writable) : null;
+    if (ba) return ba;
+    if (!factoryEnabled()) return null;
+    return factoryGuard(tool, input, cwd, project.root);
   });
   const sessions = new SessionStore(project.paths.sessionsFile);
   const notifications = new NotificationService(hub, project.paths.inboxFile);
@@ -268,7 +289,9 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   const queue = new BotQueues(path.join(project.paths.runs, 'queue.json'));
   queue.onChange((botId, q) => hub.queue(botId, q));
   hub.useQueues(() => queue.all());
-  const team = new Team({ project, hub, provider, previews, permissions, sessions, notifications, boardChanged, ledger, security, uploads, mcp, context, autopilot, providers, experiments: engine.experiments, workspace, queue });
+  // BA integrations reach the BA bots through this holder; each is set once it's built below.
+  const boardTools: BaToolHolder = {};
+  const team = new Team({ project, hub, provider, previews, permissions, sessions, notifications, boardChanged, ledger, security, uploads, mcp, context, autopilot, providers, experiments: engine.experiments, workspace, queue, ba: boardTools });
   const goals = new GoalRunner({
     project,
     team,
@@ -287,10 +310,42 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     onRepoDone: (repo, goal, files) => workspace.onGoalDone(repo, goal, files),
   });
   goals.recoverOnStartup();
-  const github = new GithubProjectService(new GhCliClient(), {
+  const ghClient = new GhCliClient();
+  const github = new GithubProjectService(ghClient, {
     projectFile: project.paths.githubProjectFile,
     itemsCache: project.paths.githubItemsCache,
   });
+  const githubEditor = new GithubBoardEditor(ghClient, github);
+  boardTools.editor = githubEditor;
+  boardTools.github = github;
+  const capacity = new CapacityService({
+    gh: ghClient,
+    board: github,
+    repos: () => linksOf(project).filter((l) => l.kind === 'github-repo').map((l) => l.url.replace('https://github.com/', '')),
+    cacheFile: path.join(project.paths.runs, 'capacity.json'),
+  });
+  (boardTools.more ??= []).push(() => capacityTools(capacity));
+  const wiki = new WikiService({
+    urls: () => linksOf(project).filter((l) => l.kind === 'github-wiki').map((l) => l.url),
+    dir: path.join(project.paths.runs, 'wiki'),
+  });
+  boardTools.more.push((botId) => wikiTools(wiki, (summary) => boardTools.audit?.(botId, summary)));
+  const chats = new ChatHistoryService({
+    dir: project.paths.runs,
+    currentStem: () => hub.logStem,
+    dropLive: (match) => hub.dropEvents(match),
+    resetBot: (botId) => team.resetSession(botId),
+    busy: (botId) => ([BotStatus.Thinking, BotStatus.Working, BotStatus.Waiting] as string[]).includes(hub.statuses[botId]?.status ?? ''),
+  });
+  // A BA project opens on its last conversation (the bot resumes that session too), not an empty chat.
+  restoreChats(project.mode(), chats, hub);
+  const asana = new AsanaService({
+    token: () => secrets.mcpSecret(ASANA_TOKEN_SECRET) ?? process.env.ASANA_ACCESS_TOKEN,
+    setToken: (token) => secrets.setMcpSecrets({ [ASANA_TOKEN_SECRET]: token }),
+    urls: () => linksOf(project).filter((l) => l.kind === 'asana').map((l) => l.url),
+  });
+  boardTools.more.push((botId) => asanaTools(asana, (summary) => boardTools.audit?.(botId, summary)));
+  boardTools.audit = (botId, summary) => audit.record({ kind: AuditKind.GithubWrite, actor: { type: ActorType.Bot, name: botId }, summary, botId, decision: 'allowed' });
   const handoff = new HandoffService({
     root: project.root,
     bots: () => project.bots.list(),
@@ -298,6 +353,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     startGoal: (brief, title, sources) => goals.start(brief, title, sources),
     sendToBot: (botId, text) => void team.send(botId, text).catch(() => {}),
     guard: (text, source) => security.guardUntrusted(text, source, {}),
+    noGoals: () => project.mode() === 'ba',
   });
   const sentry = new SentryService(project.paths.sentryFile, secrets);
   // Workspaces: the other repos' committed sentry.json projects join the Sentry page.
@@ -436,6 +492,34 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     audit: (e) => audit.record(e),
     repos: () => registry.list().filter((r) => !r.primary).map((r) => ({ id: r.id, root: r.root })),
   });
+  const requirements = new RequirementsService({
+    root: project.root,
+    file: project.paths.requirementsFile,
+    dir: project.paths.requirementsDir,
+    bots: () => project.bots.list(),
+    dispatch: (botId, text, o) => team.dispatch(botId, text, 'human', { cwd: o.cwd }),
+    startGoal: (brief, title, reqs) => goals.start(brief, title, [], undefined, [], { requirements: reqs }),
+    changed: (packs) => hub.state({ type: StateType.Requirements, requirements: packs }),
+    asana: {
+      create: (input) => asana.create(input),
+      update: (gid, change) => asana.update(gid, change),
+    },
+    // BA projects: stories go to the connected GitHub board, with the BA blueprint's status and labels.
+    publisher: {
+      createCard: (input) => githubEditor.createCard(input),
+      edit: (itemId, change) => githubEditor.edit(itemId, change),
+      defaults: () => {
+        const bp = loadBlueprint(project.root);
+        const stories = (bp?.data as { stories?: { status?: { draft?: string; ready?: string }; labels?: string[] } } | undefined)?.stories;
+        return {
+          repos: linksOf(project).filter((l) => l.kind === 'github-repo').map((l) => l.url.replace('https://github.com/', '')),
+          ...(stories?.status?.draft ? { status: stories.status.draft } : {}),
+          ...(stories?.status?.ready ? { readyStatus: stories.status.ready } : {}),
+          labels: Array.isArray(stories?.labels) ? stories.labels.map(String) : [],
+        };
+      },
+    },
+  });
   const runnerOpts = { root: project.root, port: opts.port, provider: provider.id, logFile: project.paths.daemonLog };
   const automation = new AutomationService({
     repo: new AutomationRepository(
@@ -540,6 +624,11 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     goals,
     alerts,
     github,
+    githubEditor,
+    capacity,
+    wiki,
+    chats: project.mode() === 'ba' ? chats : undefined,
+    asana,
     handoff,
     ledger,
     audit,
@@ -561,6 +650,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     trackers,
     teams,
     reviews,
+    requirements,
     autopilot,
     humanName,
     boardChanged,

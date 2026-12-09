@@ -58,10 +58,11 @@ const KEY = "cox.appearance"
 export const CSS_KEY = "cox.appearance.css"
 export const STYLE_ID = "cox-appearance"
 
-export function loadAppearance(): Appearance {
+/** `fallback`: the look when this browser saved none (the BA UI opens on a wallpaper). */
+export function loadAppearance(fallback: Appearance = DEFAULT_APPEARANCE): Appearance {
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) return DEFAULT_APPEARANCE
+    if (!raw) return fallback
     const v = JSON.parse(raw) as Partial<Appearance>
     return { ...DEFAULT_APPEARANCE, ...v, scale: clampScale(v.scale ?? 1) }
   } catch {

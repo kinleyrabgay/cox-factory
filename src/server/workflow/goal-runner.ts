@@ -12,8 +12,8 @@ import { isFinished } from '../agents/tools/task.tools.js';
 import { GOAL_TITLE_MAX, MAX_FIX_ROUNDS } from '../config/constants.js';
 import type { Hub } from '../realtime/hub.js';
 import type { NotificationService } from '../services/notification.service.js';
-import { buildPrompt, planPrompt, reportPrompt, securityPrompt, testPrompt, verifyPrompt } from './prompts.js';
-import { resolveLead, resolveRoles, resolveSecurity, type TeamRoles } from './roles.js';
+import { acceptancePrompt, buildPrompt, discoverPrompt, parseAcceptance, requirementsOf, planPrompt, reportPrompt, securityPrompt, testPrompt, verifyPrompt } from './prompts.js';
+import { resolveAnalyst, resolveLead, resolveRoles, resolveSecurity, type TeamRoles } from './roles.js';
 import type { SecurityService } from '../security/security.service.js';
 import { SENSITIVE_FACTOR } from '../security/risk.js';
 import type { NewAuditEntry } from '../services/audit.service.js';
@@ -32,7 +32,7 @@ import { workspacePlanSection, workspaceTaskSection } from '../workspaces/prompt
 import { pickBatch } from './scopes.js';
 import { factoryEnabled } from './factory.js';
 import { commandsLine, loadBlueprint } from '../../core/blueprint/blueprint.js';
-import { PLAN_ROOT, acceptEdits, appendBuildLog, appendDecision, appendReview, personEdits, planDir, readPlanFolder, savePlan, writePlanFolder, type PlanFolder } from '../../core/blueprint/plan-folder.js';
+import { acceptEdits, appendBuildLog, appendDecision, appendReview, personEdits, planDir, readPlanFolder, savePlan, writePlanFolder, type PlanFolder } from '../../core/blueprint/plan-folder.js';
 
 export interface GoalRunnerDeps {
   project: Project;
@@ -104,7 +104,7 @@ interface Control {
 type StepResult = 'progress' | 'none' | 'aborted' | { blocked: string };
 
 /** Statuses in which the engine is (or should be) driving the goal. */
-const ACTIVE: Goal['status'][] = [GoalStatus.Planning, GoalStatus.Building, GoalStatus.Securing, GoalStatus.Testing, GoalStatus.Verifying, GoalStatus.Reporting];
+const ACTIVE: Goal['status'][] = [GoalStatus.Discovering, GoalStatus.Planning, GoalStatus.Building, GoalStatus.Securing, GoalStatus.Testing, GoalStatus.Verifying, GoalStatus.Accepting, GoalStatus.Reporting];
 const FINAL: Goal['status'][] = [GoalStatus.Done, GoalStatus.Cancelled];
 const WORK_KINDS: Task['kind'][] = [TaskKind.Dev, TaskKind.Bug];
 const OPEN: Task['status'][] = [TaskStatus.Todo, TaskStatus.Doing];
@@ -112,7 +112,8 @@ const OPEN: Task['status'][] = [TaskStatus.Todo, TaskStatus.Doing];
 const ENGINE = 'cox';
 
 /**
- * Drives a goal through plan → human approval → build → QA (→ fix rounds) → report.
+ * Drives a goal through (discover →) plan → human approval → build → QA (→ fix rounds) (→ accept) → report.
+ * Discover and Accept run when the team has a business analyst (the goal's `ba` flag).
  * State lives in the goal's status on disk, so a goal can pause, resume and survive restarts.
  */
 export class GoalRunner {
@@ -138,7 +139,14 @@ export class GoalRunner {
     return this.deps.humanName?.() ?? 'human';
   }
 
-  start(brief: string, title?: string, sources: GoalSource[] = [], securityReview?: SecurityReviewMode, attachments: readonly string[] = [], extra: Pick<NewGoalInput, 'template' | 'guidance'> = {}): Goal {
+  start(
+    brief: string,
+    title?: string,
+    sources: GoalSource[] = [],
+    securityReview?: SecurityReviewMode,
+    attachments: readonly string[] = [],
+    { requirements, ...extra }: Pick<NewGoalInput, 'template' | 'guidance'> & { /** Written already (a requirements pack): Discover is skipped. */ requirements?: string } = {},
+  ): Goal {
     const text = brief.trim();
     if (!text) throw new Error('Describe the goal first.');
     if (attachments.length && !this.deps.uploads) throw new Error('Attachments are not available.');
@@ -153,9 +161,16 @@ export class GoalRunner {
       ...(files.length ? { attachments: files } : {}),
       ...extra,
     });
+    // Business-analyst mode: the analyst writes the requirements before anyone plans.
+    const ba = !!resolveAnalyst(this.deps.project.bots.list());
+    const started = requirements?.trim()
+      ? this.set(goal.id, { ba, requirements: requirements.trim() })
+      : ba
+        ? this.set(goal.id, { ba: true, status: GoalStatus.Discovering })
+        : goal;
     this.changed();
     this.kick(goal.id);
-    return goal;
+    return started;
   }
 
   approve(id: string): Goal {
@@ -295,6 +310,17 @@ export class GoalRunner {
       }
 
       switch (goal.status) {
+        case GoalStatus.Discovering: {
+          const out = await this.discoverPhase(goal, roles);
+          if (out === 'stop') return;
+          break;
+        }
+        case GoalStatus.Accepting: {
+          const out = await this.acceptStep(goal, roles);
+          if (out === 'aborted' && this.interrupted(id, true)) return;
+          if (out === 'stop') return;
+          break;
+        }
         case GoalStatus.Planning:
           await this.planPhase(goal, roles);
           return;
@@ -532,7 +558,7 @@ export class GoalRunner {
       for (const t of tasks) {
         if (WORK_KINDS.includes(t.kind) && t.status === TaskStatus.Review) this.deps.project.tasks.update(t.id, { status: TaskStatus.Done });
       }
-      this.set(goal.id, { status: this.needsVerify(goal) ? GoalStatus.Verifying : GoalStatus.Reporting });
+      this.set(goal.id, { status: this.needsVerify(goal) ? GoalStatus.Verifying : this.afterChecks(goal) });
       return;
     }
     if (goal.round < MAX_FIX_ROUNDS) {
@@ -552,7 +578,9 @@ export class GoalRunner {
     if (this.interrupted(goal.id, out.aborted)) return;
     this.set(goal.id, { status: GoalStatus.Done, summary: out.text, reason: null });
     if (factoryEnabled() && goal.worktree && this.cwdOf(goal) === goal.worktree.path) {
-      await gg.commitPaths(goal.worktree.path, [PLAN_ROOT], `${goal.id}: plan record (${PLAN_ROOT}/)`).catch((err) => console.warn(`[cox] ${goal.id} plan record:`, (err as Error).message));
+      // The goal's own plan folder: .plans/ (or .plan/ in a project that started before the rename).
+      const record = path.relative(goal.worktree.path, path.dirname(planDir(goal.worktree.path, goal)));
+      await gg.commitPaths(goal.worktree.path, [record], `${goal.id}: plan record (${record}/)`).catch((err) => console.warn(`[cox] ${goal.id} plan record:`, (err as Error).message));
     }
     this.deps.notifications.create({
       kind: NotificationKind.GoalDone,
@@ -577,6 +605,87 @@ export class GoalRunner {
           .catch(() => this.deps.onRepoDone!(r, done, []));
       }
     }
+  }
+
+  // ---------- business analyst (Discover, Accept) ----------
+
+  private analyst(): Bot | undefined {
+    return resolveAnalyst(this.deps.project.bots.list());
+  }
+
+  /** After the checks (QA, proof): the analyst's acceptance when this round hasn't had one, else the report. */
+  private afterChecks(goal: Goal): Goal['status'] {
+    const g = this.deps.project.goals.get(goal.id) ?? goal;
+    return g.ba && this.analyst() && g.acceptance?.round !== g.round ? GoalStatus.Accepting : GoalStatus.Reporting;
+  }
+
+  /** Discover: the analyst writes the requirements; then the Planner plans against them. */
+  private async discoverPhase(goal: Goal, roles: TeamRoles): Promise<'next' | 'stop'> {
+    const analyst = this.analyst();
+    if (!analyst) {
+      this.set(goal.id, { status: GoalStatus.Planning });
+      return 'next';
+    }
+    this.leadStatus(BotStatus.Working, `${goal.id} · Gathering requirements with ${analyst.name}`);
+    const out = await this.run(goal, roles, analyst, discoverPrompt(goal), `Requirements for ${goal.id}: ${goal.title}`, { phase: WorkPhase.Discovery });
+    if (this.interrupted(goal.id, out.aborted)) return 'stop';
+    const requirements = requirementsOf(out.text);
+    if (!requirements) {
+      this.block(goal.id, `${analyst.name} didn't write any requirements. Resume to try again, or request changes.`);
+      return 'stop';
+    }
+    this.set(goal.id, { requirements, status: GoalStatus.Planning });
+    return 'next';
+  }
+
+  /**
+   * Accept: the analyst checks the result against the requirements like the client would.
+   * Pass → report. Fail → each gap becomes a bug for the developer (another round), up to the fix-round limit.
+   */
+  private async acceptStep(goal: Goal, roles: TeamRoles): Promise<'next' | 'aborted' | 'stop'> {
+    const analyst = this.analyst();
+    if (!analyst) {
+      this.set(goal.id, { status: GoalStatus.Reporting });
+      return 'next';
+    }
+    this.leadStatus(BotStatus.Working, `${goal.id} · Acceptance check with ${analyst.name}`);
+    const out = await this.run(goal, roles, analyst, acceptancePrompt(goal, this.tasksOf(goal.id)), `Acceptance check of ${goal.id}`, { phase: WorkPhase.Acceptance });
+    if (out.aborted) return 'aborted';
+    if (this.interrupted(goal.id)) return 'stop';
+    const verdict = parseAcceptance(out.text);
+    const fresh = this.require(goal.id);
+    if (!verdict) {
+      this.block(goal.id, `${analyst.name} finished the acceptance check without a verdict. Read it in the Plan tab (review.md), then resume to run it again.`);
+      return 'stop';
+    }
+    const summary = clip(firstParagraph(out.text.replace(/```[\s\S]*?```/g, '')) || verdict.verdict, 600);
+    this.set(goal.id, { acceptance: { round: fresh.round, verdict: verdict.verdict, at: new Date().toISOString(), summary, gaps: verdict.gaps } });
+    this.planRecord(fresh, (cwd) => appendDecision(cwd, fresh, `Acceptance ${verdict.verdict === 'pass' ? 'passed' : `failed: ${verdict.gaps.join('; ')}`} (round ${fresh.round}).`, analyst.name));
+    if (verdict.verdict === 'pass') {
+      this.set(goal.id, { status: GoalStatus.Reporting });
+      return 'next';
+    }
+    if (fresh.round >= MAX_FIX_ROUNDS) {
+      this.block(goal.id, `Acceptance failed after ${MAX_FIX_ROUNDS} fix rounds: ${verdict.gaps.join('; ')}. Review the gaps, then resume or request changes.`);
+      return 'stop';
+    }
+    for (const gap of verdict.gaps) {
+      const task = this.deps.project.tasks.create({
+        title: `Acceptance: ${gap}`.slice(0, 120),
+        kind: TaskKind.Bug,
+        goalId: goal.id,
+        assignee: roles.developer.id,
+        description: [`${analyst.name} (business analyst) checked the result against the requirements and found this gap:`, '', `> ${gap}`, '', 'The requirements are in brief.md in the plan folder; the full acceptance report is in review.md.'].join('\n'),
+        acceptance: [`The gap is closed: ${gap}`],
+      });
+      this.deps.project.tasks.appendLog(task.id, ENGINE, 'Created from a failed acceptance check.');
+    }
+    for (const t of this.tasksOf(goal.id)) {
+      if (t.kind === TaskKind.QA && t.status === TaskStatus.Done) this.deps.project.tasks.update(t.id, { status: TaskStatus.Todo });
+    }
+    this.deps.notifications.create({ kind: NotificationKind.Info, title: `Acceptance failed: ${goal.title}`, body: `${verdict.gaps.length} ${verdict.gaps.length === 1 ? 'gap' : 'gaps'} sent back to the developer: ${clip(verdict.gaps.join('; '), 300)}`, goalId: goal.id, botId: analyst.id });
+    this.set(goal.id, { status: GoalStatus.Building, round: fresh.round + 1 });
+    return 'next';
   }
 
   // ---------- workspace (own branch + folder per goal) ----------
@@ -1102,7 +1211,7 @@ export class GoalRunner {
       scenarios = parseScenarios(out.text);
       if (!scenarios.length && /"scenarios"\s*:\s*\[\s*\]/.test(out.text)) {
         this.set(goal.id, { proof: { round: goal.round, status: 'skipped', at: new Date().toISOString(), summary: `${roles.qa.name}: no visible UI to record.`, failing: [] } });
-        this.set(goal.id, { status: GoalStatus.Reporting });
+        this.set(goal.id, { status: this.afterChecks(goal) });
         return 'next';
       }
       if (scenarios.length) proof.setScenarios(goal.id, scenarios);
@@ -1120,7 +1229,7 @@ export class GoalRunner {
       if (report.status === 'error') {
         this.deps.notifications.create({ kind: NotificationKind.Info, title: `Proof not recorded for ${goal.id}`, body: clip(report.reason ?? 'Unknown error', 300), goalId: goal.id });
       }
-      this.set(goal.id, { status: GoalStatus.Reporting });
+      this.set(goal.id, { status: this.afterChecks(goal) });
       return 'next';
     }
 
@@ -1158,7 +1267,7 @@ export class GoalRunner {
       this.block(goal.id, `${QUALITY_GATE}: ${fails.map((c) => `${c.label}: ${c.summary}`).join('; ')}. Review the Proof tab, then press Resume to accept, or request changes.`);
       return 'stop';
     }
-    this.set(goal.id, { status: GoalStatus.Reporting });
+    this.set(goal.id, { status: this.afterChecks(goal) });
     return 'next';
   }
 
@@ -1256,14 +1365,15 @@ export class GoalRunner {
       const withPlan = [prompt, this.planNote(current, ctx.phase)].filter(Boolean).join('\n\n');
       const fullPrompt = files.length ? `${withPlan}\n\n## Files the human attached to this goal\n${attachmentLines(files)}` : withPlan;
       const { repo, share, ...runCtx } = ctx;
-      const extra = this.deps.repos?.extraDirs(current, repo, ctx.phase === WorkPhase.Planning ? 'plan' : 'work') ?? [];
+      const planning = ctx.phase === WorkPhase.Planning || ctx.phase === WorkPhase.Discovery;
+      const extra = this.deps.repos?.extraDirs(current, repo, planning ? 'plan' : 'work') ?? [];
       const out = await this.deps.team.dispatch(bot.id, fullPrompt, fromLead ? roles.lead.id : ENGINE, {
         goalId: goal.id,
         ...runCtx,
         cwd: this.cwdOf(current, repo),
         ...(extra.length ? { additionalDirectories: extra } : {}),
         ...(Number.isFinite(budget.remaining) ? { maxBudgetUsd: budget.remaining / Math.max(1, share ?? 1) } : {}),
-        ...(ctx.phase === WorkPhase.Planning && files.length ? { attachments: files.map((a) => a.id) } : {}),
+        ...(planning && files.length ? { attachments: files.map((a) => a.id) } : {}),
       });
       if (!out.ok && !out.aborted) {
         // The SDK stops a run at its budget: pause with the reason instead of failing the goal.
@@ -1286,7 +1396,7 @@ export class GoalRunner {
 
   // ---------- plan folder (cox-factory) ----------
 
-  /** The goal's `.plan/<slug>/` folder: what is in it, and whether the person has edited plan.md. */
+  /** The goal's `.plans/<slug>/` folder: what is in it, and whether the person has edited plan.md. */
   planFolder(id: string): PlanFolder {
     const goal = this.require(id);
     return readPlanFolder(this.cwdOf(goal), goal);
@@ -1347,8 +1457,8 @@ export class GoalRunner {
   private recordRun(goal: Goal, bot: Bot, label: string, ctx: { phase: WorkPhase; taskId?: string }, text: string) {
     const gist = firstParagraph(text) || '(no summary)';
     if (ctx.phase === WorkPhase.Build) this.planRecord(goal, (cwd) => appendBuildLog(cwd, goal, `${label} (${bot.name}): ${clip(gist, 300)}`));
-    else if (ctx.phase === WorkPhase.Testing || ctx.phase === WorkPhase.Security || ctx.phase === WorkPhase.Reporting) {
-      const heading = ctx.phase === WorkPhase.Reporting ? 'Final review (spec · quality · intent)' : label;
+    else if (ctx.phase === WorkPhase.Testing || ctx.phase === WorkPhase.Security || ctx.phase === WorkPhase.Acceptance || ctx.phase === WorkPhase.Reporting) {
+      const heading = ctx.phase === WorkPhase.Reporting ? 'Final review (spec · quality · intent)' : ctx.phase === WorkPhase.Acceptance ? `Acceptance (business analyst, round ${goal.round})` : label;
       this.planRecord(goal, (cwd) => appendReview(cwd, goal, `${heading} — ${bot.name}`, clip(text, 6000)));
     }
   }
@@ -1385,12 +1495,12 @@ export class GoalRunner {
   private phaseFor(goal: Goal): Goal['status'] {
     const tasks = this.tasksOf(goal.id);
     const hasWork = tasks.some((t) => WORK_KINDS.includes(t.kind));
-    if (!goal.approvedAt) return hasWork ? GoalStatus.AwaitingApproval : GoalStatus.Planning;
+    if (!goal.approvedAt) return hasWork ? GoalStatus.AwaitingApproval : goal.ba && !goal.requirements && this.analyst() ? GoalStatus.Discovering : GoalStatus.Planning;
     if (tasks.some((t) => WORK_KINDS.includes(t.kind) && OPEN.includes(t.status))) return GoalStatus.Building;
     if (this.needsSecurity(goal) && goal.securityReviewedRound !== goal.round) return GoalStatus.Securing;
     if (tasks.some((t) => t.kind === TaskKind.QA && t.status !== TaskStatus.Done)) return GoalStatus.Testing;
     if (this.needsVerify(goal) && goal.proof?.round !== goal.round) return GoalStatus.Verifying;
-    return GoalStatus.Reporting;
+    return this.afterChecks(goal);
   }
 
   private roles(goal: Goal): TeamRoles | null {

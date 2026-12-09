@@ -1,4 +1,4 @@
-import type { Bot, Goal, GoalSource, GithubItemDetail, HandoffInput, HandoffResult } from '../../../shared/types/index.js';
+import type { HandoffAction, Bot, Goal, GoalSource, GithubItemDetail, HandoffInput, HandoffResult } from '../../../shared/types/index.js';
 import { HANDOFF_COMMENTS } from '../../config/constants.js';
 import { resolveRepoFiles } from '../../services/repo-files.js';
 import { resolveLead } from '../../workflow/roles.js';
@@ -12,7 +12,19 @@ export interface HandoffDeps {
   sendToBot: (botId: string, text: string) => void;
   /** Wraps issue bodies/comments as untrusted data and flags prompt injection. */
   guard?: (text: string, source: string) => string;
+  /** Business-analysis projects: cards go to the bot as a request, never as a dev goal. */
+  noGoals?: () => boolean;
 }
+
+/** The request each BA hand-off action puts before the cards (the ba-ops skill has the method). */
+export const HANDOFF_ACTIONS: Record<HandoffAction, string> = {
+  wiki: 'Update the wiki from these cards: find the pages they affect (wiki_search, wiki_read), draft the changes, show me the diff, then write them with wiki_write.',
+  stories: 'Turn these cards into user stories with Given/When/Then acceptance criteria and open questions, have the Story Reviewer check them, and show me before anything is published.',
+  groom: 'Groom these cards: missing acceptance criteria, too big (suggest a split into sub-issues), duplicates, missing estimate or priority. Propose the changes, then make them with the github_board tools after I agree.',
+  summary: 'Summarise these cards for a stakeholder: what each is about, where it stands, what is blocked and what needs a decision.',
+  'release-notes': 'Write release notes from these cards, in the users\' language, grouped by feature, each linked to its card.',
+  asana: 'Mirror these cards in Asana: check asana_list for existing tasks first, propose what to create or update, then do it with the asana tools after I agree.',
+};
 
 const TITLE_MAX = 80;
 
@@ -44,6 +56,12 @@ export class HandoffService {
       ...(item.repo ? { repo: item.repo } : {}),
     }));
 
+    if (input.action || this.deps.noGoals?.()) {
+      const ask = input.action ? HANDOFF_ACTIONS[input.action] : '';
+      if (input.action && !ask) throw new Error(`Unknown hand-off action "${input.action}".`);
+      this.deps.sendToBot(bot.id, ask ? `${ask}\n\n${brief}` : brief);
+      return { botId: bot.id };
+    }
     if (bot.id === lead?.id) {
       const first = details[0].item.title;
       const title = details.length === 1 ? first : `${details.length} GitHub cards: ${first}`;

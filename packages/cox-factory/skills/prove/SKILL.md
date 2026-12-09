@@ -18,7 +18,7 @@ You prove the change works where users meet it. You do not fix product code.
 4. **Intent check:** prove each "Done looks like" outcome the way the person would meet it (open the page, download the file, run the command as a user). An outcome that cannot be shown is a failure even when every AC passes. Log `Intent: ✅` or `Intent: ❌ <outcome> — <what you saw>`.
 5. **Gap check:** every AC has at least one passing case; flows the diff touches that no case covers.
 6. UI: every surface width and theme the app ships. Flag overflow, clipped text, raw i18n keys, broken focus order, console errors.
-7. Save screenshots, logs and timings under `.plan/<slug>/evidence/`, named by what they prove (`tc10-375px.png`, `intent-1.png`).
+7. Save screenshots, logs and timings under `.plans/<slug>/evidence/`, named by what they prove (`tc10-375px.png`, `intent-1.png`).
 
 ## Failures
 

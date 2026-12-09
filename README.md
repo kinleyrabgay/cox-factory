@@ -6,7 +6,7 @@
 
 **A local control room for your AI coding agents.**
 
-Run a team of bots (Team Lead, Planner, Developer, Security Auditor, QA, Reviewer) in any repository.<br>
+Run a team of bots (Team Lead, Business Analyst, Planner, Developer, Security Auditor, QA, Reviewer) in any repository.<br>
 Watch every tool call live, approve risky actions, hand GitHub cards and Sentry errors to the team,<br>
 and schedule work for later: wake up to a reviewed branch and a PR, not surprise edits.
 
@@ -43,6 +43,7 @@ and schedule work for later: wake up to a reviewed branch and a PR, not surprise
   - [Install from source](#install-from-source)
   - [First run](#first-run)
 - [Features](#-features)
+  - [Business analysis mode](#business-analysis-mode)
   - [Team of bots](#team-of-bots)
   - [Queue, steering and usage limits](#queue-steering-and-usage-limits)
   - [Goals: plan → review → build → security → test → verify → report](#goals-plan--review--build--security--test--verify--report)
@@ -169,13 +170,37 @@ The URL printed on start contains the session token (`?t=…`). If the browser d
 
 ## ✨ Features
 
+### Business analysis mode
+
+A second product in the same app, for business analysts: stories, the GitHub board, the team's capacity, the wiki and Asana, with an AI analyst that works across them. Dev projects are unchanged. **Full guide: [docs/BA-MODE.md](docs/BA-MODE.md)** (setup, pages, a worked example, the AI tools, architecture, files, safety, troubleshooting).
+
+```bash
+cox init --mode ba            # in an empty folder, e.g. ~/Desktop/clients/acme (no git needed)
+cox start                     # opens the BA UI at #/ba
+cox ba link https://github.com/orgs/acme/projects/3 https://github.com/acme/web/wiki https://app.asana.com/0/123/list
+```
+
+| Page | What it does |
+|---|---|
+| **Stories** | Paste a note, an email or a call transcript. The Business Analyst writes the stories with Given/When/Then criteria and open questions; the Story Reviewer checks every story against your STORY rules (two rounds at most); **Publish** puts each story on the GitHub board (or in Asana), and publishing again updates the same cards. |
+| **Board** | The GitHub Projects board, fully editable: drafts and issues, every field, drag and drop, people, labels, milestones, comments, sub-issues, archive, remove, bulk. |
+| **Team** | Who has work and who is free, from GitHub: each person on the board with their in-progress cards, open PRs, reviews waiting, open issues across the org and recent activity. Drag an unassigned card onto someone to assign it. |
+| **Wiki** | The linked GitHub wikis: read, search, edit with preview (commit and push). |
+| **Asana** | The linked Asana projects by section: create, move, assign, comment. |
+| **Chat** | The Business Analyst with tools for all of the above (`github_board_*`, `wiki_*`, `asana_*`, `team_capacity`) and the `ba-ops` playbooks: summarise the board, release notes from Done, update the wiki from the board, sync Asana, groom the backlog, who should take this, plan the sprint. It shows a change before making it and never deletes. |
+
+**Settings → Links** holds the project's tools, detected from the URL: GitHub board, repos and wiki, Asana, Jira, Linear, Trello, Confluence, Notion, Google Drive, SharePoint, Figma, Miro, Slack, Teams, or any link. Projects switch from the rail; `cox ba project new|add|open|ls|rm` does the same from the terminal. The BA blueprint (`.cox/blueprint/`) is about the product, not the code: story rules (`STORY-1`…), the definition of ready, `PRODUCT.md`, `GLOSSARY.md` and area notes.
+
+From the terminal: `cox ba "<idea>"` (write a pack) · `cox ba review|publish <id> [--asana]` · `cox github new|edit|move|comment|…` · `cox ba asana token|tasks|new|edit|comment` · `cox ba links|link|unlink` · `cox mode [dev|ba]`.
+
 ### Team of bots
 
-`cox init` scaffolds six bots from [`templates/bots/`](templates/bots):
+`cox init` scaffolds seven bots from [`templates/bots/`](templates/bots):
 
 | Bot | Avatar | Default tools | Default skills | Reports to |
 |---|---|---|---|---|
 | **Team Lead** | 🧭 | Read, Grep, Glob | review, blueprint | — |
+| **Business Analyst** | BA | Read, Grep, Glob, WebSearch, WebFetch, Write, Edit, Browser | discover, user-stories, process-map, gap-analysis, acceptance, readback | Team Lead |
 | **Planner** | 🗺️ | Read, Grep, Glob, WebSearch, WebFetch | repo-explore, readback, plan | Team Lead |
 | **Developer** | 🛠️ | Read, Grep, Glob, Edit, Write, Bash, Browser | git-workflow, testing, build-slice, debug | Team Lead |
 | **Security Auditor** | 🛡️ | Read, Grep, Glob, Bash | security-pass | Team Lead |
@@ -210,7 +235,7 @@ The URL printed on start contains the session token (`?t=…`). If the browser d
 
 ### Goals: plan → review → build → security → test → verify → report
 
-A **goal** is a piece of work you hand to the team. The goal runner drives it through a fixed lifecycle: **plan → review → build → security → test → verify → report**.
+A **goal** is a piece of work you hand to the team. The goal runner drives it through a fixed lifecycle: **plan → review → build → security → test → verify → report**. With a [Business Analyst](#business-analyst-mode) on the team it becomes **discover → plan → … → verify → accept → report**.
 
 ```mermaid
 stateDiagram-v2
@@ -253,6 +278,16 @@ stateDiagram-v2
 
 After **2 fix rounds** with QA still failing, the runner stops and asks you to review the bug tasks.
 
+### Business analyst mode
+
+The **Business Analyst** owns *what* and *why*; the Planner owns *how*; the developers own the code. The BA **never develops**: no code edits, no shell, no builds, no commits. Cox enforces it in the approval gate (even with `COX_FACTORY=off`): it may only write markdown under `.plans/` and `.cox/requirements/` (in BA projects also `.cox/blueprint/` and `.cox/wiki/`).
+
+- **Discover** (`discovering`, before planning): the BA turns the request into requirements: problem, users, as-is and to-be flow, user stories with Given/When/Then acceptance criteria, business rules with their source, out of scope, open questions. They go into the goal's `brief.md` and the Planner's prompt; you approve requirements and plan together.
+- **Accept** (`accepting`, after test and proof): the BA checks the result against the requirements like the client would, story by story, and ends with a verdict. **Pass** → report. **Fail** → each gap becomes a `bug` task for the Developer and the goal goes round again (up to the fix-round limit, then it asks you). The verdict shows in the goal header.
+- **Requirements without building.** `cox ba "customers want to export invoices"` writes a requirements pack to `.cox/requirements/R-1-….md` (shared through git) and builds nothing. `cox ba` lists packs; `show`, `edit` (`$EDITOR`), `goal <id>` (start a goal from it: planning starts from these requirements, Discover is skipped) and `rm`. The web Inbox has a **Requirements** panel, and `cox ui` shows them in the Inbox (`b` write one, `v` read, `E` edit, `G` start a goal, `X` delete).
+- **Skills:** `discover`, `user-stories` (INVEST, splitting), `process-map` (mermaid swimlanes), `gap-analysis` (MoSCoW) and `acceptance` (UAT), plus `readback`, `triage` and `teach-me`. Usable from the `/` menu in any chat with the BA.
+- **On or off:** BA mode is on when the team has a bot with role `analyst` (or `ba`, `business-analyst`). Remove the Business Analyst for the classic flow; on an older project, run `cox init` again to add it (it never overwrites your bots). Models for the Discovery and Acceptance phases can be set in Settings like the others.
+
 ### Blueprint, plan folder and intent (the built-in factory)
 
 Goals run on **[cox-factory](packages/cox-factory)**, the same software factory that ships as `/cox-mode` (and `/cox-lite`, its short cycle for small, clear work) for Claude Code. Every bot carries its rules, so the team works the same way in the web UI, the CLI and Claude Code:
@@ -260,7 +295,7 @@ Goals run on **[cox-factory](packages/cox-factory)**, the same software factory 
 - **Blueprint, per project.** `.cox/blueprint/` says how this project is built: `blueprint.yaml` (stack, commands, house rules with ids, protected and generated paths, mirror files), `ARCHITECTURE.md` and `PRODUCT.md` (who it is for, what good looks like, what you said no to). Every bot reads it, so the same team follows Angular rules in one repo and Flutter rules in the next. Start one with `cox blueprint init` (8 stack presets, detected from the repo) or `/blueprint init` in Claude Code for a drafted one.
 - **Factory skills, per role.** Cox installs cox-factory's skills into `.cox/skills/` and gives each bot its role's: Planner `readback` + `plan`, Developer `build-slice` + `debug`, QA `prove`, Lead and Reviewer `review`, Security Auditor `security-pass`, plus `blueprint`. They show in the `/` menu like any skill. `cox skill sync` pulls in updates and keeps skills you edited; a skill you remove from a bot stays removed.
 - **Readback before building.** The Planner opens its plan with *What I heard / Why / Done looks like / Not included / I'm assuming*, in its own words. Approving the plan confirms it.
-- **A plan folder you can edit.** Each goal writes `.plan/<goal>-<slug>/` in its folder: `brief.md` (the readback and your original words), `plan.md`, `decisions.md`, `review.md` and `evidence/`. Edit `plan.md` in the goal's **Plan** tab or with `cox goal plan G-4 --edit`: **your edits win**. The team picks them up before its next step and logs them in `decisions.md`. The folder is committed with the PR in its own commit, so reverting a task never touches it.
+- **A plan folder you can edit.** Each goal writes `.plans/<goal>-<slug>/` in its folder: `brief.md` (the readback and your original words), `plan.md`, `decisions.md`, `review.md` and `evidence/`. Edit `plan.md` in the goal's **Plan** tab or with `cox goal plan G-4 --edit`: **your edits win**. The team picks them up before its next step and logs them in `decisions.md`. The folder is committed with the PR in its own commit, so reverting a task never touches it.
 - **Intent checked at the end.** QA checks each "Done looks like" outcome the way you would meet it (`Intent: ✅/❌`), and the Team Lead's report opens with an intent verdict: does it solve what you asked, not just the tasks?
 - **Guard on every tool call.** cox-factory's guard runs in the approval gate: no `--no-verify`, no force-push or push to the base branch, no `rm -r` outside the goal's folder, no secret files or key literals, no edits to generated files; edits to protected paths ask you first.
 
@@ -1203,7 +1238,7 @@ flowchart LR
     subgraph Disk["Your machine"]
         direction TB
         COX[".cox/<br/>bots · skills · blueprint · config"]
-        PLAN[".plan/<br/>one folder per goal"]
+        PLAN[".plans/<br/>one folder per goal"]
         REPO["Your repo<br/>+ goal worktrees"]
         GH["git · gh CLI"]
     end
@@ -1243,12 +1278,12 @@ sequenceDiagram
     participant In as Web UI / CLI / Claude Code
     participant Srv as Cox server
     participant Bots as Bots (via provider)
-    participant Repo as Repo + .plan/
+    participant Repo as Repo + .plans/
 
     You->>In: "Add bulk price import" (or a GitHub card, a Sentry error, a schedule)
     In->>Srv: start goal
     Srv->>Bots: scout · readback · plan
-    Bots->>Repo: .plan/840-…/brief.md, plan.md
+    Bots->>Repo: .plans/840-…/brief.md, plan.md
     Srv-->>You: ⛔ approve the plan (you may edit plan.md)
     You->>Srv: go
     loop each task

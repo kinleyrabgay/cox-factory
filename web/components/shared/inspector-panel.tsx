@@ -1,7 +1,8 @@
 "use client"
 
-import { ArrowDownIcon, BotIcon, XIcon } from "lucide-react"
+import { ArrowDownIcon, XIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { LogoMark } from "@/components/kit/logo"
 import { HandoffForm, type HandoffFormProps } from "./handoff-form"
 
 /**
@@ -65,9 +66,7 @@ export function HandoffSection({ id, description, form }: { id: string; descript
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-4 rounded-2xl border bg-sunken/60 p-4">
       <div className="mb-4 flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl border bg-surface text-brand shadow-xs">
-          <BotIcon className="size-4" />
-        </span>
+        <LogoMark className="size-9 rounded-xl shadow-xs" />
         <div className="min-w-0">
           <h3 id={`${id}-title`} className="text-[15px] font-semibold">
             Hand off to the team

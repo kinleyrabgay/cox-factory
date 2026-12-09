@@ -52,6 +52,8 @@ const PAGES: View[] = [
   View.Settings,
 ]
 const OPEN_GOALS = new Set<string>([
+  GoalStatus.Discovering,
+  GoalStatus.Accepting,
   GoalStatus.Planning,
   GoalStatus.AwaitingApproval,
   GoalStatus.Building,

@@ -1,4 +1,5 @@
 import type { Todo } from './todo.js';
+import type { RequirementsPack } from './requirements.js';
 import type { BotStatus, ClientMessageType, ServerMessageKind, StateType } from '../enums.js';
 import type { Bot } from './bot.js';
 import type { Config } from './config.js';
@@ -27,6 +28,7 @@ export type StateEvent =
   | { type: typeof StateType.Settings; settings: Settings & { overrides?: string[] } }
   | { type: typeof StateType.Findings; findings: SecurityFinding[] }
   | { type: typeof StateType.Todos; todos: Todo[] }
+  | { type: typeof StateType.Requirements; requirements: RequirementsPack[] }
   | { type: typeof StateType.Config; config: Config }
   | { type: typeof StateType.Mcp; mcp: McpSnapshot }
   | { type: typeof StateType.Automation; automation: AutomationSnapshot }
@@ -59,7 +61,8 @@ export type ServerMessage =
   /** New or updated notification (e.g. answered). */
   | { kind: typeof ServerMessageKind.Notification; notification: Notification }
   | { kind: typeof ServerMessageKind.Room; room: RoomPush }
-  | { kind: typeof ServerMessageKind.Queue; botId: string; queue: BotQueue };
+  | { kind: typeof ServerMessageKind.Queue; botId: string; queue: BotQueue }
+  | { kind: typeof ServerMessageKind.EventsRemoved; seqs: number[] };
 
 /** UI → server. */
 export type ClientMessage =

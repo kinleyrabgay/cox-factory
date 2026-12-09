@@ -21,7 +21,7 @@ const FILES: { value: PlanFileName; label: string }[] = [
 ]
 
 /**
- * A goal's Plan tab: the committed `.plan/<goal>/` folder. The person can edit plan.md here;
+ * A goal's Plan tab: the committed `.plans/<goal>/` folder. The person can edit plan.md here;
  * their edits win, and the team applies them before its next step.
  */
 export function PlanPanel({ goal }: { goal: Goal }) {
@@ -79,7 +79,7 @@ export function PlanPanel({ goal }: { goal: Goal }) {
         <EmptyState
           icon={FolderOpenIcon}
           title="No plan folder yet"
-          description="When the planner finishes, the brief, plan, decisions and review are written to .plan/ in the goal's folder and committed with its pull request."
+          description="When the planner finishes, the brief, plan, decisions and review are written to .plans/ in the goal's folder and committed with its pull request."
         />
       ) : (
         <>

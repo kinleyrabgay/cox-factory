@@ -20,7 +20,16 @@ import { useBotModelLabel } from "@/features/models/components/model-label"
  * The docked panel's header, the same height as the top bar so the two read as one line: a bot
  * switcher (name and what it's doing), its status, Stop while it runs, and close.
  */
-export function BotPanelHeader({ bot }: { bot: Bot }) {
+export function BotPanelHeader({
+  bot,
+  actions,
+  closable = true,
+}: {
+  bot: Bot
+  /** Extra buttons before the status badge (e.g. the BA chat's New chat and History). */
+  actions?: React.ReactNode
+  closable?: boolean
+}) {
   const st = useAppStore((s) => s.statuses[bot.id]) ?? { status: BotStatus.Idle }
   const bots = useAppStore((s) => s.bots)
   const statuses = useAppStore((s) => s.statuses)
@@ -64,6 +73,7 @@ export function BotPanelHeader({ bot }: { bot: Bot }) {
           })}
         </DropdownMenuContent>
       </DropdownMenu>
+      {actions}
       <ToneBadge tone={meta.tone} dot pulse={running} className="shrink-0">
         {meta.label}
       </ToneBadge>
@@ -79,9 +89,11 @@ export function BotPanelHeader({ bot }: { bot: Bot }) {
           <SquareIcon className="size-3.5 fill-current" />
         </Button>
       )}
-      <Button variant="ghost" size="icon-sm" onClick={() => select(null)} aria-label={`Close ${bot.name}`}>
-        <XIcon />
-      </Button>
+      {closable && (
+        <Button variant="ghost" size="icon-sm" onClick={() => select(null)} aria-label={`Close ${bot.name}`}>
+          <XIcon />
+        </Button>
+      )}
     </div>
   )
 }

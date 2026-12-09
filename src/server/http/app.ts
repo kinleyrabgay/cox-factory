@@ -21,6 +21,17 @@ import { todoRoutes } from './routes/todos.routes.js';
 import { TodoStore } from '../../core/todos.js';
 import { alertRoutes } from './routes/alerts.routes.js';
 import { githubRoutes } from './routes/github.routes.js';
+import { baRoutes } from './routes/ba.routes.js';
+import { githubEditRoutes } from './routes/github-edit.routes.js';
+import type { GithubBoardEditor } from '../integrations/github/board-editor.js';
+import type { CapacityService } from '../ba/capacity.service.js';
+import type { WikiService } from '../ba/wiki.service.js';
+import { wikiRoutes } from './routes/wiki.routes.js';
+import type { ChatHistoryService } from '../ba/chat-history.service.js';
+import { chatHistoryRoutes } from './routes/chat-history.routes.js';
+import { asanaRoutes } from './routes/asana.routes.js';
+import type { AsanaService } from '../ba/asana.service.js';
+import { launchServer, liveUrl } from '../workspaces/launcher.js';
 import type { GithubProjectService } from '../integrations/github/github-project.service.js';
 import type { HandoffService } from '../integrations/github/handoff.service.js';
 import type { AlertService } from '../services/alerts/alert.service.js';
@@ -60,6 +71,8 @@ import { reviewRoutes, teamsPublicRoutes, teamsRoutes, trackerRoutes } from './r
 import type { TrackerService } from '../integrations/issues/tracker.service.js';
 import type { TeamsService } from '../intake/teams/teams.service.js';
 import type { PrReviewService } from '../review/pr-review.service.js';
+import type { RequirementsService } from '../requirements/requirements.service.js';
+import { requirementsRoutes } from './routes/requirements.routes.js';
 import type { TrackerId } from '../../shared/types/index.js';
 import { autopilotRoutes } from './routes/autopilot.routes.js';
 import type { AutopilotService } from '../autopilot/autopilot.service.js';
@@ -79,6 +92,11 @@ export interface AppDeps {
   goals: GoalRunner;
   alerts: AlertService;
   github: GithubProjectService;
+  githubEditor?: GithubBoardEditor;
+  capacity?: CapacityService;
+  wiki?: WikiService;
+  chats?: ChatHistoryService;
+  asana?: AsanaService;
   handoff: HandoffService;
   ledger: LedgerService;
   audit: AuditService;
@@ -107,6 +125,8 @@ export interface AppDeps {
   teams?: TeamsService;
   /** PR review from a link. */
   reviews?: PrReviewService;
+  /** Business-analyst requirements packs (no goal). */
+  requirements?: RequirementsService;
   /** Shared team room (members over the LAN or a tunnel). */
   room?: RoomService;
   /** Incident autopilot (Sentry → reproduce → failing test → fix → verify). */
@@ -159,6 +179,7 @@ export function createApp(deps: AppDeps) {
   goalRoutes(api, deps.goals, deps.humanAudit, deps.project.goalTemplates);
   blueprintRoutes(api, deps.project, deps.goals, deps.humanAudit);
   todoRoutes(api, new TodoStore(deps.project.paths.todosFile), deps.hub, deps.goals);
+  if (deps.requirements) requirementsRoutes(api, deps.requirements);
   memoryRoutes(api, deps.project, deps.humanAudit);
   goalTemplateRoutes(api, deps.project, deps.humanAudit);
   settingsRoutes(api, deps.project, deps.secrets, deps.hub, deps.humanAudit);
@@ -170,6 +191,19 @@ export function createApp(deps: AppDeps) {
   insightsRoutes(api, new InsightsService(deps.project, deps.ledger, deps.audit));
   alertRoutes(api, deps.alerts);
   githubRoutes(api, deps.github, deps.handoff, deps.project.root, deps.humanAudit);
+  if (deps.wiki) wikiRoutes(api, deps.wiki, deps.humanAudit);
+  if (deps.chats) chatHistoryRoutes(api, deps.chats, deps.humanAudit);
+  if (deps.asana) asanaRoutes(api, deps.asana, deps.humanAudit);
+  if (deps.githubEditor) githubEditRoutes(api, deps.github, deps.githubEditor, deps.humanAudit);
+  baRoutes(api, {
+    project: deps.project,
+    audit: deps.humanAudit,
+    liveUrl,
+    launch: (root) => launchServer(root),
+    connectBoard: (url) => deps.github.connect(url),
+    boardConnected: () => deps.github.config() !== null,
+    ...(deps.capacity ? { capacity: deps.capacity } : {}),
+  });
   securityRoutes(api, deps.security, deps.goals, deps.humanName);
   uploadRoutes(api, deps.uploads);
   if (deps.context) contextRoutes(api, deps.workspace ? (repo) => deps.workspace!.context(repo) : deps.context, deps.humanAudit);

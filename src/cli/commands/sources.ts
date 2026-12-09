@@ -4,6 +4,7 @@ import type {
   Goal,
   GithubBoard,
   GithubItem,
+  GithubField,
   GithubItemDetail,
   GithubProjectConfig,
   HandoffResult,
@@ -180,6 +181,8 @@ export function registerGithub(program: Command) {
     }),
   );
 
+  registerGithubEditing(gh);
+
   handoffOptions(gh.command('handoff <id...>').description('give cards to the team: the Team Lead starts a goal, or --bot sends them to one bot')).action(
     run(async (ids: string[], o: HandoffFlags) => {
       const client = await connect(o);
@@ -187,6 +190,155 @@ export function registerGithub(program: Command) {
       for (const id of ids) itemIds.push((await boardItem(client, id)).item.id);
       const r = await client.post<HandoffResult>('/github/handoff', { itemIds, ...handoffBody(o) });
       print(o, r, () => handoffText(r));
+    }),
+  );
+}
+
+/** `--field "Priority=High" --field "Estimate=3" --field "Due="` → { Priority: "High", Estimate: "3", Due: null }. */
+function parseFieldFlags(flags: string[] | undefined): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  for (const f of flags ?? []) {
+    const i = f.indexOf('=');
+    if (i < 1) throw new Error(`--field takes Name=value, not "${f}" (empty value clears it).`);
+    out[f.slice(0, i).trim()] = f.slice(i + 1).trim() || null;
+  }
+  return out;
+}
+
+/** Board editing from the terminal: the same actions as the UI and the BA bots. */
+function registerGithubEditing(gh: Command) {
+  const done = (d: GithubItemDetail, what: string) => `✔ ${what} ${githubItemRef(d.item)}${d.item.url ? `\n  ${d.item.url}` : ''}`;
+
+  common(
+    gh
+      .command('new <title>')
+      .description('create a card: an issue in --repo, or a draft without it')
+      .option('--repo <owner/name>', 'create a real issue in this repo')
+      .option('--body <text>', 'description (markdown)')
+      .option('--column <name>', 'column (Status) to put it in')
+      .option('--assignee <login...>', 'people to assign')
+      .option('--label <name...>', 'labels (missing ones are created)')
+      .option('--milestone <title>', 'milestone')
+      .option('--field <Name=value...>', 'other board fields, e.g. --field Priority=High --field Sprint=@current'),
+  ).action(
+    run(async (title: string, o: Common & { repo?: string; body?: string; column?: string; assignee?: string[]; label?: string[]; milestone?: string; field?: string[] }) => {
+      const d = await (await connect(o)).post<GithubItemDetail>('/github/cards', {
+        title,
+        ...(o.repo ? { repo: o.repo } : {}),
+        ...(o.body ? { body: o.body } : {}),
+        ...(o.column ? { status: o.column } : {}),
+        ...(o.assignee ? { assignees: o.assignee } : {}),
+        ...(o.label ? { labels: o.label } : {}),
+        ...(o.milestone ? { milestone: o.milestone } : {}),
+        fields: parseFieldFlags(o.field),
+      });
+      print(o, d, () => done(d, o.repo ? 'Created issue' : 'Created draft'));
+    }),
+  );
+
+  common(gh.command('add <url>').description('put an existing issue or PR on the board').option('--column <name>', 'column to put it in')).action(
+    run(async (url: string, o: Common & { column?: string }) => {
+      const d = await (await connect(o)).post<GithubItemDetail>('/github/cards/add', { url, ...(o.column ? { status: o.column } : {}) });
+      print(o, d, () => done(d, 'Added'));
+    }),
+  );
+
+  common(
+    gh
+      .command('edit <id>')
+      .description('change a card: title, description, column, fields, people, labels, milestone, open/closed')
+      .option('--title <text>', 'new title')
+      .option('--body <text>', 'new description (replaces it)')
+      .option('--column <name>', 'move to this column')
+      .option('--field <Name=value...>', 'set fields; an empty value clears one')
+      .option('--assign <login...>', 'add assignees')
+      .option('--unassign <login...>', 'remove assignees')
+      .option('--label <name...>', 'add labels')
+      .option('--unlabel <name...>', 'remove labels')
+      .option('--milestone <title>', 'set the milestone ("" removes it)')
+      .option('--close', 'close the issue or PR')
+      .option('--reopen', 'reopen it'),
+  ).action(
+    run(async (id: string, o: Common & { title?: string; body?: string; column?: string; field?: string[]; assign?: string[]; unassign?: string[]; label?: string[]; unlabel?: string[]; milestone?: string; close?: boolean; reopen?: boolean }) => {
+      const client = await connect(o);
+      const { item } = await boardItem(client, id);
+      const fields = parseFieldFlags(o.field);
+      const d = await client.patch<GithubItemDetail>(`/github/items/${enc(item.id)}`, {
+        ...(o.title !== undefined ? { title: o.title } : {}),
+        ...(o.body !== undefined ? { body: o.body } : {}),
+        ...(o.column ? { status: o.column } : {}),
+        ...(Object.keys(fields).length ? { fields } : {}),
+        ...(o.assign ? { addAssignees: o.assign } : {}),
+        ...(o.unassign ? { removeAssignees: o.unassign } : {}),
+        ...(o.label ? { addLabels: o.label } : {}),
+        ...(o.unlabel ? { removeLabels: o.unlabel } : {}),
+        ...(o.milestone !== undefined ? { milestone: o.milestone || null } : {}),
+        ...(o.close ? { state: 'closed' } : o.reopen ? { state: 'open' } : {}),
+      });
+      print(o, d, () => done(d, 'Updated'));
+    }),
+  );
+
+  common(gh.command('move <id> <column>').description('move a card to a column')).action(
+    run(async (id: string, column: string, o: Common) => {
+      const client = await connect(o);
+      const { item } = await boardItem(client, id);
+      const d = await client.post<GithubItemDetail>(`/github/items/${enc(item.id)}/move`, { column });
+      print(o, d, () => done(d, `Moved to ${column}:`));
+    }),
+  );
+
+  common(gh.command('comment <id> <text>').description('comment on an issue or PR card')).action(
+    run(async (id: string, text: string, o: Common) => {
+      const client = await connect(o);
+      const { item } = await boardItem(client, id);
+      const d = await client.post<GithubItemDetail>(`/github/items/${enc(item.id)}/comments`, { body: text });
+      print(o, d, () => done(d, 'Commented on'));
+    }),
+  );
+
+  common(gh.command('convert <id> <owner/name>').description('turn a draft card into an issue in a repo')).action(
+    run(async (id: string, repo: string, o: Common) => {
+      const client = await connect(o);
+      const { item } = await boardItem(client, id);
+      const d = await client.post<GithubItemDetail>(`/github/items/${enc(item.id)}/convert`, { repo });
+      print(o, d, () => done(d, 'Converted to an issue:'));
+    }),
+  );
+
+  common(gh.command('sub-issue <parent> <child>').description('make <child> (a card or issue URL) a sub-issue of <parent>').option('--remove', 'detach it instead')).action(
+    run(async (parent: string, child: string, o: Common & { remove?: boolean }) => {
+      const client = await connect(o);
+      const p = (await boardItem(client, parent)).item;
+      const c = /^https?:\/\//.test(child) ? child : (await boardItem(client, child)).item.id;
+      const d = await client.post<GithubItemDetail>(`/github/items/${enc(p.id)}/sub-issues`, { child: c, ...(o.remove ? { remove: true } : {}) });
+      print(o, d, () => done(d, o.remove ? 'Removed a sub-issue from' : 'Added a sub-issue to'));
+    }),
+  );
+
+  common(gh.command('archive <id>').description('archive a card (nothing is deleted)').option('--undo', 'unarchive it')).action(
+    run(async (id: string, o: Common & { undo?: boolean }) => {
+      const client = await connect(o);
+      const { item } = await boardItem(client, id);
+      await client.post(`/github/items/${enc(item.id)}/archive`, { archived: !o.undo });
+      print(o, { ok: true }, () => `✔ ${o.undo ? 'Unarchived' : 'Archived'} ${githubItemRef(item)}.`);
+    }),
+  );
+
+  common(gh.command('rm <id>').description('remove a card from the board (the issue stays on GitHub; a draft is gone)').option('-y, --yes', 'do not ask')).action(
+    run(async (id: string, o: Common & { yes?: boolean }) => {
+      const client = await connect(o);
+      const { item } = await boardItem(client, id);
+      if (!o.yes && (await ask(`Remove ${githubItemRef(item)} "${item.title}" from the board? [y/N] `)).toLowerCase() !== 'y') return console.log('  Nothing removed.');
+      await client.del(`/github/items/${enc(item.id)}`);
+      print(o, { ok: true }, () => `✔ Removed ${githubItemRef(item)} from the board.`);
+    }),
+  );
+
+  common(gh.command('fields').description("the board's columns and fields, with their options")).action(
+    run(async (o: Common) => {
+      const fields = await (await connect(o)).get<GithubField[]>('/github/fields');
+      print(o, fields, () => fields.map((f) => `  ${f.name.padEnd(16)} ${f.type.toLowerCase().padEnd(13)} ${(f.options ?? []).map((x) => x.name).join(' | ') || (f.iterations ?? []).map((x) => x.title).join(' | ')}`).join('\n'));
     }),
   );
 }

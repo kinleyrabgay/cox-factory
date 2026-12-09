@@ -25,8 +25,13 @@ export function githubRoutes(app: Hono, github: GithubProjectService, handoff: H
     }),
   );
   app.patch('/github', async (c) => {
-    const { hiddenColumns } = await body<{ hiddenColumns?: string[] }>(c);
-    return respond(c, () => github.setHiddenColumns(hiddenColumns ?? []));
+    const { hiddenColumns, includeClosed } = await body<{ hiddenColumns?: string[]; includeClosed?: boolean }>(c);
+    return respond(c, () => {
+      let cfg = github.config();
+      if (typeof includeClosed === 'boolean') cfg = github.setIncludeClosed(includeClosed);
+      if (hiddenColumns !== undefined || typeof includeClosed !== 'boolean') cfg = github.setHiddenColumns(hiddenColumns ?? []);
+      return cfg;
+    });
   });
   app.post('/github/sync-columns', (c) => respond(c, () => github.syncColumns()));
   app.get('/github/items', (c) => respond(c, () => github.board({ refresh: c.req.query('refresh') === '1' })));

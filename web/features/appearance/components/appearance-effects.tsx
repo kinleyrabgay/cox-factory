@@ -3,20 +3,22 @@
 import { useEffect } from "react"
 import { applyAppearance, msToNextSwitch } from "../lib/appearance"
 import { useAppearance } from "../lib/store"
+import type { Appearance } from "../lib/appearance"
 
 /** Applies this browser's look, follows other tabs' changes, and moves the time-of-day wallpaper on. */
-export function AppearanceEffects() {
+/** `fallback`: the look to use until this browser picks one (the BA UI opens on a calm wallpaper). */
+export function AppearanceEffects({ fallback }: { fallback?: Appearance } = {}) {
   const load = useAppearance((s) => s.load)
   const wallpaper = useAppearance((s) => s.appearance.wallpaper)
 
   useEffect(() => {
-    load()
+    load(fallback)
     const onStorage = (e: StorageEvent) => {
-      if (e.key === "cox.appearance") load()
+      if (e.key === "cox.appearance") load(fallback)
     }
     window.addEventListener("storage", onStorage)
     return () => window.removeEventListener("storage", onStorage)
-  }, [load])
+  }, [load, fallback])
 
   // One timer for the next 06:00 / 12:00 / 18:00 switch, re-armed after each.
   useEffect(() => {

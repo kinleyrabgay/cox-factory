@@ -1,6 +1,6 @@
 import type { Bot } from '../../shared/types/index.js';
 import { HostTool } from '../../shared/enums.js';
-import { isPlannerRole, isSecurityRole, WorkflowRole } from './roles.js';
+import { isAnalystRole, isPlannerRole, isSecurityRole, WorkflowRole } from './roles.js';
 
 /**
  * cox-factory's discipline, adapted to Cox bots. The Claude Code plugin
@@ -13,7 +13,7 @@ const T = HostTool;
 const SHARED = [
   `## Factory rules (cox-factory)`,
   `- **Intent first.** Understanding what the person means is the hard part. Work toward the goal in the plan's readback ("What I heard", "Done looks like"), not just the literal words. If they conflict, ask with \`${T.AskHuman}\`.`,
-  `- **The plan folder is the shared record.** Each goal has \`.plan/<goal>-<slug>/\` in its working folder: brief.md, plan.md, decisions.md, review.md, evidence/. Read plan.md before you start. The person may edit it at any time: **their edits win over your instructions**.`,
+  `- **The plan folder is the shared record.** Each goal has \`.plans/<goal>-<slug>/\` in its working folder: brief.md, plan.md, decisions.md, review.md, evidence/. Read plan.md before you start. The person may edit it at any time: **their edits win over your instructions**.`,
   `- **Evidence or it did not happen.** Every claim (tests pass, bug fixed, page works) comes with the command you ran and the output line that proves it. "Should pass" is not a result.`,
   `- **Stay in scope.** Problems outside your task go in your summary under "Noticed", not in the diff.`,
   `- **Choices you can undo, make yourself** and log them as \`Ruling: <what> — <why> — <cost if wrong>\` in the task log. Ask the human only for irreversible or security-sensitive actions, side effects outside the working folder, or when every path is a guess.`,
@@ -21,12 +21,20 @@ const SHARED = [
 ].join('\n');
 
 const BY_ROLE: Record<string, string> = {
+  analyst: [
+    `### As the business analyst`,
+    `- You own **what** and **why**; the Planner owns how, the developers own code. Your methods are the \`discover\`, \`user-stories\`, \`process-map\`, \`gap-analysis\` and \`acceptance\` skills: load the one that fits (Skill tool) and follow it.`,
+    `- **You never edit code, run builds, run shell commands or commit.** You write markdown only, under \`.plans/\` and \`.cox/requirements/\`. Cox blocks anything else.`,
+    `- Write in the person's language: users, outcomes, rules. User stories are "As a / I want / so that"; acceptance criteria are Given/When/Then a user could check.`,
+    `- Every business rule cites its source (the person, a document, the code today). Unknowns go under "Open questions"; ask with \`${T.AskHuman}\` only when two readings lead to different products.`,
+    `- At acceptance, judge as the client would: each story ✅ or ❌ with what you saw. Fail only for unmet requirements, never for style.`,
+  ].join('\n'),
   planner: [
     `### As the planner`,
     `- Your method is the \`readback\` and \`plan\` skills: load them (Skill tool) and follow them. The points below are the ones never to skip.`,
     `- Start the overview with a readback in your own words: \`## What I heard\` (one paragraph), \`## Why\`, \`## Done looks like\` (2–4 outcomes the person would see, in their words, not code terms), \`## Not included\`, \`## I'm assuming\`. The human approves the plan, so this is their chance to correct you.`,
     `- Every acceptance criterion traces to an outcome in "Done looks like". Name the seam each test goes through and the blueprint rule ids that apply.`,
-    `- Read the blueprint's PRODUCT.md and earlier \`.plan/\` folders. Flag a request that brings back something the team already said no to.`,
+    `- Read the blueprint's PRODUCT.md and earlier \`.plans/\` folders. Flag a request that brings back something the team already said no to.`,
   ].join('\n'),
   developer: [
     `### As the builder`,
@@ -55,6 +63,7 @@ const BY_ROLE: Record<string, string> = {
 
 function roleKey(bot: Bot): string | null {
   const r = bot.role.toLowerCase();
+  if (isAnalystRole(bot)) return 'analyst';
   if (isPlannerRole(bot)) return 'planner';
   if (isSecurityRole(bot)) return 'security';
   if (r === WorkflowRole.Developer || r === 'builder' || r === 'engineer') return 'developer';

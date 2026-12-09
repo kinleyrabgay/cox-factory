@@ -1,29 +1,27 @@
 "use client"
 
-/* eslint-disable @next/next/no-img-element -- static export: avatars are remote GitHub images */
 import { useEffect } from "react"
-import { ExternalLinkIcon, GitPullRequestIcon, MessageSquareIcon, UserMinusIcon, UserPlusIcon } from "lucide-react"
-import type { Goal, GithubItem, GithubUser } from "@shared"
-import { cn } from "@/lib/utils"
-import { timeAgo } from "@/lib/time"
+import { ArrowDownIcon, ExternalLinkIcon, GitPullRequestIcon, ListTreeIcon, MessageSquareIcon, UserMinusIcon, UserPlusIcon, XIcon } from "lucide-react"
+import type { Goal, GithubItem } from "@shared"
 import { githubApi } from "@/lib/api/endpoints"
-import { Markdown } from "@/components/shared/markdown"
-import { DetailSection, HandoffSection, InspectorPanel, JumpToHandoff } from "@/components/shared/inspector-panel"
+import { DetailSection, HandoffSection } from "@/components/shared/inspector-panel"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ToneBadge } from "@/components/kit/badge"
 import { Callout } from "@/components/kit/callout"
-import { OPTION_COLORS } from "../constants"
 import { loadDetail, setAssigned } from "../lib/actions"
-import { itemRef } from "../lib/board-view"
+import { shortRepo } from "../lib/card-view"
 import { setGithub, useGithubStore } from "../lib/github-store"
 import { useGoalsBySource } from "../lib/source-goal"
 import { GoalBadge } from "./goal-badge"
 import { ItemTypeIcon } from "./item-type-icon"
-import { LabelPill } from "./label-pill"
+import { ItemActions, StateButton } from "./item-actions-menu"
+import { CommentList } from "./inspector-comments"
+import { EditableProperties } from "./inspector-properties"
+import { SubIssues } from "./inspector-sub-issues"
+import { BodyEdit, TitleEdit } from "./inspector-text-edit"
 
-const COMMENTS_SHOWN = 5
 const HANDOFF_ID = "github-handoff"
 
 /** Short name for the Inspector switch: "#4503" or "Card". */
@@ -39,7 +37,6 @@ export function GithubItemInspector({ id }: { id: string }) {
   const detailError = useGithubStore((s) => s.detailErrors[id])
   const item = board?.items.find((i) => i.id === id) ?? detail?.item
   const viewer = board?.viewer
-  const column = board?.project.columns.find((c) => c.id === item?.statusId)
   const goal = useGoalsBySource("github").get(id)
 
   useEffect(() => {
@@ -65,74 +62,46 @@ export function GithubItemInspector({ id }: { id: string }) {
   const mine = !!viewer && item.assignees.some((a) => a.login === viewer.login)
 
   return (
-    <InspectorPanel
-      label={`GitHub card ${itemRef(item)}`}
-      onClose={close}
-      refLine={<RefLine item={item} goal={goal} />}
-      title={item.title}
-      actions={
-        <>
+    <section aria-label={`GitHub card ${item.repo ? `${shortRepo(item.repo)} ` : ""}${item.number !== undefined ? `#${item.number}` : item.title}`} className="flex h-full min-h-0 flex-col">
+      <header className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
+        <RefLine item={item} goal={goal} />
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           {item.url && (
-            <Button asChild size="sm" variant="outline">
-              <a href={item.url} target="_blank" rel="noreferrer noopener">
-                <ExternalLinkIcon data-icon="inline-start" /> Open on GitHub
-              </a>
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button asChild size="icon-sm" variant="ghost">
+                  <a href={item.url} target="_blank" rel="noreferrer noopener" aria-label="Open on GitHub">
+                    <ExternalLinkIcon />
+                  </a>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Open on GitHub</TooltipContent>
+            </Tooltip>
           )}
-          {item.contentId && viewer && (
-            <Button size="sm" variant="ghost" onClick={() => setAssigned(item, !mine)}>
-              {mine ? <UserMinusIcon data-icon="inline-start" /> : <UserPlusIcon data-icon="inline-start" />}
-              {mine ? "Unassign me" : "Assign me"}
-            </Button>
-          )}
-          <JumpToHandoff targetId={HANDOFF_ID} />
-        </>
-      }
-    >
-      <div className="space-y-5 p-4">
-        {/* Compact property rows: one line each, so the card's facts fit above the fold. */}
-        <dl className="divide-y rounded-xl border bg-sunken/40 px-3">
-          <PropRow label="Status">
-            <span className="flex items-center gap-1.5">
-              <span className="size-2 shrink-0 rounded-full" style={{ background: OPTION_COLORS[column?.color ?? "GRAY"] ?? OPTION_COLORS.GRAY }} aria-hidden />
-              <span className="truncate">{column?.name ?? "No status"}</span>
-            </span>
-          </PropRow>
-          {item.priority && <PropRow label="Priority">{item.priority}</PropRow>}
-          {item.iteration && <PropRow label="Sprint">{item.iteration}</PropRow>}
-          <PropRow label="Assignees">
-            {item.assignees.length ? (
-              <span className="flex flex-wrap gap-1">
-                {item.assignees.map((u) => (
-                  <UserChip key={u.login} user={u} you={u.login === viewer?.login} />
-                ))}
-              </span>
-            ) : (
-              <span className="text-muted-foreground">No one</span>
+          <ItemActions item={item} />
+          <Button size="icon-sm" variant="ghost" aria-label="Close details" onClick={close}>
+            <XIcon />
+          </Button>
+        </div>
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="space-y-3 px-5 pt-4">
+          <TitleEdit item={item} />
+          <div className="flex flex-wrap items-center gap-2">
+            {item.contentId && viewer && (
+              <Button size="sm" variant="outline" onClick={() => setAssigned(item, !mine)}>
+                {mine ? <UserMinusIcon data-icon="inline-start" /> : <UserPlusIcon data-icon="inline-start" />}
+                {mine ? "Unassign me" : "Assign me"}
+              </Button>
             )}
-          </PropRow>
-          {item.labels.length > 0 && (
-            <PropRow label="Labels">
-              <span className="flex flex-wrap gap-1">
-                {item.labels.map((l) => (
-                  <LabelPill key={l.name} label={l} />
-                ))}
-              </span>
-            </PropRow>
-          )}
-          <PropRow label="Repository">
-            {item.repo ? (
-              <span className="font-mono text-xs" title={item.repo}>
-                {item.repo.split("/").pop()}
-              </span>
-            ) : (
-              "Draft"
-            )}
-          </PropRow>
-          <PropRow label="Updated">
-            <span title={new Date(item.updatedAt).toLocaleString()}>{timeAgo(Date.parse(item.updatedAt))}</span>
-          </PropRow>
-        </dl>
+            <StateButton item={item} />
+            <Button size="sm" onClick={() => document.getElementById(HANDOFF_ID)?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              Hand off <ArrowDownIcon data-icon="inline-end" />
+            </Button>
+          </div>
+        </div>
+      <div className="space-y-6 p-5">
+        <EditableProperties item={item} />
 
         {item.linkedPrs.length > 0 && (
           <DetailSection icon={GitPullRequestIcon} title="Linked pull requests" count={item.linkedPrs.length}>
@@ -159,60 +128,33 @@ export function GithubItemInspector({ id }: { id: string }) {
         )}
 
         <DetailSection title="Description">
-          <div className="rounded-xl border p-4">
-            {!detail ? (
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-full" />
-                <Skeleton className="h-4 w-5/6" />
-              </div>
-            ) : detail.body.trim() ? (
-              <Markdown text={detail.body} />
-            ) : (
-              <p className="text-sm text-muted-foreground">No description.</p>
-            )}
-          </div>
+          <BodyEdit item={item} body={detail?.body} />
         </DetailSection>
 
-        {detail && detail.comments.length > 0 && (
-          <DetailSection
-            icon={MessageSquareIcon}
-            title="Recent comments"
-            count={detail.comments.length}
-            hint={detail.comments.length > COMMENTS_SHOWN ? `latest ${COMMENTS_SHOWN}` : undefined}
-          >
-            <ol className="space-y-4">
-              {detail.comments.slice(-COMMENTS_SHOWN).map((c, i) => (
-                <li key={i} className="flex gap-3">
-                  <img
-                    src={`https://github.com/${encodeURIComponent(c.author)}.png?size=64`}
-                    alt=""
-                    className="mt-0.5 size-7 shrink-0 rounded-full border bg-muted"
-                  />
-                  <div className="min-w-0 flex-1 overflow-hidden rounded-xl border">
-                    <div className="flex items-center gap-2 border-b bg-sunken/60 px-3 py-1.5 text-xs">
-                      <span className="font-medium">{c.author}</span>
-                      <span className="text-muted-foreground" title={new Date(c.createdAt).toLocaleString()}>
-                        {timeAgo(Date.parse(c.createdAt))}
-                      </span>
-                    </div>
-                    <div className="px-3 py-2.5">
-                      <Markdown text={c.body} />
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
+        {item.type === "Issue" && detail && (
+          <DetailSection icon={ListTreeIcon} title="Sub-issues" count={detail.subIssues?.length}>
+            <SubIssues item={item} detail={detail} />
+          </DetailSection>
+        )}
+
+        {detail && (
+          <DetailSection icon={MessageSquareIcon} title="Comments" count={detail.comments.length}>
+            {item.type === "DraftIssue" ? (
+              <p className="text-sm text-muted-foreground">Drafts can&apos;t have comments. Convert it to an issue first.</p>
+            ) : (
+              <CommentList itemId={item.id} repo={item.repo} comments={detail.comments} />
+            )}
           </DetailSection>
         )}
 
         {/* The hand-off closes the card, set apart so it reads as the one thing to do next. */}
-        <div className="-mx-4 -mb-4 border-t bg-sunken/40 px-4 pt-4 pb-4">
+        <div className="-mx-5 -mb-5 border-t bg-sunken/40 p-5">
         <HandoffSection
           id={HANDOFF_ID}
           description="Everything above (title, description, labels, comments) goes along. Add what only you know."
           form={{
             count: 1,
+            actions: true,
             directContent: "the card details",
             send: (input) => githubApi.handoff({ itemIds: [item.id], ...input }),
             later: { source: "github", ids: [item.id], label: item.number ? `#${item.number}` : item.title },
@@ -221,58 +163,30 @@ export function GithubItemInspector({ id }: { id: string }) {
         />
         </div>
       </div>
-    </InspectorPanel>
+      </div>
+    </section>
   )
 }
 
-/** "org / repo  #4503  Open  [goal]": the long org name never pushes the number off screen. */
+/** "#4503 · repo  [Open]": the short repo name; the full name is on hover. */
 function RefLine({ item, goal }: { item: GithubItem; goal?: Goal }) {
-  const [org, repo] = item.repo ? item.repo.split("/") : [undefined, undefined]
   const closed = item.state === "CLOSED" || item.state === "MERGED"
+  const repo = shortRepo(item.repo)
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs text-muted-foreground">
+    <div className="flex min-w-0 items-center gap-2 text-[13px]">
       <ItemTypeIcon item={item} className="size-4" />
-      {item.repo ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="flex min-w-0 items-center gap-1 font-mono" tabIndex={0}>
-              <span className="max-w-32 truncate">{org}</span>
-              <span>/</span>
-              <span className="truncate text-foreground/80">{repo}</span>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent>{item.repo}</TooltipContent>
-        </Tooltip>
-      ) : (
-        <span className="font-mono">{itemRef(item)}</span>
-      )}
-      {item.number !== undefined && <span className="shrink-0 rounded-md border bg-sunken px-1.5 py-0.5 font-mono text-xs text-foreground">#{item.number}</span>}
+      <span className="min-w-0 truncate font-medium" title={item.repo}>
+        {item.number !== undefined && <span className="font-mono">#{item.number}</span>}
+        {item.number !== undefined && repo && <span className="text-muted-foreground"> · </span>}
+        {repo && <span className="text-muted-foreground">{repo}</span>}
+        {item.number === undefined && !repo && "Draft"}
+      </span>
       {item.state && (
-        <ToneBadge size="sm" tone={closed ? "neutral" : "success"} className="capitalize">
+        <ToneBadge size="sm" tone={closed ? "neutral" : "success"} className="shrink-0 capitalize">
           {item.state.toLowerCase()}
         </ToneBadge>
       )}
       {goal && <GoalBadge goal={goal} />}
     </div>
-  )
-}
-
-/** One property: a fixed label column and its value, one line high where it fits. */
-function PropRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex min-h-9 items-center gap-3 py-1.5">
-      <dt className="w-24 shrink-0 text-xs text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 flex-1 text-[13px]">{children}</dd>
-    </div>
-  )
-}
-
-function UserChip({ user, you }: { user: GithubUser; you: boolean }) {
-  return (
-    <span className={cn("flex h-6 items-center gap-1.5 rounded-full border pr-2.5 pl-0.5 text-xs", you ? "tone-brand tone-soft text-foreground" : "bg-surface")}>
-      <img src={user.avatarUrl} alt="" className="size-5 rounded-full bg-muted" />
-      {user.login}
-      {you && <span className="text-muted-foreground">(you)</span>}
-    </span>
   )
 }
