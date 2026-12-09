@@ -4,7 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Command } from 'commander';
 import open from 'open';
-import type { BaLink, BaProject, Goal, RequirementsPack, RequirementsPackDetail } from '../../shared/types/index.js';
+import { readSecret } from '../sources/helpers.js';
+import type { AsanaProject, AsanaTask, BaLink, BaProject, Goal, RequirementsPack, RequirementsPackDetail } from '../../shared/types/index.js';
 import { LINK_GROUP_LABEL, LINK_GROUPS, LINK_KINDS } from '../../shared/ba/links.js';
 import { addBaProject, createBaProject, DEFAULT_BA_PARENT, listBaProjects, removeBaProject } from '../../core/ba/projects.js';
 import { launchServer, liveUrl } from '../../server/workspaces/launcher.js';
@@ -253,15 +254,84 @@ export function registerBa(program: Command) {
       .description('put each story on the GitHub board: an issue in the linked repo (or --repo), or drafts; publishing again updates the same cards')
       .option('--repo <owner/name>', 'repo for the issues (when several are linked)')
       .option('--draft', 'draft cards instead of issues')
-      .option('--story <id...>', 'only these stories (US-1 US-3)'),
+      .option('--story <id...>', 'only these stories (US-1 US-3)')
+      .option('--asana', 'publish as tasks in the linked Asana project instead')
+      .option('--section <name>', 'Asana section (column) for new tasks'),
   ).action(
-    run(async (id: string, o: Common & { repo?: string; draft?: boolean; story?: string[] }) => {
+    run(async (id: string, o: Common & { repo?: string; draft?: boolean; story?: string[]; asana?: boolean; section?: string }) => {
       const out = await (await connect(o)).post<{ pack: RequirementsPack; results: { story: string; ok: boolean; ref?: string; url?: string; updated?: boolean; error?: string }[] }>(`/requirements/${enc(id)}/publish`, {
         ...(o.repo ? { repo: o.repo } : {}),
         ...(o.draft ? { draft: true } : {}),
         ...(o.story ? { stories: o.story } : {}),
+        ...(o.asana ? { target: 'asana' } : {}),
+        ...(o.section ? { section: o.section } : {}),
       });
       print(o, out, () => out.results.map((r) => (r.ok ? `✔ ${r.story} → ${r.ref}${r.updated ? ' (updated)' : ''}${r.url ? `  ${r.url}` : ''}` : `✖ ${r.story}: ${r.error}`)).join('\n'));
+    }),
+  );
+
+  // ── Asana ──
+  const asana = ba.command('asana').description('the linked Asana project: connect, list tasks, create, move, comment');
+  common(asana.command('token').description('connect Asana with a personal access token (https://app.asana.com/0/my-apps); asks for it')).action(
+    run(async (o: Common) => {
+      const token = await readSecret({ prompt: 'Asana personal access token: ' });
+      const me = await (await connect(o)).request<{ name: string; workspaces: string[] }>('PUT', '/ba/asana/token', { token });
+      print(o, me, () => `✔ Connected Asana as ${me.name} (${me.workspaces.join(', ')}). Link a project with: cox ba link <asana project URL>`);
+    }),
+  );
+  common(asana.command('tasks').description('open tasks of the linked Asana project').option('--section <name>', 'only this section').option('--project <id>', 'when several are linked')).action(
+    run(async (o: Common & { section?: string; project?: string }) => {
+      const client = await connect(o);
+      const projects = await client.get<AsanaProject[]>('/ba/asana/projects');
+      const p = o.project ? projects.find((x) => x.gid === o.project) : projects[0];
+      if (!p) throw new Error('No Asana project is linked. Add its URL with: cox ba link <url>');
+      let tasks = await client.get<AsanaTask[]>(`/ba/asana/projects/${enc(p.gid)}/tasks`);
+      if (o.section) tasks = tasks.filter((t) => t.section?.name.toLowerCase() === o.section!.toLowerCase());
+      print(o, tasks, () => [`  ${p.name} (${tasks.length} open)`, ...tasks.map((t) => `  ${t.gid}  [${t.section?.name ?? '-'}] ${t.name}${t.assignee ? `  @${t.assignee.name}` : ''}${t.dueOn ? `  due ${t.dueOn}` : ''}`)].join('\n'));
+    }),
+  );
+  common(
+    asana
+      .command('new <name>')
+      .description('create a task')
+      .option('--notes <text>', 'description')
+      .option('--section <name>', 'section (column)')
+      .option('--assignee <who>', 'email, name or "me"')
+      .option('--due <date>', 'YYYY-MM-DD'),
+  ).action(
+    run(async (name: string, o: Common & { notes?: string; section?: string; assignee?: string; due?: string }) => {
+      const t = await (await connect(o)).post<AsanaTask>('/ba/asana/tasks', { name, ...(o.notes ? { notes: o.notes } : {}), ...(o.section ? { section: o.section } : {}), ...(o.assignee ? { assignee: o.assignee } : {}), ...(o.due ? { dueOn: o.due } : {}) });
+      print(o, t, () => `✔ Created ${t.gid} ${t.name}${t.url ? `\n  ${t.url}` : ''}`);
+    }),
+  );
+  common(
+    asana
+      .command('edit <task>')
+      .description('change a task: section (move), assignee, due date, done, name, notes')
+      .option('--section <name>', 'move to this section')
+      .option('--assignee <who>', 'email, name or "me" ("" unassigns)')
+      .option('--due <date>', 'YYYY-MM-DD ("" clears)')
+      .option('--done', 'mark complete')
+      .option('--undone', 'mark incomplete')
+      .option('--name <text>', 'rename')
+      .option('--notes <text>', 'replace the description'),
+  ).action(
+    run(async (task: string, o: Common & { section?: string; assignee?: string; due?: string; done?: boolean; undone?: boolean; name?: string; notes?: string }) => {
+      const t = await (await connect(o)).patch<AsanaTask>(`/ba/asana/tasks/${enc(task)}`, {
+        ...(o.section ? { section: o.section } : {}),
+        ...(o.assignee !== undefined ? { assignee: o.assignee || null } : {}),
+        ...(o.due !== undefined ? { dueOn: o.due || null } : {}),
+        ...(o.done ? { completed: true } : o.undone ? { completed: false } : {}),
+        ...(o.name ? { name: o.name } : {}),
+        ...(o.notes !== undefined ? { notes: o.notes } : {}),
+      });
+      print(o, t, () => `✔ Updated ${t.gid} [${t.section?.name ?? '-'}] ${t.name}`);
+    }),
+  );
+  common(asana.command('comment <task> <text>').description('comment on a task')).action(
+    run(async (task: string, text: string, o: Common) => {
+      await (await connect(o)).post(`/ba/asana/tasks/${enc(task)}/comments`, { text });
+      print(o, { ok: true }, () => '✔ Commented.');
     }),
   );
 

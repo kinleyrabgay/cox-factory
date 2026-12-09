@@ -25,6 +25,8 @@ import { NotificationService } from './services/notification.service.js';
 import { AlertService } from './services/alerts/alert.service.js';
 import { createAlertChannel } from './services/alerts/channels.js';
 import { loadBlueprint } from '../core/blueprint/blueprint.js';
+import { AsanaService, ASANA_TOKEN_SECRET } from './ba/asana.service.js';
+import { asanaTools } from './agents/tools/asana.tools.js';
 import { WikiService } from './ba/wiki.service.js';
 import { wikiTools } from './agents/tools/wiki.tools.js';
 import { CapacityService } from './ba/capacity.service.js';
@@ -327,6 +329,12 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     dir: path.join(project.paths.runs, 'wiki'),
   });
   boardTools.more.push((botId) => wikiTools(wiki, (summary) => boardTools.audit?.(botId, summary)));
+  const asana = new AsanaService({
+    token: () => secrets.mcpSecret(ASANA_TOKEN_SECRET) ?? process.env.ASANA_ACCESS_TOKEN,
+    setToken: (token) => secrets.setMcpSecrets({ [ASANA_TOKEN_SECRET]: token }),
+    urls: () => linksOf(project).filter((l) => l.kind === 'asana').map((l) => l.url),
+  });
+  boardTools.more.push((botId) => asanaTools(asana, (summary) => boardTools.audit?.(botId, summary)));
   boardTools.audit = (botId, summary) => audit.record({ kind: AuditKind.GithubWrite, actor: { type: ActorType.Bot, name: botId }, summary, botId, decision: 'allowed' });
   const handoff = new HandoffService({
     root: project.root,
@@ -481,6 +489,10 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     dispatch: (botId, text, o) => team.dispatch(botId, text, 'human', { cwd: o.cwd }),
     startGoal: (brief, title, reqs) => goals.start(brief, title, [], undefined, [], { requirements: reqs }),
     changed: (packs) => hub.state({ type: StateType.Requirements, requirements: packs }),
+    asana: {
+      create: (input) => asana.create(input),
+      update: (gid, change) => asana.update(gid, change),
+    },
     // BA projects: stories go to the connected GitHub board, with the BA blueprint's status and labels.
     publisher: {
       createCard: (input) => githubEditor.createCard(input),
@@ -604,6 +616,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     githubEditor,
     capacity,
     wiki,
+    asana,
     handoff,
     ledger,
     audit,

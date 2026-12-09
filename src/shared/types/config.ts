@@ -96,3 +96,35 @@ export interface WikiInfo {
   syncedAt?: string;
   error?: string;
 }
+
+/** Asana: connected or not, and the linked project ids. */
+export interface AsanaStatus {
+  connected: boolean;
+  projects: string[];
+}
+
+export interface AsanaProject {
+  gid: string;
+  name: string;
+  url: string;
+  workspace?: string;
+  /** Sections, used as the board's columns. */
+  sections: { gid: string; name: string }[];
+  error?: string;
+}
+
+export interface AsanaTask {
+  gid: string;
+  name: string;
+  completed: boolean;
+  dueOn?: string;
+  assignee?: { gid: string; name: string; email?: string };
+  section?: { gid: string; name: string };
+  url?: string;
+  tags: string[];
+}
+
+export interface AsanaTaskDetail extends AsanaTask {
+  notes: string;
+  comments: { author: string; text: string; createdAt: string }[];
+}

@@ -37,6 +37,11 @@ export interface RequirementsDeps {
   now?: () => Date;
   /** Publish stories as board cards (BA projects with a connected board). */
   publisher?: StoryPublisher;
+  /** Publish stories as Asana tasks (BA projects with a linked Asana project). */
+  asana?: {
+    create(input: { name: string; notes?: string; section?: string }): Promise<{ gid: string; url?: string }>;
+    update(gid: string, change: { name?: string; notes?: string }): Promise<{ gid: string; url?: string }>;
+  };
 }
 
 interface Store {
@@ -139,7 +144,8 @@ export class RequirementsService {
    * or `repo`), else a draft. A story already published is updated, not duplicated. Stories the
    * reviewer passed go to the "ready" column when one is set; others to the draft column.
    */
-  async publish(id: string, opts: { repo?: string; draft?: boolean; stories?: string[] } = {}): Promise<{ pack: RequirementsPack; results: { story: string; ok: boolean; ref?: string; url?: string; updated?: boolean; error?: string }[] }> {
+  async publish(id: string, opts: { repo?: string; draft?: boolean; stories?: string[]; target?: 'github' | 'asana'; section?: string } = {}): Promise<{ pack: RequirementsPack; results: { story: string; ok: boolean; ref?: string; url?: string; updated?: boolean; error?: string }[] }> {
+    if (opts.target === 'asana') return this.publishToAsana(id, opts);
     const pub = this.deps.publisher;
     if (!pub) throw new Error('Connect a GitHub Projects board first (Settings → Links).');
     const p = this.require(id);
@@ -167,6 +173,34 @@ _${s.id} from ${p.id}: ${p.title} (\`${p.file}\`)._`;
         if (prev) Object.assign(prev, entry);
         else published.push(entry);
         results.push({ story: s.id, ok: true, ref, ...(out.item.url ? { url: out.item.url } : {}), ...(prev ? { updated: true } : {}) });
+      } catch (err) {
+        results.push({ story: s.id, ok: false, error: (err as Error).message });
+      }
+    }
+    return { pack: this.patch(id, { published }), results };
+  }
+
+  /** Each story as an Asana task in the linked project (`section` for the column); updated, not duplicated, the next time. */
+  private async publishToAsana(id: string, opts: { stories?: string[]; section?: string }) {
+    const asana = this.deps.asana;
+    if (!asana) throw new Error('Link an Asana project and connect Asana first.');
+    const p = this.require(id);
+    if (p.state !== 'ready') throw new Error(`${id} is ${p.state}; wait for it to finish.`);
+    const all = parseStories(this.read(p));
+    const stories = opts.stories?.length ? all.filter((s) => opts.stories!.some((x) => x.toUpperCase() === s.id)) : all;
+    if (!stories.length) throw new Error(`${id} has no stories (### US-n headings) to publish.`);
+    const published = [...(p.published ?? [])];
+    const results: { story: string; ok: boolean; ref?: string; url?: string; updated?: boolean; error?: string }[] = [];
+    for (const s of stories) {
+      const notes = `${s.body}\n\n---\n${s.id} from ${p.id}: ${p.title} (${p.file})`;
+      const key = `asana:${s.id}`;
+      const prev = published.find((x) => x.story === key);
+      try {
+        const t = prev ? await asana.update(prev.itemId, { name: s.title, notes }) : await asana.create({ name: s.title, notes, ...(opts.section ? { section: opts.section } : {}) });
+        const entry = { story: key, itemId: t.gid, ref: `asana ${t.gid}`, ...(t.url ? { url: t.url } : {}), at: this.now() };
+        if (prev) Object.assign(prev, entry);
+        else published.push(entry);
+        results.push({ story: s.id, ok: true, ref: entry.ref, ...(t.url ? { url: t.url } : {}), ...(prev ? { updated: true } : {}) });
       } catch (err) {
         results.push({ story: s.id, ok: false, error: (err as Error).message });
       }

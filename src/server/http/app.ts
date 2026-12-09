@@ -27,6 +27,8 @@ import type { GithubBoardEditor } from '../integrations/github/board-editor.js';
 import type { CapacityService } from '../ba/capacity.service.js';
 import type { WikiService } from '../ba/wiki.service.js';
 import { wikiRoutes } from './routes/wiki.routes.js';
+import { asanaRoutes } from './routes/asana.routes.js';
+import type { AsanaService } from '../ba/asana.service.js';
 import { launchServer, liveUrl } from '../workspaces/launcher.js';
 import type { GithubProjectService } from '../integrations/github/github-project.service.js';
 import type { HandoffService } from '../integrations/github/handoff.service.js';
@@ -91,6 +93,7 @@ export interface AppDeps {
   githubEditor?: GithubBoardEditor;
   capacity?: CapacityService;
   wiki?: WikiService;
+  asana?: AsanaService;
   handoff: HandoffService;
   ledger: LedgerService;
   audit: AuditService;
@@ -186,6 +189,7 @@ export function createApp(deps: AppDeps) {
   alertRoutes(api, deps.alerts);
   githubRoutes(api, deps.github, deps.handoff, deps.project.root, deps.humanAudit);
   if (deps.wiki) wikiRoutes(api, deps.wiki, deps.humanAudit);
+  if (deps.asana) asanaRoutes(api, deps.asana, deps.humanAudit);
   if (deps.githubEditor) githubEditRoutes(api, deps.github, deps.githubEditor, deps.humanAudit);
   baRoutes(api, {
     project: deps.project,

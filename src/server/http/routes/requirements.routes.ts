@@ -25,8 +25,16 @@ export function requirementsRoutes(app: Hono, packs: RequirementsService) {
   app.post('/requirements/:id/review', (c) => respond(c, () => packs.review(c.req.param('id'))));
   /** Each story becomes (or updates) a card on the GitHub board. */
   app.post('/requirements/:id/publish', async (c) => {
-    const b = await body<{ repo?: string; draft?: boolean; stories?: string[] }>(c);
-    return respond(c, () => packs.publish(c.req.param('id'), { ...(b.repo ? { repo: b.repo } : {}), ...(b.draft ? { draft: true } : {}), ...(Array.isArray(b.stories) ? { stories: b.stories.map(String) } : {}) }));
+    const b = await body<{ repo?: string; draft?: boolean; stories?: string[]; target?: 'github' | 'asana'; section?: string }>(c);
+    return respond(c, () =>
+      packs.publish(c.req.param('id'), {
+        ...(b.repo ? { repo: b.repo } : {}),
+        ...(b.draft ? { draft: true } : {}),
+        ...(Array.isArray(b.stories) ? { stories: b.stories.map(String) } : {}),
+        ...(b.target === 'asana' ? { target: 'asana' as const } : {}),
+        ...(b.section ? { section: b.section } : {}),
+      }),
+    );
   });
   app.post('/requirements/:id/goal', (c) => respond(c, () => packs.toGoal(c.req.param('id'))));
   app.delete('/requirements/:id', (c) => respond(c, () => (packs.remove(c.req.param('id')), { ok: true })));
