@@ -15,6 +15,8 @@ import { BaView, useBaStore } from "@/features/ba/lib/ba-route"
 import { TeamPage } from "./team-page"
 import { BaProjectsPage } from "./ba-projects-page"
 import { WikiPage } from "./wiki/wiki-page"
+import { AsanaPage } from "./asana/asana-page"
+import { ChatQuickActions } from "./chat-quick-actions"
 
 function Placeholder({ icon: Icon, title, children }: { icon: React.ComponentType; title: string; children: React.ReactNode }) {
   return (
@@ -45,6 +47,7 @@ function ChatPage() {
   return (
     <div className="absolute inset-0 flex flex-col">
       <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col">
+        <ChatQuickActions botId={ba.id} />
         <BotPanel botId={ba.id} />
       </div>
     </div>
@@ -65,6 +68,7 @@ const PAGES: Record<BaView, React.ComponentType> = {
   [BaView.Projects]: BaProjectsPage,
   [BaView.Stories]: StoriesPage,
   [BaView.Board]: BaBoardPage,
+  [BaView.Asana]: AsanaPage,
   [BaView.Team]: TeamPage,
   [BaView.Wiki]: WikiPage,
   [BaView.Chat]: ChatPage,

@@ -1,7 +1,7 @@
 /**
  * The business-analysis UI lives under `#/ba/...` in the same app as the dev UI (`#/...`):
  *
- *   #/ba/projects   #/ba/stories[/<id>]   #/ba/board[/<itemId>]   #/ba/team
+ *   #/ba/projects   #/ba/stories[/<id>]   #/ba/board[/<itemId>]   #/ba/asana[/<taskGid>]   #/ba/team
  *   #/ba/wiki[/<repo>/<page>]   #/ba/chat   #/ba/settings[/<section>]
  *
  * It has its own store and route sync, so the dev UI's state is never touched.
@@ -10,6 +10,7 @@ export enum BaView {
   Projects = "projects",
   Stories = "stories",
   Board = "board",
+  Asana = "asana",
   Team = "team",
   Wiki = "wiki",
   Chat = "chat",

@@ -279,11 +279,11 @@ export function registerBa(program: Command) {
       print(o, me, () => `✔ Connected Asana as ${me.name} (${me.workspaces.join(', ')}). Link a project with: cox ba link <asana project URL>`);
     }),
   );
-  common(asana.command('tasks').description('open tasks of the linked Asana project').option('--section <name>', 'only this section').option('--project <id>', 'when several are linked')).action(
-    run(async (o: Common & { section?: string; project?: string }) => {
+  common(asana.command('tasks').description('open tasks of the linked Asana project').option('--section <name>', 'only this section').option('--asana-project <id>', 'when several are linked')).action(
+    run(async (o: Common & { section?: string; asanaProject?: string }) => {
       const client = await connect(o);
       const projects = await client.get<AsanaProject[]>('/ba/asana/projects');
-      const p = o.project ? projects.find((x) => x.gid === o.project) : projects[0];
+      const p = o.asanaProject ? projects.find((x) => x.gid === o.asanaProject) : projects[0];
       if (!p) throw new Error('No Asana project is linked. Add its URL with: cox ba link <url>');
       let tasks = await client.get<AsanaTask[]>(`/ba/asana/projects/${enc(p.gid)}/tasks`);
       if (o.section) tasks = tasks.filter((t) => t.section?.name.toLowerCase() === o.section!.toLowerCase());

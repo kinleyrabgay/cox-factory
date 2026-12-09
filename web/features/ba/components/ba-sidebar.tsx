@@ -5,6 +5,7 @@ import { useTheme } from "next-themes"
 import { toast } from "sonner"
 import {
   BookOpenIcon,
+  CircleCheckBigIcon,
   FileTextIcon,
   KanbanSquareIcon,
   MessageSquareIcon,
@@ -43,6 +44,7 @@ import { BA_SECTION_GROUPS } from "@/features/settings/lib/constants"
 export const BA_NAV: { view: BaView; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }[] = [
   { view: BaView.Stories, label: "Stories", icon: FileTextIcon, hint: "Write and refine stories with the Business Analyst" },
   { view: BaView.Board, label: "Board", icon: KanbanSquareIcon, hint: "The GitHub Projects board" },
+  { view: BaView.Asana, label: "Asana", icon: CircleCheckBigIcon, hint: "The linked Asana project" },
   { view: BaView.Team, label: "Team", icon: UsersIcon, hint: "Who has work and who is free" },
   { view: BaView.Wiki, label: "Wiki", icon: BookOpenIcon, hint: "The GitHub wiki of your repos" },
   { view: BaView.Chat, label: "Chat", icon: MessageSquareIcon, hint: "Talk to the Business Analyst" },
@@ -133,11 +135,12 @@ function BaRail() {
 function BaNav() {
   const view = useBaStore((s) => s.view)
   const go = useBaStore((s) => s.go)
+  const hasAsana = useAppStore((s) => !!s.info?.config.links?.some((l) => l.kind === "asana"))
   return (
     <SidebarGroup className="py-1">
       <SidebarGroupContent>
         <SidebarMenu>
-          {BA_NAV.map(({ view: v, label, icon: Icon, hint }) => {
+          {BA_NAV.filter((n) => n.view !== BaView.Asana || hasAsana).map(({ view: v, label, icon: Icon, hint }) => {
             const on = view === v
             return (
               <SidebarMenuItem key={v}>
