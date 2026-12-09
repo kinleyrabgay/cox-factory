@@ -25,6 +25,8 @@ import { baRoutes } from './routes/ba.routes.js';
 import { githubEditRoutes } from './routes/github-edit.routes.js';
 import type { GithubBoardEditor } from '../integrations/github/board-editor.js';
 import type { CapacityService } from '../ba/capacity.service.js';
+import type { WikiService } from '../ba/wiki.service.js';
+import { wikiRoutes } from './routes/wiki.routes.js';
 import { launchServer, liveUrl } from '../workspaces/launcher.js';
 import type { GithubProjectService } from '../integrations/github/github-project.service.js';
 import type { HandoffService } from '../integrations/github/handoff.service.js';
@@ -88,6 +90,7 @@ export interface AppDeps {
   github: GithubProjectService;
   githubEditor?: GithubBoardEditor;
   capacity?: CapacityService;
+  wiki?: WikiService;
   handoff: HandoffService;
   ledger: LedgerService;
   audit: AuditService;
@@ -182,6 +185,7 @@ export function createApp(deps: AppDeps) {
   insightsRoutes(api, new InsightsService(deps.project, deps.ledger, deps.audit));
   alertRoutes(api, deps.alerts);
   githubRoutes(api, deps.github, deps.handoff, deps.project.root, deps.humanAudit);
+  if (deps.wiki) wikiRoutes(api, deps.wiki, deps.humanAudit);
   if (deps.githubEditor) githubEditRoutes(api, deps.github, deps.githubEditor, deps.humanAudit);
   baRoutes(api, {
     project: deps.project,

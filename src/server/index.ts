@@ -25,6 +25,8 @@ import { NotificationService } from './services/notification.service.js';
 import { AlertService } from './services/alerts/alert.service.js';
 import { createAlertChannel } from './services/alerts/channels.js';
 import { loadBlueprint } from '../core/blueprint/blueprint.js';
+import { WikiService } from './ba/wiki.service.js';
+import { wikiTools } from './agents/tools/wiki.tools.js';
 import { CapacityService } from './ba/capacity.service.js';
 import { capacityTools } from './agents/tools/capacity.tools.js';
 import { linksOf } from '../core/ba/projects.js';
@@ -320,6 +322,11 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     cacheFile: path.join(project.paths.runs, 'capacity.json'),
   });
   (boardTools.more ??= []).push(() => capacityTools(capacity));
+  const wiki = new WikiService({
+    urls: () => linksOf(project).filter((l) => l.kind === 'github-wiki').map((l) => l.url),
+    dir: path.join(project.paths.runs, 'wiki'),
+  });
+  boardTools.more.push((botId) => wikiTools(wiki, (summary) => boardTools.audit?.(botId, summary)));
   boardTools.audit = (botId, summary) => audit.record({ kind: AuditKind.GithubWrite, actor: { type: ActorType.Bot, name: botId }, summary, botId, decision: 'allowed' });
   const handoff = new HandoffService({
     root: project.root,
@@ -596,6 +603,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     github,
     githubEditor,
     capacity,
+    wiki,
     handoff,
     ledger,
     audit,

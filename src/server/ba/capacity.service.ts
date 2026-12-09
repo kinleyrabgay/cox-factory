@@ -24,7 +24,7 @@ export interface CapacityDeps {
 
 type SearchHit = { number?: number; title?: string; url?: string; isDraft?: boolean; repository?: { nameWithOwner: string } };
 type Search = { issueCount: number; nodes?: (SearchHit | null)[] };
-type UserRow = { name?: string | null; avatarUrl?: string; contributionsCollection?: { totalCommitContributions: number; totalPullRequestContributions: number; totalPullRequestReviewContributions: number; totalIssueContributions: number } } | null;
+type UserRow = { name?: string | null; avatarUrl?: string } | null;
 
 /** Load from the numbers, with the reasons behind it (so people can disagree with it). */
 export function loadOf(p: Pick<PersonCapacity, 'assignedOpen' | 'inProgress' | 'openPrs' | 'reviewRequests' | 'activity14d'>): { load: CapacityLoad; reasons: string[] } {
@@ -38,8 +38,8 @@ export function loadOf(p: Pick<PersonCapacity, 'assignedOpen' | 'inProgress' | '
   let load: CapacityLoad;
   // Active work (in-progress cards, open PRs) weighs most; old issues left assigned only count in bulk.
   if (p.assignedOpen === 0 && active === 0) load = 'free';
-  else if (active <= 1 && p.assignedOpen <= 5) load = 'light';
-  else if (active <= 3 && p.assignedOpen <= 15 && p.reviewRequests <= 5) load = 'busy';
+  else if (active <= 1 && p.assignedOpen <= 5 && p.reviewRequests <= 3) load = 'light';
+  else if (active <= 3 && p.assignedOpen <= 15 && p.reviewRequests <= 10) load = 'busy';
   else load = 'overloaded';
   return { load, reasons };
 }
@@ -47,7 +47,7 @@ export function loadOf(p: Pick<PersonCapacity, 'assignedOpen' | 'inProgress' | '
 /**
  * Who has work and who is free, from GitHub: for each person, open issues assigned across the
  * org, open PRs and review requests, recent activity, and what they have in progress on this
- * project's board. People are the linked repos' assignable users plus the board's assignees.
+ * project's board. People are the board's assignees (the linked repos' people when no board is connected).
  */
 export class CapacityService {
   constructor(private readonly deps: CapacityDeps) {}
@@ -94,11 +94,13 @@ export class CapacityService {
   p${k}_issues: search(query: "is:open is:issue assignee:${login} ${scope}", type: ISSUE, first: 20) { issueCount nodes { ... on Issue { number title url repository { nameWithOwner } } } }
   p${k}_prs: search(query: "is:open is:pr author:${login} ${scope}", type: ISSUE, first: 20) { issueCount nodes { ... on PullRequest { number title url isDraft repository { nameWithOwner } } } }
   p${k}_reviews: search(query: "is:open is:pr review-requested:${login} ${scope}", type: ISSUE, first: 1) { issueCount }
-  p${k}_user: user(login: "${login}") { name avatarUrl contributionsCollection(from: $from, to: $to) { totalCommitContributions totalPullRequestContributions totalPullRequestReviewContributions totalIssueContributions } }`,
+  p${k}_active: search(query: "involves:${login} ${scope} updated:>=${vars.from.slice(0, 10)}", type: ISSUE, first: 1) { issueCount }
+  p${k}_merged: search(query: "is:pr is:merged author:${login} ${scope} merged:>=${vars.from.slice(0, 10)}", type: ISSUE, first: 1) { issueCount }
+  p${k}_user: user(login: "${login}") { name avatarUrl }`,
       )
       .join('\n');
     try {
-      const res = await this.deps.gh.graphql<Record<string, Search | UserRow>>(`query($from: DateTime!, $to: DateTime!) {${q}\n}`, vars);
+      const res = await this.deps.gh.graphql<Record<string, Search | UserRow>>(`query {${q}\n}`);
       return batch.map((login, k) => this.person(login, res, k, items));
     } catch (err) {
       if (batch.length > 1 && /502|504|timeout|timed out|something went wrong/i.test((err as Error).message)) {
@@ -114,7 +116,9 @@ export class CapacityService {
     const prs = res[`p${k}_prs`] as Search | undefined;
     const reviews = res[`p${k}_reviews`] as Search | undefined;
     const user = res[`p${k}_user`] as UserRow | undefined;
-    const c = user?.contributionsCollection;
+    // Issues and PRs they touched lately (contribution counts leave out private org work).
+    const active = (res[`p${k}_active`] as Search | undefined)?.issueCount ?? 0;
+    const merged = (res[`p${k}_merged`] as Search | undefined)?.issueCount ?? 0;
     const cfg = this.deps.board.config();
     const activeCols = new Set((cfg?.columns ?? []).filter((col) => ACTIVE_COLUMN.test(col.name)).map((col) => col.id));
     const estimateField = cfg?.fields?.find((f) => f.type === 'NUMBER' && ESTIMATE_FIELD.test(f.name));
@@ -128,8 +132,8 @@ export class CapacityService {
       assignedOpen: issues?.issueCount ?? 0,
       openPrs: (prs?.nodes ?? []).filter((n) => n && !n.isDraft).length,
       reviewRequests: reviews?.issueCount ?? 0,
-      activity14d: c ? c.totalCommitContributions + c.totalPullRequestContributions + c.totalPullRequestReviewContributions + c.totalIssueContributions : 0,
-      commits14d: c?.totalCommitContributions ?? 0,
+      activity14d: active,
+      mergedPrs14d: merged,
       onBoard: mine.map(ref),
       inProgress: inProgress.map(ref),
       ...(estimateField ? { estimateOnBoard: mine.reduce((n, i) => n + (i.fields?.[estimateField.id]?.number ?? 0), 0) } : {}),
@@ -141,21 +145,26 @@ export class CapacityService {
     return { ...base, ...loadOf(base) };
   }
 
-  /** Assignable users of the linked repos and everyone assigned on the board (capped). */
+  /**
+   * The team is whoever works on the board: everyone assigned to a card. Without a board, the
+   * linked repos' assignable users (capped).
+   */
   private async people(items: GithubItem[]): Promise<string[]> {
     const set = new Map<string, string>();
     for (const i of items) for (const a of i.assignees) set.set(a.login.toLowerCase(), a.login);
-    for (const repo of this.deps.repos().slice(0, 5)) {
-      const [owner, name] = repo.split('/');
-      if (!owner || !name) continue;
-      try {
-        const res = await this.deps.gh.graphql<{ repository: { assignableUsers: { nodes: { login: string }[] } } | null }>(
-          `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { assignableUsers(first: 100) { nodes { login } } } }`,
-          { owner, name },
-        );
-        for (const u of res.repository?.assignableUsers.nodes ?? []) set.set(u.login.toLowerCase(), u.login);
-      } catch {
-        // A repo we can't read just adds no one.
+    if (!set.size && !this.deps.board.config()) {
+      for (const repo of this.deps.repos().slice(0, 5)) {
+        const [owner, name] = repo.split('/');
+        if (!owner || !name) continue;
+        try {
+          const res = await this.deps.gh.graphql<{ repository: { assignableUsers: { nodes: { login: string }[] } } | null }>(
+            `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { assignableUsers(first: 100) { nodes { login } } } }`,
+            { owner, name },
+          );
+          for (const u of res.repository?.assignableUsers.nodes ?? []) set.set(u.login.toLowerCase(), u.login);
+        } catch {
+          // A repo we can't read just adds no one.
+        }
       }
     }
     return [...set.values()].filter((l) => LOGIN.test(l) && !/\[bot\]$/.test(l)).slice(0, MAX_PEOPLE);

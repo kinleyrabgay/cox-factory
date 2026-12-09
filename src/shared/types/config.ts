@@ -54,9 +54,10 @@ export interface PersonCapacity {
   openPrs: number;
   /** Open PRs waiting on their review. */
   reviewRequests: number;
-  /** Commits, PRs, reviews and issues in the last 14 days. */
+  /** Issues and PRs they authored, commented on, were assigned or mentioned in, updated in the last 14 days. */
   activity14d: number;
-  commits14d: number;
+  /** Their PRs merged in the last 14 days. */
+  mergedPrs14d: number;
   /** Their open cards on this project's board, and the ones in an active column. */
   onBoard: CapacityItem[];
   inProgress: CapacityItem[];
@@ -76,4 +77,22 @@ export interface TeamCapacity {
   /** Least loaded first. */
   people: PersonCapacity[];
   fetchedAt: string;
+}
+
+/** A page of a linked GitHub wiki. */
+export interface WikiPage {
+  /** "Release notes" (the file name without .md, dashes as spaces). */
+  name: string;
+  file: string;
+  size: number;
+}
+
+/** A linked GitHub wiki and its pages (a local clone kept in sync). */
+export interface WikiInfo {
+  /** "<owner>-<repo>" */
+  id: string;
+  url: string;
+  pages: WikiPage[];
+  syncedAt?: string;
+  error?: string;
 }

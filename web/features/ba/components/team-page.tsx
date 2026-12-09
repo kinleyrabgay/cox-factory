@@ -2,15 +2,40 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
-import { AlertCircleIcon, Loader2Icon, RefreshCwIcon, UsersIcon } from "lucide-react"
+import {
+  AlertCircleIcon,
+  Loader2Icon,
+  RefreshCwIcon,
+  UsersIcon,
+} from "lucide-react"
 import type { CapacityLoad, PersonCapacity } from "@shared"
 import { Button } from "@/components/ui/button"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
 import { cn } from "@/lib/utils"
 import { BaView, useBaStore } from "@/features/ba/lib/ba-route"
-import { loadCapacity, setCapacityFilter, useCapacityStore, type LoadFilter } from "@/features/ba/lib/capacity-store"
+import {
+  loadCapacity,
+  setCapacityFilter,
+  useCapacityStore,
+  type LoadFilter,
+} from "@/features/ba/lib/capacity-store"
 import { useGithubBoard } from "@/features/github/hooks/use-github-board"
 import { editItem } from "@/features/github/lib/edit-actions"
 import { useGithubStore } from "@/features/github/lib/github-store"
@@ -40,13 +65,27 @@ export function TeamPage() {
 
   const people = data?.people ?? NO_PEOPLE
   const counts = useMemo(() => {
-    const c: Record<LoadFilter, number> = { all: people.length, free: 0, light: 0, busy: 0, overloaded: 0 }
+    const c: Record<LoadFilter, number> = {
+      all: people.length,
+      free: 0,
+      light: 0,
+      busy: 0,
+      overloaded: 0,
+    }
     for (const p of people) c[p.load as CapacityLoad]++
     return c
   }, [people])
-  const shown = filter === "all" ? people : people.filter((p) => p.load === filter)
+  const shown =
+    filter === "all" ? people : people.filter((p) => p.load === filter)
   const unassigned = useMemo(
-    () => (board?.items ?? []).filter((i) => !i.archived && i.state !== "CLOSED" && i.state !== "MERGED" && i.assignees.length === 0),
+    () =>
+      (board?.items ?? []).filter(
+        (i) =>
+          !i.archived &&
+          i.state !== "CLOSED" &&
+          i.state !== "MERGED" &&
+          i.assignees.length === 0
+      ),
     [board]
   )
 
@@ -58,7 +97,8 @@ export function TeamPage() {
     }
   }
   const request = (person: PersonCapacity, itemId: string) => {
-    if (person.load === "busy" || person.load === "overloaded") setPending({ person, itemId })
+    if (person.load === "busy" || person.load === "overloaded")
+      setPending({ person, itemId })
     else void assign(person, itemId)
   }
 
@@ -70,12 +110,25 @@ export function TeamPage() {
             <div className="min-w-0 flex-1">
               <h1 className="text-lg font-semibold">Team</h1>
               <p className="text-[13px] text-muted-foreground">
-                {data ? `From GitHub: open work across ${data.scope}, the last ${data.windowDays} days` : "From GitHub: open work across your team"}
-                {data && ` · as of ${new Date(data.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
+                {data
+                  ? `From GitHub: open work across ${data.scope}, the last ${data.windowDays} days`
+                  : "From GitHub: open work across your team"}
+                {data &&
+                  ` · as of ${new Date(data.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
               </p>
             </div>
-            <Button variant="outline" size="sm" disabled={loading} onClick={() => void loadCapacity(true)}>
-              {loading ? <Loader2Icon className="animate-spin" /> : <RefreshCwIcon />} Refresh
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={loading}
+              onClick={() => void loadCapacity(true)}
+            >
+              {loading ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <RefreshCwIcon />
+              )}{" "}
+              Refresh
             </Button>
           </div>
 
@@ -92,7 +145,11 @@ export function TeamPage() {
                 <Button size="sm" onClick={() => go(BaView.Settings)}>
                   Open Settings → Links
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => void loadCapacity(true)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void loadCapacity(true)}
+                >
                   Try again
                 </Button>
               </div>
@@ -103,46 +160,87 @@ export function TeamPage() {
             </div>
           ) : (
             <>
-              {error && <p className="mt-3 text-xs text-danger-ink">Refresh failed: {error}</p>}
-              <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label="Filter by load">
+              {error && (
+                <p className="mt-3 text-xs text-danger-ink">
+                  Refresh failed: {error}
+                </p>
+              )}
+              <div
+                className="mt-4 flex flex-wrap gap-1.5"
+                role="group"
+                aria-label="Filter by load"
+              >
                 {FILTERS.map((f) => (
-                  <Button key={f} size="xs" variant={filter === f ? "secondary" : "outline"} aria-pressed={filter === f} onClick={() => setCapacityFilter(f)}>
-                    {f === "all" ? "All" : LOAD_LABEL[f]} <span className="text-muted-foreground">{counts[f]}</span>
+                  <Button
+                    key={f}
+                    size="xs"
+                    variant={filter === f ? "secondary" : "outline"}
+                    aria-pressed={filter === f}
+                    onClick={() => setCapacityFilter(f)}
+                  >
+                    {f === "all" ? "All" : LOAD_LABEL[f]}{" "}
+                    <span className="text-muted-foreground">{counts[f]}</span>
                   </Button>
                 ))}
               </div>
               <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-                <div className={cn("grid gap-3 sm:grid-cols-2 lg:order-1", shown.length === 0 && "sm:grid-cols-1")}>
+                <ul
+                  className={cn(
+                    "divide-y overflow-hidden rounded-xl border bg-card lg:order-1",
+                    shown.length === 0 && "border-0 bg-transparent"
+                  )}
+                >
                   {shown.length === 0 && (
-                    <Empty>
-                      <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                          <UsersIcon />
-                        </EmptyMedia>
-                        <EmptyTitle>{people.length === 0 ? "No people found" : "Nobody matches"}</EmptyTitle>
-                        <EmptyDescription>{people.length === 0 ? "GitHub shows no active people for this scope." : "Try another filter."}</EmptyDescription>
-                      </EmptyHeader>
-                    </Empty>
+                    <li>
+                      <Empty>
+                        <EmptyHeader>
+                          <EmptyMedia variant="icon">
+                            <UsersIcon />
+                          </EmptyMedia>
+                          <EmptyTitle>
+                            {people.length === 0
+                              ? "No people found"
+                              : "Nobody matches"}
+                          </EmptyTitle>
+                          <EmptyDescription>
+                            {people.length === 0
+                              ? "GitHub shows no active people for this scope."
+                              : "Try another filter."}
+                          </EmptyDescription>
+                        </EmptyHeader>
+                      </Empty>
+                    </li>
                   )}
                   {shown.map((p) => (
                     <PersonCard key={p.login} person={p} onDropCard={request} />
                   ))}
-                </div>
+                </ul>
                 <div className="lg:order-2">
-                  <UnassignedList items={unassigned} people={people} onAssign={request} />
+                  <UnassignedList
+                    items={unassigned}
+                    people={people}
+                    onAssign={request}
+                  />
                 </div>
               </div>
             </>
           )}
         </div>
       </div>
-      <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
+      <AlertDialog
+        open={!!pending}
+        onOpenChange={(o) => !o && setPending(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Assign to @{pending?.person.login}? They are {pending ? LOAD_LABEL[pending.person.load].toLowerCase() : ""}.
+              Assign to @{pending?.person.login}? They are{" "}
+              {pending ? LOAD_LABEL[pending.person.load].toLowerCase() : ""}.
             </AlertDialogTitle>
-            <AlertDialogDescription>{pending?.person.reasons.join(" · ") || "They already have a full plate."}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {pending?.person.reasons.join(" · ") ||
+                "They already have a full plate."}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
