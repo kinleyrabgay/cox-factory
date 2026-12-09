@@ -15,7 +15,7 @@
 6. **Build in slices.** One fresh `cox-builder` per task. Each slice: failing test at an agreed seam → minimal code → blueprint `commands` for the touched projects → commit. Move on only when green.
 7. **Task review** after each task (fix loop).
 8. **Proof** with `cox-qa`: run manual and e2e cases on the blueprint surfaces, set every test case status, run a test-gap check against the ACs.
-9. **Security** pass on the diff. **Interrogate** if complexity is H or the area is auth, money or data loss.
+9. **Security** pass when `risk.mjs` says `security`. **Interrogate** when it says `adversary`, or complexity is H. A ruling may add either pass, never skip one it asked for.
 10. **Final review**, then **ship**.
 
 **Reply:** what you built, the data shape you chose and why, deviations, rulings worth reading, open decisions. Use a table for design alternatives.

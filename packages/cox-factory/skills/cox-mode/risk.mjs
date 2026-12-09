@@ -86,6 +86,9 @@ export const MONEY_PATTERNS = /[Pp]ric(e|ing)|PRICE|[Aa]mount|[Dd]iscount|[Rr]ef
 /** The fast lane's limits: a bug fix this small skips scout, planner and QA agents (review stays). */
 export const FAST_LANE = { maxFiles: 4, maxLines: 80 };
 
+/** The size /cox-lite fits (a modal and its wiring, a small endpoint): bigger work goes to /cox-mode. */
+export const LITE = { maxFiles: 12, maxLines: 400 };
+
 /**
  * Decide from a diff. `files` are repo-relative paths with their added lines;
  * `yaml` is the blueprint text ('' when there is none).
@@ -97,8 +100,8 @@ export function assess(files, yaml = '') {
   const adversary = [];
   let lines = 0;
   for (const f of files) {
-    lines += f.added.length + (f.removed ?? 0);
     if (/\.(md|txt|snap)$/.test(f.path) || /(^|\/)\.plan\//.test(f.path)) continue;
+    lines += f.added.length + (f.removed ?? 0);
     const isTest = /(\.|_)(spec|test)\.|(^|\/)(__tests__|test|tests)\//.test(f.path);
     if (matchesAny(f.path, securityPaths)) security.push(`${f.path}: security path`);
     if (matchesAny(f.path, highRiskPaths)) adversary.push(`${f.path}: high-risk path`);
@@ -115,6 +118,7 @@ export function assess(files, yaml = '') {
     security: security.length > 0 || adversary.length > 0,
     adversary: adversary.length > 0,
     fastLane: code.length <= FAST_LANE.maxFiles && lines <= FAST_LANE.maxLines && adversary.length === 0,
+    lite: code.length <= LITE.maxFiles && lines <= LITE.maxLines && adversary.length === 0,
     files: code.length,
     lines,
     reasons: { security, adversary },
@@ -135,7 +139,19 @@ export function parseDiff(text) {
   return out;
 }
 
+const USAGE = `Usage: node risk.mjs [base]
+
+Reads the diff since <base> (default: the blueprint's git.base, else main) and prints JSON:
+  security   run the security pass      adversary  run the adversary pass
+  fastLane   fits the bug-fix fast lane (<= ${FAST_LANE.maxFiles} files, ${FAST_LANE.maxLines} lines, no money/auth/data-loss code)
+  lite       fits /cox-lite (<= ${LITE.maxFiles} files, ${LITE.maxLines} lines, no money/auth/data-loss code)
+Not counted: .plan/**, *.md, *.txt; *.snap counts as a file but not its lines.`;
+
 function main() {
+  if (process.argv[2]?.startsWith('-')) {
+    console.log(USAGE);
+    process.exit(process.argv[2] === '-h' || process.argv[2] === '--help' ? 0 : 1);
+  }
   const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
   let yaml = '';
   try { yaml = fs.readFileSync(path.join(root, '.cox', 'blueprint', 'blueprint.yaml'), 'utf8'); } catch { /* none */ }

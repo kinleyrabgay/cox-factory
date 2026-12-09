@@ -15,7 +15,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 
 export const FACTORY_SOURCE = 'cox-factory';
 /** Claude Code only: in Cox the goal runner is the Lead. */
-const NOT_IN_COX = new Set(['cox-mode']);
+const NOT_IN_COX = new Set(['cox-mode', 'cox-lite']);
 
 /** Which factory skills each role uses (matched on the bot's role, lowercased). */
 export const ROLE_SKILLS: Record<string, string[]> = {

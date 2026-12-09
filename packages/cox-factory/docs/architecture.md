@@ -12,6 +12,7 @@ flowchart LR
         direction TB
         readback["/readback<br/>skill"]
         coxmode["/cox-mode<br/>skill · the Lead"]
+        coxlite["/cox-lite<br/>short cycle · Lead builds"]
         blueprintskill["/blueprint<br/>skill"]
         worker["worker.md<br/>contract every agent reads"]
         subgraph agents["Agents (fresh per task)"]
@@ -38,6 +39,9 @@ flowchart LR
 
     you -- "rough idea / task" --> readback
     you -- "task" --> coxmode
+    you -- "small, clear task" --> coxlite
+    coxlite -- "one reviewer · security/adversary when risk.mjs asks" --> agents
+    coxlite -- "edits" --> code
     you -- "edits plan.md any time" --> plan
     readback -- "confirmed brief" --> coxmode
     coxmode -- "brief + rule ids + mirror files" --> agents
@@ -55,6 +59,7 @@ flowchart LR
 |---|---|
 | `/readback` | Turns a rough idea into a confirmed brief before any work. `/cox-mode` runs it by itself for raw dumps. |
 | `/cox-mode` | The Lead. Routes to a playbook, runs the pipeline, delegates, makes rulings, ships. Never writes product code past one slice. |
+| `/cox-lite` | The short cycle for small, clear work. Same blueprint, laws and `risk.mjs`; the Lead plans and builds, one reviewer checks. |
 | `/blueprint` | Creates and maintains `.cox/blueprint/`: how this project is built and who it is for. |
 | Agents | One job each, fresh context per task. The builder never reviews its own work. |
 | `worker.md` | The contract every agent reads first: evidence, scope, no questions mid-task, report format. |
@@ -93,6 +98,36 @@ flowchart TD
 
 ⛔ = waits for you. After approval the run stops only for irreversible or security-sensitive actions, side effects outside the working copy, a broken plan, or an intent gap.
 
+## The lite pipeline
+
+`/cox-lite` (or `/cox-mode lite …`) runs the same laws on a shorter path. What it drops is hand-offs; what it keeps is what catches problems.
+
+```mermaid
+flowchart TD
+    start(["/cox-lite task"]) --> size{"Lite-sized?<br/>one area · ≤12 files<br/>no money / auth / data loss"}
+    size -- "no" --> full(["switch to /cox-mode"])
+    size -- "yes" --> plan{{"⛔ Short plan<br/>goal · ACs · files · test cases<br/>(--go: no stop, defaults become rulings)"}}
+    plan --> build["Lead builds<br/>failing test → code → all blueprint commands in one call"]
+    build --> risk{"risk.mjs"}
+    risk -- "security" --> sec["cox-security"]
+    risk -- "adversary" --> adv["cox-adversary ×2"]
+    risk -- "neither" --> proof
+    sec --> proof
+    adv --> proof
+    proof["UI? one capture round<br/>at the blueprint widths"] --> review{"One cox-reviewer<br/>spec · quality · intent"}
+    review -- "Blocker/Major and rounds left<br/>(--rounds N, default 1)" --> fix["Lead fixes · next round sees only the fix diff"]
+    fix --> review
+    review -- "✔ or rounds used (rest parked)" --> pr["Commit + PR"]
+    pr --> merge(["👤 you merge"])
+```
+
+| | Full | Lite |
+|---|---|---|
+| Scout, planner, builder, QA agents | yes | no: the Lead does it |
+| Plan folder | `brief.md`, `plan.md`, `decisions.md`, `review.md`, `evidence/` | `plan.md` (with its rulings) and `evidence/` |
+| Review | per task + final | one final review, `--rounds N` |
+| Security, adversary | when `risk.mjs` says so | when `risk.mjs` says so |
+
 ## How intent is kept
 
 Understanding intent is the hard part, so the factory treats it as something to capture, keep alive and verify, not something read once at the start.
@@ -124,7 +159,8 @@ flowchart LR
 
 | Concern | Where it lives | Enforced by |
 |---|---|---|
-| Process (stages, gates, caps) | `skills/cox-mode/` | the Lead |
+| Process (stages, gates, caps) | `skills/cox-mode/`, `skills/cox-lite/` | the Lead |
+| Which extra passes run, and whether work fits lite or the fast lane | `skills/cox-mode/risk.mjs` (from the diff) | the Lead runs it; neither mode may skip a pass it asks for |
 | Project rules | `.cox/blueprint/blueprint.yaml` | reviewer (rule ids) · `check` commands · guard |
 | Protected and generated files | `blueprint.yaml` | guard hook |
 | Secrets, force-push, `--no-verify` | built into `guard.mjs` | guard hook |

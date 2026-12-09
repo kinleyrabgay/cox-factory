@@ -38,6 +38,8 @@ These hold in every playbook, for you and for every agent you start.
 
 ## 2. Route
 
+**Lite.** If the request starts with `lite` (`/cox-mode lite add a confirm modal`), or asks for the short cycle, read `../cox-lite/SKILL.md` and follow it instead of this pipeline. When a request is small and clear (one area, about 12 files or fewer, nothing in money, auth or data loss) but no playbook was named, say in the route line that `/cox-lite` would also fit, and continue with the full pipeline unless the person switches.
+
 Pick one playbook from the request and its size, then read that file. If the request starts with a playbook name (`/cox-mode bug-fix the export drops rows`), use that one without second-guessing it, unless the work clearly needs another: then say so in one line and switch.
 
 | Request | Playbook |

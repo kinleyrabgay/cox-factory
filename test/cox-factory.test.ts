@@ -214,6 +214,16 @@ describe('plugin layout', () => {
     }
     expect(fs.existsSync(path.join(PKG, 'skills/cox-mode/worker.md'))).toBe(true);
   });
+  it('cox-lite points at files that exist and keeps the passes risk.mjs asks for', () => {
+    const lite = read('skills/cox-lite/SKILL.md');
+    for (const ref of lite.match(/`\.\.\/cox-mode\/[\w/.-]+`/g) ?? []) {
+      expect(fs.existsSync(path.join(PKG, 'skills/cox-lite', ref.slice(1, -1))), ref).toBe(true);
+    }
+    expect(lite).toMatch(/^name: cox-lite$/m);
+    expect(lite).toContain('never skips one `risk.mjs` asked for');
+    expect(lite).toContain('--rounds N');
+    expect(read('skills/cox-mode/SKILL.md')).toContain('../cox-lite/SKILL.md');
+  });
   it('plans live in the .plan/ folder everywhere, with no leftovers of the old path', () => {
     const walk = (d: string): string[] => fs.readdirSync(path.join(PKG, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
     const files = walk('.').filter((f) => /\.(md|yml|json)$/.test(f) && !f.endsWith('CHANGELOG.md'));

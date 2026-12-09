@@ -33,6 +33,17 @@ describe('risk.mjs: passes decided from the diff', () => {
     expect(assess([f('src/a.ts', Array.from({ length: 90 }, () => 'x'))]).fastLane).toBe(false);
     expect(assess([f('src/a.ts'), f('.plan/x/plan.md', Array.from({ length: 200 }, () => 'note'))]).files).toBe(1);
   });
+  it('plan notes, docs and snapshots do not count toward lines', () => {
+    const r = assess([f('src/a.ts', ['x', 'y']), f('.plan/x/plan.md', Array.from({ length: 200 }, () => 'n')), f('README.md', Array.from({ length: 50 }, () => 'n')), f('src/__snapshots__/a.snap', Array.from({ length: 300 }, () => 'n'))]);
+    expect(r).toMatchObject({ lines: 2, fastLane: true, lite: true });
+  });
+  it('lite fits a modal and its wiring, not bigger or risky work', () => {
+    const modal = [...Array.from({ length: 9 }, (_, i) => f(`libs/case/src/m${i}.ts`, Array.from({ length: 30 }, () => 'x')))];
+    expect(assess(modal)).toMatchObject({ fastLane: false, lite: true });
+    expect(assess(Array.from({ length: 13 }, (_, i) => f(`src/f${i}.ts`))).lite).toBe(false);
+    expect(assess([f('src/a.ts', Array.from({ length: 401 }, () => 'x'))]).lite).toBe(false);
+    expect(assess([f('src/termination.ts', ['const etfFee = months * mrc;'])]).lite).toBe(false);
+  });
   it('parses a unified=0 diff', () => {
     const d = parseDiff('diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1,2 @@\n-old\n+new\n+more\n');
     expect(d).toEqual([{ path: 'src/a.ts', added: ['new', 'more'], removed: 1, removedLines: ['old'] }]);

@@ -255,7 +255,7 @@ After **2 fix rounds** with QA still failing, the runner stops and asks you to r
 
 ### Blueprint, plan folder and intent (the built-in factory)
 
-Goals run on **[cox-factory](packages/cox-factory)**, the same software factory that ships as `/cox-mode` for Claude Code. Every bot carries its rules, so the team works the same way in the web UI, the CLI and Claude Code:
+Goals run on **[cox-factory](packages/cox-factory)**, the same software factory that ships as `/cox-mode` (and `/cox-lite`, its short cycle for small, clear work) for Claude Code. Every bot carries its rules, so the team works the same way in the web UI, the CLI and Claude Code:
 
 - **Blueprint, per project.** `.cox/blueprint/` says how this project is built: `blueprint.yaml` (stack, commands, house rules with ids, protected and generated paths, mirror files), `ARCHITECTURE.md` and `PRODUCT.md` (who it is for, what good looks like, what you said no to). Every bot reads it, so the same team follows Angular rules in one repo and Flutter rules in the next. Start one with `cox blueprint init` (8 stack presets, detected from the repo) or `/blueprint init` in Claude Code for a drafted one.
 - **Factory skills, per role.** Cox installs cox-factory's skills into `.cox/skills/` and gives each bot its role's: Planner `readback` + `plan`, Developer `build-slice` + `debug`, QA `prove`, Lead and Reviewer `review`, Security Auditor `security-pass`, plus `blueprint`. They show in the `/` menu like any skill. `cox skill sync` pulls in updates and keeps skills you edited; a skill you remove from a bot stays removed.

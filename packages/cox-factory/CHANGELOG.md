@@ -4,22 +4,30 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
+### Added
+
+- **`/cox-lite`, the short cycle** for small, clear work (a modal and its wiring, a form field, a small endpoint). Same blueprint, laws and evidence as `/cox-mode`, but the Lead plans and builds itself: one plan stop (`--go` skips it), all blueprint checks in one call, one capture round for UI, and one reviewer at the end (`--rounds N`, default 1; later rounds see only the fix diff). Security and adversary passes still run whenever `risk.mjs` asks. It checks its own size first and asks to switch to `/cox-mode` for a second area, a new data model or API contract, or money, auth and data-loss code. `/cox-mode lite …` does the same.
+- `risk.mjs` reports `lite` (≤ 12 files, ≤ 400 lines, no money/auth/data-loss code) next to `fastLane`, and prints its usage for `--help`.
+- `pr-review` reviews a PR in another repository by cloning it and using that repository's own blueprint.
+- Evals split each run's cost by agent ("Where the money went" in the report, `agents` in `results.json`), read from `claude -p --output-format stream-json`. Runs that wait on background agents are summed correctly.
+- Evals save each run's raw event stream (`streams/<task>-<arm>-<run>.ndjson` in the results folder) for turn-by-turn profiling.
+- `scripts/publish.mjs` (maintainers): syncs the package from Cox to the standalone repo in one step: committed files only, history kept, removed files removed, a scan that refuses to publish home paths or any string in `~/.config/cox-factory/deny`, then commit, tag `v<plugin version>` and push with `--push`. Dry run by default.
+
 ### Changed
 
 - **Cheaper bug-fix fast lane**, from profiling a real run (43 Lead tool calls, a third of them overhead): the failing test's red output is saved to `evidence/red.txt` instead of being committed alone (pre-commit hooks reject red commits, and working around them cost 4 calls); all checks run in one call; lint debt in files the fix doesn't touch is noted, not investigated; test, fix and plan folder ship in one commit.
 - **Re-reviews cover only the fix.** A fix-loop round's reviewer gets the previous report and that round's diff, not the whole branch again; Minor-only findings get no second round in the fast lane.
 - A bug-fix test gets its own red commit only when the repo's hooks accept one (worker, build-slice, debug, bug-fix playbook).
-
-### Added
-
-- Evals split each run's cost by agent ("Where the money went" in the report, `agents` in `results.json`), read from `claude -p --output-format stream-json`. Runs that wait on background agents are summed correctly.
-- Evals save each run's raw event stream (`streams/<task>-<arm>-<run>.ndjson` in the results folder) for turn-by-turn profiling.
-- `scripts/publish.mjs` (maintainers): syncs the package from Cox to the standalone repo in one step: committed files only, history kept, removed files removed, a scan that refuses to publish home paths or any string in `~/.config/cox-factory/deny`, then commit, tag `v<plugin version>` and push with `--push`. Dry run by default.
+- `pr-review` reads the rules from the repository's **default branch** (usually `main`, where rule changes are merged), whatever branch the PR targets, never from the current branch or the PR head; the PR base is the fallback. A PR that edits `.cox/blueprint` is reviewed as a proposed rule change.
+- The feature playbook runs the security pass when `risk.mjs` says so, like every other playbook, instead of always.
 
 ### Fixed
 
-- `pr-review` reads the blueprint from the PR's base branch (`git show FETCH_HEAD:…`), not the current branch or the PR head, and restores that copy in the checkout. A PR that edits `.cox/blueprint` is reviewed as a proposed rule change.
 - `pr-review` runs every rule's `check` command (once each) and quotes the result; a failing check is a blocker, and fork PRs list them as unverified.
+- `risk.mjs` no longer counts lines in `.plan/`, Markdown, text and snapshot files toward the size limits, as its output always said. A long `plan.md` could push a small fix out of the fast lane.
+- `node risk.mjs --help` printed git's manual page; it prints its own usage now.
 
 ## [0.3.0] - 2026-12-08
 

@@ -6,7 +6,7 @@ What to type for each kind of work, what the factory does, and when it needs you
 
 - [A rough idea](#a-rough-idea)
 - [Bug fixes](#bug-fixes)
-- [Features](#features)
+- [Features](#features) · [Small feature, short cycle](#small-feature-short-cycle)
 - [Refactor](#refactor) · [Performance](#performance) · [Quick change](#quick-change)
 - [Triage](#triage) · [PRs to merge-ready](#prs-to-merge-ready) · [Long unattended run](#long-unattended-run) · [Questions](#questions-about-the-code)
 - [Tips for good prompts](#tips-for-good-prompts)
@@ -114,6 +114,20 @@ Reads the history (`git log -S`, the PRs involved), runs `git bisect` between th
 ⛔ Approve: read `.plan/840-…/plan.md`, edit it if you like, reply `go`.
 
 Then builds in slices (test first), reviews every task, proves it on the blueprint's surfaces, runs a security pass and opens the PR.
+
+### Small feature, short cycle
+
+```
+/cox-lite add a confirm modal before deleting a saved filter
+/cox-lite --go add an "Export" button to the orders toolbar that calls the existing export
+/cox-mode lite #912
+```
+
+⛔ One short plan: goal, up to 5 ACs, the files it will touch, test cases and up to 3 questions with recommended answers. Reply `yes`, or edit `plan.md`. With `--go` there is no stop: the defaults become rulings.
+
+Then the Lead builds it itself (test first), runs every blueprint check in one call, runs `risk.mjs` (security and adversary passes still run when it asks), takes one round of screenshots if it's UI, gets one independent review and opens the PR. `--rounds 2` allows a second review round on the fix.
+
+If the work turns out bigger than lite (a second area, a new data model, money or auth code), it says so and asks to switch to `/cox-mode`.
 
 ### A big or unclear idea
 
