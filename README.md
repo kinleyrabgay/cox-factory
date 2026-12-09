@@ -1530,6 +1530,7 @@ Goal: people can comfortably let their bots work unattended. Security comes firs
 - [x] **P4 Automation:** schedules, triggers, background mode, morning brief and digest, insights, remote approvals
 - [x] **Context:** repo context map, module cards, impact analysis
 - [x] **0.0.4:** proof of work and quality gates; Teams, Linear, Jira and PR review from a link; team packs and a skill registry; ask the codebase, docs and tour; shared team room; Sentry autopilot and design match; multiple providers and a learning loop; multi-repo workspaces; message queue, steering and usage-limit resume; parallel builders; appearance
+- [x] **0.0.5:** BA mode (a second product for business analysts: stories, board, wiki, Asana); a full audit with about 90 fixes; PR reviews from any repo; `/cox-lite` and cox-factory 0.5.0; Node 22+
 - [ ] Run it on your own server: headless start, Linux background service, Tailscale access
 - [ ] Hosted relay with end-to-end encryption (stable URL, sign-in, replaces per-feature tunnels)
 - [ ] Sandboxes per task (parallel builders, untrusted PR review) and a cloud runner for schedules and triggers

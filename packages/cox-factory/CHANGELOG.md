@@ -6,7 +6,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [0.5.0] - 2026-12-09
 
-Business-analysis skills (shipped with Cox 0.0.4's BA mode), plan folders renamed to `.plans/`, and a round of guard and `risk.mjs` fixes.
+Business-analysis skills (BA mode, shipped with Cox 0.0.5), plan folders renamed to `.plans/`, and a round of guard and `risk.mjs` fixes.
 
 ### Added
 

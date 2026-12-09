@@ -7,6 +7,41 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.0.5] - 2026-12-09
+
+Everything in 0.0.4 (BA mode, tagged but never published to npm), plus an audit of the whole codebase with about 90 fixes, PR reviews from any repo, and `/cox-lite`.
+
+### Added
+
+- **Review a PR from any repo.** `cox pr-review other-org/api#12` no longer refuses a PR outside this project or its workspace. It reviews it in a cached partial clone of that repo, by that repo's own blueprint, with its scripts locked like a fork's until `cox review rerun <id> --allow-scripts`. The CLI says so when the review starts.
+- **`cox review cleanup --clones`** deletes those cached clones and reports the space freed. Posting a review now removes its PR checkout by itself.
+- **cox-factory 0.5.0** ships inside Cox: the BA skills from 0.0.4, plan folders renamed to `.plans/`, `/cox-lite` (the short-cycle factory for small, clear work: one plan stop, the Lead builds, one review at the end, and every security pass `risk.mjs` asks for; it works as a follow-up when the branch has an open PR), factory runs that commit on your current branch and never create one, and guard and `risk.mjs` fixes.
+
+### Changed
+
+- **PR reviews use the rules on the repo's default branch** (usually `main`, where rule changes are merged), whatever branch the PR targets. The PR base is only a fallback. A PR that edits `.cox/blueprint` is still reviewed as a proposed rule change.
+- **Node.js 22 or newer is required** (Node 20 is end of life, and the CLI uses Node's built-in WebSocket). `cox doctor` checks for it, and the TUI shows a connection error instead of sitting offline.
+- `cox start` keeps the provider set in your config; `--provider` only overrides it when you pass it.
+- `cox stop` checks the server is really running before stopping it, and removes a stale session file instead of signalling a process that may not be Cox.
+- Upgraded `@hono/node-server` to 2.x and `hono`, which clears the known vulnerabilities in Cox's runtime dependencies.
+
+### Fixed
+
+- **Security gates.** A one-line `git add -A && git commit && git push` is now scanned before it runs (it used to see an empty staged diff). Commands hidden behind `&`, `$(…)`, backticks, `bash -c '…'`, `sudo -E`, `time` or `env` no longer skip the push and always-ask checks. A diff line starting with `++` is now scanned instead of being read as a file header. Untracked files with non-ASCII names are scanned.
+- **Untrusted project files.** A committed `.cox/project.json` can no longer inject `git clone` options through its `remote` or write outside the project through its `path`.
+- **Fork PR reviews stay locked.** A trusted review on the same reviewer bot no longer lifts the lock on a queued fork review. PR titles, authors and branch names are treated as untrusted text in the review prompt, a double click no longer posts a review twice, and a failed rules fetch no longer leaves the PR's own blueprint in place.
+- **Local models** (OpenAI-compatible providers): a bad tool path returns an error to the model instead of failing the run, and a symlink inside the repo can no longer reach files outside it.
+- **Autopilot** runs `npm test`-style scripts only when `package.json` is unchanged from the goal's base, so a bot can't change what an unattended test run executes. Timed-out tests and proof commands now kill their whole process tree.
+- **Proof recordings** can't be sent off the app's own origin by a path like `/\evil.com`.
+- **The server no longer crashes** when the daily context budget is spent during an automatic sync, or when a scheduled trigger or poll throws. Failed-goal triggers respect `maxRunsPerDay`, and `{title}` placeholders no longer mangle titles that contain `$&`.
+- **Goals:** cancelling during the security scan no longer puts the goal back into an active state. The Changes tab shows files with non-ASCII names.
+- **Data safety:** JSON state files are written atomically. A corrupt file is set aside as `<file>.corrupt-<time>` instead of being silently replaced, which used to wipe every todo after a crash. Saving a skill in Cox keeps its other frontmatter (`argument-hint`, `allowed-tools`), and one broken `SKILL.md` no longer hides the whole skill library. Your edits to `plan.md` are no longer overwritten when you ask the team for changes.
+- **Remote access and team room:** turning a tunnel off while it is starting now really turns it off, and two quick starts no longer leak a `cloudflared` process. The Teams webhook rejects bodies over 64 KB before reading them.
+- **Uploads:** a file named `meta.json` no longer overwrites its own metadata. Opening one dev server twice at once starts one preview proxy, not two.
+- **CLI and TUI:** pasting multi-line text into a TUI prompt no longer submits it and runs the rest as hotkeys (bracketed paste). The terminal is restored on SIGTERM and SIGHUP. `$EDITOR` values with arguments (`code --wait`) work in every edit command. `cox goal watch` no longer drops events. The TUI activity selection stays on the same event as the list grows. `cox review edit` accepts `###` headings inside findings. Notifications keep `_` and `#` in file names and issue numbers. Option errors name the right flag, and `cox bot add --reports-to none` clears the manager as documented.
+- **Web UI:** fixed a half-streamed reply staying on screen after a reconnect, an already-sent "Ask a bot" draft reappearing, a review whose Retry did nothing, and duplicate tasks on a fast double Enter. Also fixed stale results winning over newer ones (tracker filters, Insights periods), settings edits lost during a save, and spinners that never ended when a PR draft, Sentry projects or a GitHub card failed to load. Plus case-insensitive project search, todo text kept when adding fails, copy errors shown instead of thrown, and schedules refusing a negative budget.
+- Removed comments that only restated the code or had gone stale.
+
 ## [0.0.4] - 2026-12-09
 
 > ## 🎉 Big release: Cox for business analysts (BA mode)
@@ -18,7 +53,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 > cox ba link <board-url> <wiki-url> <asana-url>
 > ```
 >
-> Full guide: **[docs/BA-MODE.md](docs/BA-MODE.md)** covers setup, every page, a worked example, the AI tools, the architecture and troubleshooting. Dev projects are unchanged. Ships with **cox-factory 0.5.0**.
+> Full guide: **[docs/BA-MODE.md](docs/BA-MODE.md)** covers setup, every page, a worked example, the AI tools, the architecture and troubleshooting. Dev projects are unchanged. Ships with **cox-factory 0.4.0**.
 
 ### Added: BA mode
 
@@ -55,12 +90,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - **History** lists earlier ones. Open them read-only, delete one or a selection, or clear all; deleting removes them from the run logs.
 - **Guide:** [docs/BA-MODE.md](docs/BA-MODE.md).
 
-### Added
-
-
-- **Review a PR from any repo.** `cox pr-review other-org/api#12` no longer refuses a PR outside this project or its workspace. It reviews it in a cached partial clone of that repo, by that repo's own blueprint, with its scripts locked like a fork's until `cox review rerun <id> --allow-scripts`. The CLI says so when the review starts.
-- **`cox review cleanup --clones`** deletes those cached clones and reports the space freed. Posting a review now removes its PR checkout by itself.
-
 ### Changed
 
 - **Plan folders are now `.plans/`** (was `.plan/`): every goal's brief, plan, decisions, review and evidence. Goals that already have a `.plan/` folder keep using it; new goals use `.plans/`.
@@ -80,12 +109,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - A centred, full-size logo when the sidebar is collapsed.
   - A roomier project switcher.
 - A Business Analyst can still join a dev team (Discover and Accept steps), but no longer ships in the default dev team.
-- **cox-factory 0.5.0** ships inside Cox: the BA skills (`discover`, `user-stories`, `story-review`, `process-map`, `gap-analysis`, `acceptance`, `ba-ops`), a cheaper bug-fix fast lane, re-reviews scoped to the fix, and per-agent eval costs. It also adds `/cox-lite`, the short-cycle factory for small, clear work (one plan stop, the Lead builds, one review at the end, and every security pass `risk.mjs` asks for), which works as a follow-up when the branch has an open PR. Factory runs in Claude Code now commit on your current branch and never create one, and the guard and `risk.mjs` close several bypasses.
-- **PR reviews use the rules on the repo's default branch** (usually `main`, where rule changes are merged), whatever branch the PR targets. The PR base is only a fallback. A PR that edits `.cox/blueprint` is still reviewed as a proposed rule change.
-- **Node.js 22 or newer is required** (Node 20 is end of life, and the CLI uses Node's built-in WebSocket). `cox doctor` checks for it, and the TUI shows a connection error instead of sitting offline.
-- `cox start` keeps the provider set in your config; `--provider` only overrides it when you pass it.
-- `cox stop` checks the server is really running before stopping it, and removes a stale session file instead of signalling a process that may not be Cox.
-- Upgraded `@hono/node-server` to 2.x and `hono`, which clears the known vulnerabilities in Cox's runtime dependencies.
+- **cox-factory 0.4.0** ships inside Cox: the BA skills (`discover`, `user-stories`, `story-review`, `process-map`, `gap-analysis`, `acceptance`, `ba-ops`), a cheaper bug-fix fast lane, re-reviews scoped to the fix, and per-agent eval costs.
 
 ### Fixed
 
@@ -95,21 +119,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Wiki pages with any GitHub file name open.** Pages whose file names use Unicode dashes or brackets could not be opened or edited. Two pulls of one wiki at once no longer fail on the git lock.
 - **The BA chat fits the page.** The message box is always visible; New chat and History live in the panel header.
 - A clash of `--project` options in `cox ba asana tasks` crashed every `cox` command; it is now `--asana-project`.
-- **Security gates.** A one-line `git add -A && git commit && git push` is now scanned before it runs (it used to see an empty staged diff). Commands hidden behind `&`, `$(…)`, backticks, `bash -c '…'`, `sudo -E`, `time` or `env` no longer skip the push and always-ask checks. A diff line starting with `++` is now scanned instead of being read as a file header. Untracked files with non-ASCII names are scanned.
-- **Untrusted project files.** A committed `.cox/project.json` can no longer inject `git clone` options through its `remote` or write outside the project through its `path`.
-- **Fork PR reviews stay locked.** A trusted review on the same reviewer bot no longer lifts the lock on a queued fork review. PR titles, authors and branch names are treated as untrusted text in the review prompt, a double click no longer posts a review twice, and a failed rules fetch no longer leaves the PR's own blueprint in place.
-- **Local models** (OpenAI-compatible providers): a bad tool path returns an error to the model instead of failing the run, and a symlink inside the repo can no longer reach files outside it.
-- **Autopilot** runs `npm test`-style scripts only when `package.json` is unchanged from the goal's base, so a bot can't change what an unattended test run executes. Timed-out tests and proof commands now kill their whole process tree.
-- **Proof recordings** can't be sent off the app's own origin by a path like `/\evil.com`.
-- **The server no longer crashes** when the daily context budget is spent during an automatic sync, or when a scheduled trigger or poll throws. Failed-goal triggers respect `maxRunsPerDay`, and `{title}` placeholders no longer mangle titles that contain `$&`.
-- **Goals:** cancelling during the security scan no longer puts the goal back into an active state. The Changes tab shows files with non-ASCII names.
-- **Data safety:** JSON state files are written atomically. A corrupt file is set aside as `<file>.corrupt-<time>` instead of being silently replaced, which used to wipe every todo after a crash. Saving a skill in Cox keeps its other frontmatter (`argument-hint`, `allowed-tools`), and one broken `SKILL.md` no longer hides the whole skill library. Your edits to `plan.md` are no longer overwritten when you ask the team for changes.
-- **Remote access and team room:** turning a tunnel off while it is starting now really turns it off, and two quick starts no longer leak a `cloudflared` process. The Teams webhook rejects bodies over 64 KB before reading them.
-- **Uploads:** a file named `meta.json` no longer overwrites its own metadata. Opening one dev server twice at once starts one preview proxy, not two.
-- **CLI and TUI:** pasting multi-line text into a TUI prompt no longer submits it and runs the rest as hotkeys (bracketed paste). The terminal is restored on SIGTERM and SIGHUP. `$EDITOR` values with arguments (`code --wait`) work in every edit command. `cox goal watch` no longer drops events. The TUI activity selection stays on the same event as the list grows. `cox review edit` accepts `###` headings inside findings. Notifications keep `_` and `#` in file names and issue numbers. Option errors name the right flag, and `cox bot add --reports-to none` clears the manager as documented.
-- **Web UI:** fixed a half-streamed reply staying on screen after a reconnect, an already-sent "Ask a bot" draft reappearing, a review whose Retry did nothing, and duplicate tasks on a fast double Enter. Also fixed stale results winning over newer ones (tracker filters, Insights periods), settings edits lost during a save, and spinners that never ended when a PR draft, Sentry projects or a GitHub card failed to load. Plus case-insensitive project search, todo text kept when adding fails, copy errors shown instead of thrown, and schedules refusing a negative budget.
-- Removed comments that only restated the code or had gone stale.
-
 
 ## [0.0.3] - 2026-12-09
 
