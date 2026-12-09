@@ -22,6 +22,8 @@ import { TodoStore } from '../../core/todos.js';
 import { alertRoutes } from './routes/alerts.routes.js';
 import { githubRoutes } from './routes/github.routes.js';
 import { baRoutes } from './routes/ba.routes.js';
+import { githubEditRoutes } from './routes/github-edit.routes.js';
+import type { GithubBoardEditor } from '../integrations/github/board-editor.js';
 import { launchServer, liveUrl } from '../workspaces/launcher.js';
 import type { GithubProjectService } from '../integrations/github/github-project.service.js';
 import type { HandoffService } from '../integrations/github/handoff.service.js';
@@ -83,6 +85,7 @@ export interface AppDeps {
   goals: GoalRunner;
   alerts: AlertService;
   github: GithubProjectService;
+  githubEditor?: GithubBoardEditor;
   handoff: HandoffService;
   ledger: LedgerService;
   audit: AuditService;
@@ -177,6 +180,7 @@ export function createApp(deps: AppDeps) {
   insightsRoutes(api, new InsightsService(deps.project, deps.ledger, deps.audit));
   alertRoutes(api, deps.alerts);
   githubRoutes(api, deps.github, deps.handoff, deps.project.root, deps.humanAudit);
+  if (deps.githubEditor) githubEditRoutes(api, deps.github, deps.githubEditor, deps.humanAudit);
   baRoutes(api, {
     project: deps.project,
     audit: deps.humanAudit,

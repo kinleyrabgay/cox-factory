@@ -24,6 +24,8 @@ import { ModelCatalog } from './services/model-catalog.js';
 import { NotificationService } from './services/notification.service.js';
 import { AlertService } from './services/alerts/alert.service.js';
 import { createAlertChannel } from './services/alerts/channels.js';
+import type { BaToolHolder } from './agents/tools/board.tools.js';
+import { GithubBoardEditor } from './integrations/github/board-editor.js';
 import { GhCliClient } from './integrations/github/gh-client.js';
 import { GithubProjectService } from './integrations/github/github-project.service.js';
 import { HandoffService } from './integrations/github/handoff.service.js';
@@ -278,7 +280,9 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   const queue = new BotQueues(path.join(project.paths.runs, 'queue.json'));
   queue.onChange((botId, q) => hub.queue(botId, q));
   hub.useQueues(() => queue.all());
-  const team = new Team({ project, hub, provider, previews, permissions, sessions, notifications, boardChanged, ledger, security, uploads, mcp, context, autopilot, providers, experiments: engine.experiments, workspace, queue });
+  // BA integrations reach the BA bots through this holder; each is set once it's built below.
+  const boardTools: BaToolHolder = {};
+  const team = new Team({ project, hub, provider, previews, permissions, sessions, notifications, boardChanged, ledger, security, uploads, mcp, context, autopilot, providers, experiments: engine.experiments, workspace, queue, ba: boardTools });
   const goals = new GoalRunner({
     project,
     team,
@@ -297,10 +301,15 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     onRepoDone: (repo, goal, files) => workspace.onGoalDone(repo, goal, files),
   });
   goals.recoverOnStartup();
-  const github = new GithubProjectService(new GhCliClient(), {
+  const ghClient = new GhCliClient();
+  const github = new GithubProjectService(ghClient, {
     projectFile: project.paths.githubProjectFile,
     itemsCache: project.paths.githubItemsCache,
   });
+  const githubEditor = new GithubBoardEditor(ghClient, github);
+  boardTools.editor = githubEditor;
+  boardTools.github = github;
+  boardTools.audit = (botId, summary) => audit.record({ kind: AuditKind.GithubWrite, actor: { type: ActorType.Bot, name: botId }, summary, botId, decision: 'allowed' });
   const handoff = new HandoffService({
     root: project.root,
     bots: () => project.bots.list(),
@@ -559,6 +568,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     goals,
     alerts,
     github,
+    githubEditor,
     handoff,
     ledger,
     audit,

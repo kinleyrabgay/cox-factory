@@ -4,7 +4,7 @@ import type { GithubBoard, GithubItem, GithubItemDetail, GithubProjectConfig, Gi
 import { readJson, writeJson } from '../../../core/fs/json.js';
 import { GITHUB_COLUMNS_MAX_AGE_MS, GITHUB_MAX_PAGES } from '../../config/constants.js';
 import { GhError, type GhClient } from './gh-client.js';
-import { pickStatusField, toComments, toItem, type RawItem, type RawSingleSelectField } from './mapper.js';
+import { pickStatusField, toComments, toFields, toItem, type RawItem, type RawSingleSelectField } from './mapper.js';
 import {
   addAssigneeMutation,
   itemDetailQuery,
@@ -36,7 +36,16 @@ interface ItemsResponse {
   owner: { projectV2: { items: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: (RawItem | null)[] } } | null } | null;
 }
 interface DetailResponse {
-  node: (RawItem & { body?: { body?: string; comments?: Parameters<typeof toComments>[0] } | null }) | null;
+  node:
+    | (RawItem & {
+        body?: {
+          body?: string;
+          comments?: Parameters<typeof toComments>[0];
+          parent?: { id: string; number: number; title: string; url: string } | null;
+          subIssues?: { nodes: ({ id: string; number: number; title: string; state: string; url: string; repository: { nameWithOwner: string } } | null)[] };
+        } | null;
+      })
+    | null;
 }
 
 /**
@@ -134,7 +143,14 @@ export class GithubProjectService {
     const res = await this.gh.graphql<DetailResponse>(itemDetailQuery, { id });
     if (!res.node) throw new Error(`Card ${id} not found.`);
     const item = toItem(res.node, cfg.statusField.id);
-    return { item, body: res.node.body?.body ?? '', comments: toComments(res.node.body?.comments) };
+    const b = res.node.body;
+    return {
+      item,
+      body: b?.body ?? '',
+      comments: toComments(b?.comments),
+      ...(b?.subIssues ? { subIssues: (b.subIssues.nodes ?? []).filter((n) => !!n).map((n) => ({ id: n!.id, number: n!.number, title: n!.title, state: n!.state, url: n!.url, repo: n!.repository.nameWithOwner })) } : {}),
+      ...(b && 'parent' in b ? { parent: b.parent ?? null } : {}),
+    };
   }
 
   /** Assign or unassign the signed-in user on an issue/PR card. Updates the cache. */
@@ -151,6 +167,18 @@ export class GithubProjectService {
     const updated: GithubItem = { ...item, assignees: assign ? [...others, { login: viewer.login, avatarUrl: viewer.avatarUrl }] : others };
     if (cache) writeJson(this.paths.itemsCache, { ...cache, items: cache.items.map((i) => (i.id === itemId ? updated : i)) });
     return updated;
+  }
+
+  /** Change the cached cards (after an edit), so the board shows it before the next refresh. */
+  patchCache(update: (items: GithubItem[]) => GithubItem[]): void {
+    const cache = this.readCache();
+    if (cache) writeJson(this.paths.itemsCache, { ...cache, items: update(cache.items) });
+  }
+
+  /** The connected board's config, with its fields loaded (older configs predate them). */
+  async configWithFields(): Promise<GithubProjectConfig> {
+    const cfg = this.requireConfig();
+    return cfg.fields ? cfg : this.syncColumns();
   }
 
   /** Items currently in the cache (for hand-off lookups). */
@@ -175,7 +203,8 @@ export class GithubProjectService {
     if (!project) throw new GhError('Project not found, or you have no access to it.');
     const status = pickStatusField((project.fields?.nodes ?? []).filter((f): f is RawSingleSelectField => !!f));
     if (!status) throw new Error('This project has no single-select field (like "Status") to use as columns.');
-    return { projectId: project.id, title: project.title, statusField: { id: status.id, name: status.name }, columns: status.columns };
+    const raw = (project.fields?.nodes ?? []).filter((f): f is RawSingleSelectField => !!f);
+    return { projectId: project.id, title: project.title, statusField: { id: status.id, name: status.name }, columns: status.columns, fields: toFields(raw) };
   }
 
   private async fetchItems(cfg: GithubProjectConfig): Promise<ItemsCache> {
