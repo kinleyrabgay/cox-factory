@@ -13,7 +13,7 @@ import { buildTranscript, startsAssistantBlock } from "@/features/chat/lib/trans
 import { ChatRow } from "@/features/chat/components/chat-row"
 
 /** A past conversation as a read-only transcript, with a way back to the current chat. Mount with `key={chat.id}`. */
-export function PastChat({ bot, chat, onBack }: { bot: Bot; chat: ChatConversation; onBack: () => void }) {
+export function PastChat({ bot, chat, onBack, actions }: { bot: Bot; chat: ChatConversation; onBack: () => void; actions?: React.ReactNode }) {
   const bots = useAppStore((s) => s.bots)
   const [events, setEvents] = useState<StampedEvent[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -34,7 +34,7 @@ export function PastChat({ bot, chat, onBack }: { bot: Bot; chat: ChatConversati
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-2">
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b bg-muted/40 px-3">
         <Button variant="outline" size="sm" onClick={onBack}>
           <ArrowLeftIcon data-icon="inline-start" /> Back to current chat
         </Button>
@@ -44,6 +44,7 @@ export function PastChat({ bot, chat, onBack }: { bot: Bot; chat: ChatConversati
             <LockIcon className="size-3" /> Read-only · {timeAgo(chat.startedAt)}. {bot.name} continues only the current chat.
           </p>
         </div>
+        {actions}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         {error ? (
