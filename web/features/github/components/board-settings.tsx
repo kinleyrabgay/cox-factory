@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
+import { loadBoard } from "../lib/actions"
 import { ConfirmDelete } from "@/components/shared/confirm-delete"
 import { OPTION_COLORS } from "../constants"
 import { setGithub, useGithubStore } from "../lib/github-store"
@@ -28,6 +29,15 @@ export function BoardSettings({ project }: { project: GithubProjectConfig }) {
       setGithub({ project: await githubApi.setHiddenColumns(hidden) })
     } catch (e) {
       setGithub({ project })
+      toast.error((e as Error).message)
+    }
+  }
+
+  const toggleClosed = async (on: boolean) => {
+    try {
+      setGithub({ project: await githubApi.setIncludeClosed(on) })
+      await loadBoard(true)
+    } catch (e) {
       toast.error((e as Error).message)
     }
   }
@@ -61,6 +71,13 @@ export function BoardSettings({ project }: { project: GithubProjectConfig }) {
             )
           })}
         </ul>
+        <div className="flex items-center justify-between gap-3 px-3 pt-2.5">
+          <Label htmlFor="gh-closed" className="flex-col items-start gap-0.5 text-xs">
+            Show closed cards
+            <span className="font-normal text-muted-foreground">Closed issues and merged PRs. Off is much faster on a long-lived board.</span>
+          </Label>
+          <Switch id="gh-closed" checked={!!project.includeClosed} onCheckedChange={(v) => void toggleClosed(v)} />
+        </div>
         <div className="flex items-center justify-between px-3 py-2.5">
           <Label htmlFor="gh-hide-empty" className="text-xs">Collapse empty columns</Label>
           <Switch id="gh-hide-empty" checked={hideEmpty} onCheckedChange={(v) => setGithub({ hideEmpty: v })} />

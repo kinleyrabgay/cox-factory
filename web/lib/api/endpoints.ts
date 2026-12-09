@@ -93,6 +93,7 @@ export const githubApi = {
   disconnect: () => request("DELETE", "/github"),
   syncColumns: () => request<GithubProjectConfig>("POST", "/github/sync-columns"),
   setHiddenColumns: (hiddenColumns: string[]) => request<GithubProjectConfig>("PATCH", "/github", { hiddenColumns }),
+  setIncludeClosed: (includeClosed: boolean) => request<GithubProjectConfig>("PATCH", "/github", { includeClosed }),
   /** Without `refresh` the server answers from its cache instantly. */
   items: (refresh = false) => request<GithubBoard>("GET", `/github/items${refresh ? "?refresh=1" : ""}`),
   item: (id: string) => request<GithubItemDetail>("GET", `/github/items/${seg(id)}`),

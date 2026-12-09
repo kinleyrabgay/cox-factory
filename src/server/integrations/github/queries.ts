@@ -57,11 +57,11 @@ fieldValues(first: 30) {
 }`;
 
 export const itemsPageQuery = (ownerType: 'org' | 'user') => `
-query($owner: String!, $number: Int!, $after: String) {
+query($owner: String!, $number: Int!, $after: String, $query: String) {
   viewer { login avatarUrl }
   owner: ${ownerField(ownerType)}(login: $owner) {
     projectV2(number: $number) {
-      items(first: 100, after: $after) {
+      items(first: 100, after: $after, query: $query) {
         pageInfo { hasNextPage endCursor }
         nodes { id updatedAt ${FIELD_VALUES} ${CONTENT} }
       }

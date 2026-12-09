@@ -24,6 +24,8 @@ export interface GithubProjectConfig {
   /** Column ids the user chose to hide. */
   hiddenColumns: string[];
   columnsSyncedAt: string;
+  /** Also load closed issues and merged PRs (off: open work only, much faster on long-lived boards). */
+  includeClosed?: boolean;
   /** Every field of the board (Status, Priority, Iteration, Estimate, dates…), for editing cards. */
   fields?: GithubField[];
 }

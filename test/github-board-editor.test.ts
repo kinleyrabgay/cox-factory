@@ -75,6 +75,16 @@ beforeEach(async () => {
   editor = new GithubBoardEditor(gh, board, () => Date.parse('2026-12-09T00:00:00Z'));
 });
 
+describe('loading the board', () => {
+  it('loads open work only by default, everything when asked', async () => {
+    const pageVars = () => gh.calls.filter((c) => c.query.includes('items(first: 100')).map((c) => c.vars.query);
+    expect(pageVars().at(-1)).toBe('is:open');
+    board.setIncludeClosed(true);
+    await board.board({ refresh: true });
+    expect(pageVars().at(-1)).toBeUndefined();
+  });
+});
+
 describe('board fields', () => {
   it('lists editable fields (not built-ins) and reads every value type', () => {
     expect(toFields(FIELDS).map((f) => [f.name, f.type])).toEqual([

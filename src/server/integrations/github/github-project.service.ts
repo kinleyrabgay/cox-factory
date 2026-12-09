@@ -111,6 +111,13 @@ export class GithubProjectService {
     });
   }
 
+  /** Load closed issues and merged PRs too (or not). Clears the cache so the next load follows it. */
+  setIncludeClosed(on: boolean): GithubProjectConfig {
+    const cfg = this.requireConfig();
+    fs.rmSync(this.paths.itemsCache, { force: true });
+    return this.save({ ...cfg, includeClosed: !!on });
+  }
+
   setHiddenColumns(ids: string[]): GithubProjectConfig {
     const cfg = this.requireConfig();
     if (!Array.isArray(ids) || ids.some((id) => typeof id !== 'string')) throw new Error('hiddenColumns must be a list of column ids.');
@@ -212,7 +219,8 @@ export class GithubProjectService {
     let viewer: GithubUser | null = null;
     let after: string | null = null;
     for (let page = 0; page < GITHUB_MAX_PAGES; page++) {
-      const res: ItemsResponse = await this.gh.graphql<ItemsResponse>(itemsPageQuery(cfg.ownerType), { owner: cfg.owner, number: cfg.number, after });
+      // Open work only unless asked: a long-lived board is mostly closed issues and merged PRs.
+      const res: ItemsResponse = await this.gh.graphql<ItemsResponse>(itemsPageQuery(cfg.ownerType), { owner: cfg.owner, number: cfg.number, after, query: cfg.includeClosed ? undefined : 'is:open' });
       viewer = res.viewer ? { login: res.viewer.login, avatarUrl: res.viewer.avatarUrl } : viewer;
       const conn = res.owner?.projectV2?.items;
       if (!conn) throw new GhError('Project not found, or you have no access to it.');

@@ -138,6 +138,51 @@ function ReviewReport({ review }: { review: NonNullable<RequirementsPack["review
   )
 }
 
+/** While a pack is written or reviewed: which bot is on it, what it is doing right now, for how long. */
+function LiveProgress({ pack, onWatch }: { pack: RequirementsPack; onWatch: () => void }) {
+  const reviewing = pack.state === "reviewing"
+  const botId = reviewing ? "story-reviewer" : pack.botId
+  const bot = useAppStore((s) => s.bots.find((b) => b.id === botId))
+  const activity = useAppStore((s) => s.statuses[botId]?.activity)
+  const select = useAppStore((s) => s.select)
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [])
+  const secs = Math.max(0, Math.round((now - Date.parse(pack.updatedAt)) / 1000))
+  const elapsed = secs < 60 ? `${secs}s` : `${Math.floor(secs / 60)}m ${String(secs % 60).padStart(2, "0")}s`
+  const watch = () => {
+    onWatch()
+    // In the BA UI the bot's chat is a page; in the dev UI it opens in the side panel.
+    if (location.hash.startsWith("#/ba")) location.hash = `#/ba/chat/${encodeURIComponent(botId)}`
+    else select(botId)
+  }
+  return (
+    <div className="space-y-3">
+      <div className="flex items-start gap-3 rounded-xl border bg-surface p-3">
+        <Loader2Icon className="mt-0.5 size-4 shrink-0 animate-spin text-brand" />
+        <div className="min-w-0 flex-1 space-y-1">
+          <p className="text-sm">{BUSY_TEXT[pack.state]}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {bot?.name ?? botId} · {activity ?? "thinking"} · {elapsed}
+          </p>
+        </div>
+        <Button size="sm" variant="outline" onClick={watch}>
+          Watch live
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Writing a pack usually takes a few minutes: the analyst reads the request, the product notes and the code, then the Story Reviewer checks every story.
+      </p>
+      <details className="text-xs text-muted-foreground">
+        <summary className="cursor-pointer select-none">The request</summary>
+        <p className="mt-1 whitespace-pre-wrap">{pack.idea}</p>
+      </details>
+    </div>
+  )
+}
+
 function PackRow({ pack: p, onOpen }: { pack: RequirementsPack; onOpen: () => void }) {
   return (
     <li>
@@ -197,9 +242,7 @@ function PackSheet({ id, onClose, readOnly }: { id: string; onClose: () => void;
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {pack?.review && pack.state === "ready" && !editing && <ReviewReport review={pack.review} />}
           {!pack ? null : BUSY.has(pack.state) ? (
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2Icon className="size-4 animate-spin" /> {BUSY_TEXT[pack.state]}
-            </p>
+            <LiveProgress pack={pack} onWatch={onClose} />
           ) : pack.state === "failed" ? (
             <div className="space-y-3">
               <p className="text-sm tone-danger tone-text">{pack.error}</p>
