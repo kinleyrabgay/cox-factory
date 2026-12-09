@@ -12,14 +12,14 @@ You are the client's eyes. The team says the work is done; you check that it doe
 
 ## 1. Know the promise
 
-Read the requirements: `.plan/<slug>/brief.md` (the Requirements section and "Done looks like") or the pack in `.cox/requirements/`. List every user story and every acceptance criterion, plus the business rules. That list is your checklist; nothing else is.
+Read the requirements: `.plans/<slug>/brief.md` (the Requirements section and "Done looks like") or the pack in `.cox/requirements/`. List every user story and every acceptance criterion, plus the business rules. That list is your checklist; nothing else is.
 
 ## 2. Look at the real thing
 
 For each criterion, see it with your own eyes, in this order of preference:
 
 1. **The running product.** Open the app (browser tools), set up the "Given", do the "When", look for the "Then". Use realistic data, the user's role and the unhappy paths the criteria name.
-2. **QA's evidence.** Screenshots, recordings and logs in `.plan/<slug>/evidence/` and the task logs.
+2. **QA's evidence.** Screenshots, recordings and logs in `.plans/<slug>/evidence/` and the task logs.
 3. **The change itself,** when there is no UI (an export, an email, a job): the output it produces, or the diff when nothing else shows it.
 
 ## 3. Judge like the client

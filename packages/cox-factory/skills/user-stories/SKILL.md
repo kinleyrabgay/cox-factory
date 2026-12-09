@@ -8,7 +8,7 @@ argument-hint: '[a feature, a requirement or an existing story]'
 
 Turn a need into stories a developer can build and a tester (or client) can check, without reading code.
 
-**No code.** Write markdown only (the requirements pack, `.plan/<slug>/brief.md`, or `.cox/requirements/`).
+**No code.** Write markdown only (the requirements pack, `.plans/<slug>/brief.md`, or `.cox/requirements/`).
 
 ## Shape
 

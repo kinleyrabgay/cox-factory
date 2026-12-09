@@ -233,12 +233,13 @@ describe('analyst guard', () => {
   it('blocks shell and code edits, allows requirement documents', () => {
     expect(analystGuard('Bash', { command: 'ls' }, [root])).toEqual({ block: expect.stringContaining('shell') });
     expect(analystGuard('Edit', { file_path: '/repo/src/app.ts' }, [root])).toEqual({ block: expect.stringContaining('requirement documents') });
-    expect(analystGuard('Write', { file_path: '.plan/G-1-x/brief.md' }, [root])).toBeNull();
+    expect(analystGuard('Write', { file_path: '.plans/G-1-x/brief.md' }, [root])).toBeNull();
+    expect(analystGuard('Write', { file_path: '.plan/G-1-x/brief.md' }, [root])).toBeNull(); // the old folder name
     expect(analystGuard('Write', { file_path: '/repo/.cox/requirements/R-1.md' }, [root])).toBeNull();
-    expect(analystGuard('Write', { file_path: '/repo/.plan/../src/x.ts' }, [root])).toEqual({ block: expect.any(String) });
+    expect(analystGuard('Write', { file_path: '/repo/.plans/../src/x.ts' }, [root])).toEqual({ block: expect.any(String) });
     expect(analystGuard('Read', { file_path: '/repo/src/app.ts' }, [root])).toBeNull();
     // A goal worktree and the project are both allowed roots.
-    expect(analystGuard('Write', { file_path: '/wt/G-1/.plan/G-1-x/brief.md' }, ['/wt/G-1', root])).toBeNull();
+    expect(analystGuard('Write', { file_path: '/wt/G-1/.plans/G-1-x/brief.md' }, ['/wt/G-1', root])).toBeNull();
   });
 });
 

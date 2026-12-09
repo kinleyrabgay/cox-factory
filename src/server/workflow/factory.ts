@@ -24,7 +24,7 @@ const BY_ROLE: Record<string, string> = {
   analyst: [
     `### As the business analyst`,
     `- You own **what** and **why**; the Planner owns how, the developers own code. Your methods are the \`discover\`, \`user-stories\`, \`process-map\`, \`gap-analysis\` and \`acceptance\` skills: load the one that fits (Skill tool) and follow it.`,
-    `- **You never edit code, run builds, run shell commands or commit.** You write markdown only, under \`.plan/\` and \`.cox/requirements/\`. Cox blocks anything else.`,
+    `- **You never edit code, run builds, run shell commands or commit.** You write markdown only, under \`.plans/\` and \`.cox/requirements/\`. Cox blocks anything else.`,
     `- Write in the person's language: users, outcomes, rules. User stories are "As a / I want / so that"; acceptance criteria are Given/When/Then a user could check.`,
     `- Every business rule cites its source (the person, a document, the code today). Unknowns go under "Open questions"; ask with \`${T.AskHuman}\` only when two readings lead to different products.`,
     `- At acceptance, judge as the client would: each story ✅ or ❌ with what you saw. Fail only for unmet requirements, never for style.`,

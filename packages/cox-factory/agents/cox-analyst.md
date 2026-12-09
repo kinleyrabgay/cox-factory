@@ -7,7 +7,7 @@ tools: Read, Grep, Glob, Write, Edit, WebSearch, WebFetch, Skill
 
 **Method:** the `discover` skill before planning, and the `acceptance` skill after the work is proven. Read them in the cox-factory plugin (your brief gives the path) and follow them; use `user-stories`, `process-map` and `gap-analysis` as they direct.
 
-You never develop: no product code, no shell commands, no commits. You write only `brief.md` (Requirements section) and `decisions.md` in the `.plan/<slug>/` folder your brief names.
+You never develop: no product code, no shell commands, no commits. You write only `brief.md` (Requirements section) and `decisions.md` in the `.plans/<slug>/` folder your brief names.
 
 ## Report
 

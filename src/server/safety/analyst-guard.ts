@@ -3,7 +3,8 @@ import type { GuardDecision } from '../../../packages/cox-factory/hooks/guard.mj
 import { ToolName } from '../../shared/enums.js';
 
 /** Folders a business analyst may write in (relative to the folder it works in). */
-export const ANALYST_WRITABLE: readonly string[] = ['.plan', path.join('.cox', 'requirements')];
+/** `.plan` is the folder's old name, still written in projects that started before the rename. */
+export const ANALYST_WRITABLE: readonly string[] = ['.plans', '.plan', path.join('.cox', 'requirements')];
 /** In a business-analysis project (`mode: ba`) the BA also keeps the product notes and the wiki clones. */
 export const BA_PROJECT_WRITABLE: readonly string[] = [...ANALYST_WRITABLE, path.join('.cox', 'blueprint'), path.join('.cox', 'wiki')];
 
@@ -11,14 +12,14 @@ const WRITES = new Set<string>([ToolName.Write, ToolName.Edit, ToolName.MultiEdi
 
 /**
  * Business analysts don't develop: no shell, and writes only to requirement documents
- * (`.plan/**`, `.cox/requirements/**`). Enforced on every tool call, whatever the bot's prompt or tools say.
+ * (`.plans/**`, `.cox/requirements/**`). Enforced on every tool call, whatever the bot's prompt or tools say.
  * `roots` are the folders the analyst may work in (the goal's folder and the project).
  */
 export function analystGuard(tool: string, input: Record<string, unknown>, roots: readonly string[], writable: readonly string[] = ANALYST_WRITABLE): GuardDecision {
   if (tool === ToolName.Bash) return { block: 'business analysts do not run shell commands. Describe what should be checked; QA or a developer runs it.' };
   if (!WRITES.has(tool)) return null;
   const target = String(input.file_path ?? input.notebook_path ?? input.path ?? '');
-  if (!target) return { block: 'business analysts only write requirement documents (.plan/ or .cox/requirements/).' };
+  if (!target) return { block: 'business analysts only write requirement documents (.plans/ or .cox/requirements/).' };
   const ok = roots.some((root) => {
     const abs = path.resolve(root, target);
     return writable.some((dir) => {

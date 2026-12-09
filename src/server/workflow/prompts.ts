@@ -195,7 +195,7 @@ export const REQUIREMENTS_OUTLINE = [
 ].join('\n');
 
 const ANALYST_RULES = [
-  `- You are the business analyst. **You never edit code, run builds or commit.** You may only write markdown under \`.plan/\` and \`.cox/requirements/\`.`,
+  `- You are the business analyst. **You never edit code, run builds or commit.** You may only write markdown under \`.plans/\` and \`.cox/requirements/\`.`,
   `- Use the person's language, not code terms. Name users and outcomes, not classes or endpoints.`,
   `- Read the code only to learn how things work today (the as-is flow, existing rules), and the blueprint's PRODUCT.md for what the team already decided. Cite where a business rule comes from.`,
   `- Acceptance criteria are Given/When/Then and observable by a user. No "works well", no implementation details.`,
