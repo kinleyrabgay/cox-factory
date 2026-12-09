@@ -4,6 +4,7 @@ import { AuditKind } from '../../../shared/enums.js';
 import type { Project } from '../../../core/project.js';
 import type { LinkKind } from '../../../shared/ba/links.js';
 import { addBaProject, addLinks, editLink, createBaProject, DEFAULT_BA_PARENT, linksOf, listBaProjects, removeBaProject, removeLink } from '../../../core/ba/projects.js';
+import type { CapacityService } from '../../ba/capacity.service.js';
 import type { HumanAudit } from '../../services/audit.service.js';
 import { body, respond } from '../respond.js';
 
@@ -17,6 +18,8 @@ export interface BaRouteDeps {
   /** Connect the GitHub board (the first board link, when none is connected yet). */
   connectBoard?: (url: string) => Promise<unknown>;
   boardConnected?: () => boolean;
+  /** Who has work and who is free (GitHub). */
+  capacity?: CapacityService;
 }
 
 /** Business-analysis projects (list, create, add, open, remove) and this project's links (GitHub, Asana, wiki…). */
@@ -70,6 +73,13 @@ export function baRoutes(app: Hono, deps: BaRouteDeps) {
       return { url, current: false, started: true };
     });
   });
+
+  app.get('/ba/capacity', (c) =>
+    respond(c, () => {
+      if (!deps.capacity) throw new Error('Capacity needs GitHub: link a board or repo first.');
+      return deps.capacity.team({ refresh: c.req.query('refresh') === '1' });
+    }),
+  );
 
   app.get('/ba/links', (c) => respond(c, () => ({ links: linksOf(deps.project) })));
 

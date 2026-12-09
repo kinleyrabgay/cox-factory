@@ -24,6 +24,7 @@ import { githubRoutes } from './routes/github.routes.js';
 import { baRoutes } from './routes/ba.routes.js';
 import { githubEditRoutes } from './routes/github-edit.routes.js';
 import type { GithubBoardEditor } from '../integrations/github/board-editor.js';
+import type { CapacityService } from '../ba/capacity.service.js';
 import { launchServer, liveUrl } from '../workspaces/launcher.js';
 import type { GithubProjectService } from '../integrations/github/github-project.service.js';
 import type { HandoffService } from '../integrations/github/handoff.service.js';
@@ -86,6 +87,7 @@ export interface AppDeps {
   alerts: AlertService;
   github: GithubProjectService;
   githubEditor?: GithubBoardEditor;
+  capacity?: CapacityService;
   handoff: HandoffService;
   ledger: LedgerService;
   audit: AuditService;
@@ -188,6 +190,7 @@ export function createApp(deps: AppDeps) {
     launch: (root) => launchServer(root),
     connectBoard: (url) => deps.github.connect(url),
     boardConnected: () => deps.github.config() !== null,
+    ...(deps.capacity ? { capacity: deps.capacity } : {}),
   });
   securityRoutes(api, deps.security, deps.goals, deps.humanName);
   uploadRoutes(api, deps.uploads);

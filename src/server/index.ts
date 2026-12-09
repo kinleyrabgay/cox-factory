@@ -24,6 +24,9 @@ import { ModelCatalog } from './services/model-catalog.js';
 import { NotificationService } from './services/notification.service.js';
 import { AlertService } from './services/alerts/alert.service.js';
 import { createAlertChannel } from './services/alerts/channels.js';
+import { CapacityService } from './ba/capacity.service.js';
+import { capacityTools } from './agents/tools/capacity.tools.js';
+import { linksOf } from '../core/ba/projects.js';
 import type { BaToolHolder } from './agents/tools/board.tools.js';
 import { GithubBoardEditor } from './integrations/github/board-editor.js';
 import { GhCliClient } from './integrations/github/gh-client.js';
@@ -309,6 +312,13 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
   const githubEditor = new GithubBoardEditor(ghClient, github);
   boardTools.editor = githubEditor;
   boardTools.github = github;
+  const capacity = new CapacityService({
+    gh: ghClient,
+    board: github,
+    repos: () => linksOf(project).filter((l) => l.kind === 'github-repo').map((l) => l.url.replace('https://github.com/', '')),
+    cacheFile: path.join(project.paths.runs, 'capacity.json'),
+  });
+  (boardTools.more ??= []).push(() => capacityTools(capacity));
   boardTools.audit = (botId, summary) => audit.record({ kind: AuditKind.GithubWrite, actor: { type: ActorType.Bot, name: botId }, summary, botId, decision: 'allowed' });
   const handoff = new HandoffService({
     root: project.root,
@@ -569,6 +579,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     alerts,
     github,
     githubEditor,
+    capacity,
     handoff,
     ledger,
     audit,

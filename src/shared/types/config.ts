@@ -32,3 +32,48 @@ export interface BaProject {
   /** The project this server runs. */
   current: boolean;
 }
+
+/** How much work someone has: free, light, busy or overloaded. */
+export type CapacityLoad = 'free' | 'light' | 'busy' | 'overloaded';
+
+export interface CapacityItem {
+  id?: string;
+  ref: string;
+  title: string;
+  url?: string;
+}
+
+/** One person's workload, from GitHub. */
+export interface PersonCapacity {
+  login: string;
+  name?: string;
+  avatarUrl: string;
+  /** Open issues assigned to them across the org (or user) the project lives in. */
+  assignedOpen: number;
+  /** Open, non-draft PRs they authored. */
+  openPrs: number;
+  /** Open PRs waiting on their review. */
+  reviewRequests: number;
+  /** Commits, PRs, reviews and issues in the last 14 days. */
+  activity14d: number;
+  commits14d: number;
+  /** Their open cards on this project's board, and the ones in an active column. */
+  onBoard: CapacityItem[];
+  inProgress: CapacityItem[];
+  /** Sum of the board's estimate field over their open cards, when the board has one. */
+  estimateOnBoard?: number;
+  /** Their open issues outside this board (up to 10). */
+  elsewhere: CapacityItem[];
+  load: CapacityLoad;
+  reasons: string[];
+}
+
+export interface TeamCapacity {
+  owner: string;
+  /** GitHub search scope, e.g. "org:acme". */
+  scope: string;
+  windowDays: number;
+  /** Least loaded first. */
+  people: PersonCapacity[];
+  fetchedAt: string;
+}
