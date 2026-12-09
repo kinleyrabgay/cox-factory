@@ -28,10 +28,12 @@ export type AgentEvent =
   | ({ type: typeof AgentEventType.Usage } & UsageReport)
   | ({ type: typeof AgentEventType.RateLimit } & RateLimit & { /** The bot whose run reported it. */ botId?: string })
   | ({ type: typeof AgentEventType.TurnChanges; botId: string } & TurnChanges)
-  | { type: typeof AgentEventType.Error; botId?: string; message: string };
+  | { type: typeof AgentEventType.Error; botId?: string; message: string }
+  | { type: typeof AgentEventType.SessionReset; botId: string };
 
 /** Server stamp: arrival order, time, and the goal the event belongs to (if any). */
-export type Stamped<E> = E & { ts: number; seq: number; goalId?: string };
+/** `resumedFrom` marks events copied from an earlier run's conversation when the server restarted (chat history). */
+export type Stamped<E> = E & { ts: number; seq: number; goalId?: string; resumedFrom?: string };
 export type StampedEvent = Stamped<AgentEvent>;
 
 /** Extract one event variant by its type. */

@@ -61,7 +61,8 @@ export type ServerMessage =
   /** New or updated notification (e.g. answered). */
   | { kind: typeof ServerMessageKind.Notification; notification: Notification }
   | { kind: typeof ServerMessageKind.Room; room: RoomPush }
-  | { kind: typeof ServerMessageKind.Queue; botId: string; queue: BotQueue };
+  | { kind: typeof ServerMessageKind.Queue; botId: string; queue: BotQueue }
+  | { kind: typeof ServerMessageKind.EventsRemoved; seqs: number[] };
 
 /** UI → server. */
 export type ClientMessage =

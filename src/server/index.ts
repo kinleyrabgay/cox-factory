@@ -28,6 +28,7 @@ import { loadBlueprint } from '../core/blueprint/blueprint.js';
 import { AsanaService, ASANA_TOKEN_SECRET } from './ba/asana.service.js';
 import { asanaTools } from './agents/tools/asana.tools.js';
 import { WikiService } from './ba/wiki.service.js';
+import { ChatHistoryService, restoreChats } from './ba/chat-history.service.js';
 import { wikiTools } from './agents/tools/wiki.tools.js';
 import { CapacityService } from './ba/capacity.service.js';
 import { capacityTools } from './agents/tools/capacity.tools.js';
@@ -64,7 +65,7 @@ import { AutomationService } from './automation/automation.service.js';
 import { launchProject, liveUrl } from './workspaces/launcher.js';
 import { backgroundStatus, clearSession, installBackground, uninstallBackground, writeSession } from './runner/background.js';
 import { composeBrief } from '../core/repositories/goal-template.repository.js';
-import { ActorType, AuditKind, NotificationKind, PermissionMode, StateType } from '../shared/enums.js';
+import { ActorType, BotStatus, AuditKind, NotificationKind, PermissionMode, StateType } from '../shared/enums.js';
 import { ContextService } from './context/context.service.js';
 import { ProofService } from './proof/proof.service.js';
 import { TrackerService } from './integrations/issues/tracker.service.js';
@@ -329,6 +330,15 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     dir: path.join(project.paths.runs, 'wiki'),
   });
   boardTools.more.push((botId) => wikiTools(wiki, (summary) => boardTools.audit?.(botId, summary)));
+  const chats = new ChatHistoryService({
+    dir: project.paths.runs,
+    currentStem: () => hub.logStem,
+    dropLive: (match) => hub.dropEvents(match),
+    resetBot: (botId) => team.resetSession(botId),
+    busy: (botId) => ([BotStatus.Thinking, BotStatus.Working, BotStatus.Waiting] as string[]).includes(hub.statuses[botId]?.status ?? ''),
+  });
+  // A BA project opens on its last conversation (the bot resumes that session too), not an empty chat.
+  restoreChats(project.mode(), chats, hub);
   const asana = new AsanaService({
     token: () => secrets.mcpSecret(ASANA_TOKEN_SECRET) ?? process.env.ASANA_ACCESS_TOKEN,
     setToken: (token) => secrets.setMcpSecrets({ [ASANA_TOKEN_SECRET]: token }),
@@ -617,6 +627,7 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
     githubEditor,
     capacity,
     wiki,
+    chats: project.mode() === 'ba' ? chats : undefined,
     asana,
     handoff,
     ledger,

@@ -342,6 +342,8 @@ export const AgentEventType = {
   /** Files a chat run wrote, with before/after diffs (Claude runs outside goals). */
   TurnChanges: 'turn_changes',
   Error: 'error',
+  /** A bot's conversation was reset ("New session"): the next messages start a new conversation. */
+  SessionReset: 'session_reset',
 } as const;
 export type AgentEventType = ValueOf<typeof AgentEventType>;
 
@@ -368,6 +370,8 @@ export const ServerMessageKind = {
   Room: 'room',
   /** A bot's message queue, hold and steers changed. */
   Queue: 'queue',
+  /** Chat events were deleted (chat history): drop them from the open chat. */
+  EventsRemoved: 'events_removed',
 } as const;
 export type ServerMessageKind = ValueOf<typeof ServerMessageKind>;
 

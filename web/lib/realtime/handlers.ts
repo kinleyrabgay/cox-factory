@@ -39,6 +39,12 @@ export function handleServerMessage(msg: ServerMessage) {
       })
       return
 
+    case ServerMessageKind.EventsRemoved: {
+      const gone = new Set(msg.seqs)
+      set((s) => ({ events: s.events.filter((e) => !gone.has(e.seq)) }))
+      return
+    }
+
     case ServerMessageKind.Queue:
       set((s) => ({ queues: { ...s.queues, [msg.botId]: msg.queue } }))
       return

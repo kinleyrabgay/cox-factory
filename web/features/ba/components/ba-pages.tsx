@@ -1,9 +1,13 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { BA_SECTION_GROUPS, SettingsSection } from "@/features/settings/lib/constants"
 import { useSettingsNav } from "@/features/settings/lib/settings-nav"
-import { MessageSquareIcon } from "lucide-react"
+import { HistoryIcon, MessageSquareIcon } from "lucide-react"
+import type { Bot, ChatConversation } from "@shared"
+import { Button } from "@/components/ui/button"
+import { ChatHistorySheet } from "./chat-history/chat-history-sheet"
+import { PastChat } from "./chat-history/past-chat"
 import { useAppStore } from "@/lib/store/app-store"
 import { ErrorBoundary } from "@/components/shared/error-boundary"
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
@@ -44,11 +48,33 @@ function ChatPage() {
         This project has no analyst bot. Add one with <code className="font-mono">cox mode ba</code>.
       </Placeholder>
     )
+  return <ChatWithHistory bot={ba} />
+}
+
+/** The analyst chat with a History button: earlier conversations open read-only; the live chat stays one click away. */
+function ChatWithHistory({ bot }: { bot: Bot }) {
+  const [open, setOpen] = useState(false)
+  const [past, setPast] = useState<ChatConversation | null>(null)
   return (
     <div className="absolute inset-0 flex flex-col">
       <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col">
-        <BotPanel botId={ba.id} aboveComposer={<ChatQuickActions botId={ba.id} />} />
+        <div className="flex items-center justify-end border-b px-3 py-1.5">
+          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setOpen(true)}>
+            <HistoryIcon data-icon="inline-start" /> History
+          </Button>
+        </div>
+        {past ? <PastChat key={past.id} bot={bot} chat={past} onBack={() => setPast(null)} /> : <BotPanel botId={bot.id} aboveComposer={<ChatQuickActions botId={bot.id} />} />}
       </div>
+      <ChatHistorySheet
+        botId={bot.id}
+        open={open}
+        onOpenChange={setOpen}
+        onOpenChat={(c) => {
+          // The live conversation is the chat itself.
+          setPast(c.current ? null : c)
+          setOpen(false)
+        }}
+      />
     </div>
   )
 }

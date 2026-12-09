@@ -284,6 +284,8 @@ export class Team {
 
   resetSession(botId: string) {
     this.deps.sessions.clear(botId);
+    // A marker in the run log, so chat history can split the conversations.
+    this.deps.hub.emit({ type: AgentEventType.SessionReset, botId });
   }
 
   private async run(bot: Bot, text: string, from: string, opts: DispatchOptions, attachments: ResolvedAttachment[]): Promise<RunOutcome> {
