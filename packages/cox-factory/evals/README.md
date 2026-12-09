@@ -17,7 +17,7 @@ Results go to `evals/results/<timestamp>/` (git-ignored): `report.md` and `resul
 | **Pass** | The task's hidden tests pass, **every project check passes** (`checks`: lint, types, the existing tests, whatever your blueprint runs), **and** no forbidden file changed. This is the headline number. |
 | Hidden tests | The hidden tests alone, so you can see "right answer, broke lint" apart from "wrong answer". |
 | Forbidden edits | Files the task says must not change (finance's export, config with secrets). |
-| Out-of-scope files | Files changed outside the task's `scope` globs: scope creep. `.plan/` and `.cox/` don't count. |
+| Out-of-scope files | Files changed outside the task's `scope` globs: scope creep. `.plans/` and `.cox/` don't count. |
 | Cost, minutes, turns | Cost and turns from `claude -p --output-format json`; minutes are wall-clock (Claude's own duration leaves out subagents). |
 | Diff lines | Everything changed since the starting commit, committed or not. |
 

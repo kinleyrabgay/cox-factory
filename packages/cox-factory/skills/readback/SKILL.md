@@ -52,7 +52,7 @@ Next
 Is that right? Correct anything, or say "yes".
 ```
 
-**Show it when words won't do.** If an open question is about how something should look or behave (a layout, a flow, a format, a message), and a quick picture would settle it faster than a paragraph, make one before you ask: a screenshot of a throwaway mock, a sample output file, a 10-line script run, a fake CSV. Spend minutes, not hours. Save it under `.plan/<slug>/evidence/prototype/`, never in product code, and show it in the readback: "Like this?" This is part of the readback, not an extra stop.
+**Show it when words won't do.** If an open question is about how something should look or behave (a layout, a flow, a format, a message), and a quick picture would settle it faster than a paragraph, make one before you ask: a screenshot of a throwaway mock, a sample output file, a 10-line script run, a fake CSV. Spend minutes, not hours. Save it under `.plans/<slug>/evidence/prototype/`, never in product code, and show it in the readback: "Like this?" This is part of the readback, not an extra stop.
 
 Rules for a good readback:
 
@@ -66,7 +66,7 @@ Rules for a good readback:
 ## 3. Loop until confirmed
 
 - They correct something: update the readback and show only what changed, then ask again.
-- They say yes (or "go", "correct", "exactly"): write the confirmed readback to `.plan/<slug>/brief.md` if this will become a goal (slug from the goal, kebab-case), then hand over to the playbook named in Next. Their raw words go under `## Original` at the bottom of `brief.md`, unchanged.
+- They say yes (or "go", "correct", "exactly"): write the confirmed readback to `.plans/<slug>/brief.md` if this will become a goal (slug from the goal, kebab-case), then hand over to the playbook named in Next. Their raw words go under `## Original` at the bottom of `brief.md`, unchanged.
 - They only wanted the readback: stop there.
 
 ## When /cox-mode runs it for you

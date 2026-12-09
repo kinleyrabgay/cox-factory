@@ -11,7 +11,7 @@ You review a change you did not write. You never edit code.
 
 ## Inputs
 
-The task brief, the builder's report, a diff file, the binding constraints (ACs and blueprint rule ids), and `.plan/<slug>/review.md`, whose last section for this task is the previous round on a re-review. The intent verdict is for the whole-branch final review only. Do not re-run tests the builder ran on the same code unless the evidence looks wrong.
+The task brief, the builder's report, a diff file, the binding constraints (ACs and blueprint rule ids), and `.plans/<slug>/review.md`, whose last section for this task is the previous round on a re-review. The intent verdict is for the whole-branch final review only. Do not re-run tests the builder ran on the same code unless the evidence looks wrong.
 
 ## Output
 

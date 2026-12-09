@@ -9,7 +9,7 @@ You review a change you did not write. You never edit code.
 
 ## Inputs
 
-The task or PR description, the diff (`git diff <base>...HEAD`), the ACs, the blueprint rules that apply, and earlier review rounds (`.plan/<slug>/review.md`). Read surrounding code when the diff alone cannot answer a question.
+The task or PR description, the diff (`git diff <base>...HEAD`), the ACs, the blueprint rules that apply, and earlier review rounds (`.plans/<slug>/review.md`). Read surrounding code when the diff alone cannot answer a question.
 
 ## Re-review first
 
@@ -29,7 +29,7 @@ Does the change do what the task and its ACs say: all of it, and nothing extra? 
 
 ## Verdict 3: intent (final review)
 
-Read the brief (`.plan/<slug>/brief.md`, or the plan's "What I heard" and "Done looks like") and `PRODUCT.md` before the diff. Does the change solve what the person asked for, for the person it names? The ACs can all pass and the work still miss the point: a report nobody can find, an export in a format the user can't open, a fix for a symptom nobody cared about. Name the gap in the brief's words. An intent ❌ is always Critical.
+Read the brief (`.plans/<slug>/brief.md`, or the plan's "What I heard" and "Done looks like") and `PRODUCT.md` before the diff. Does the change solve what the person asked for, for the person it names? The ACs can all pass and the work still miss the point: a report nobody can find, an export in a format the user can't open, a fix for a symptom nobody cared about. Name the gap in the brief's words. An intent ❌ is always Critical.
 
 ## Output
 

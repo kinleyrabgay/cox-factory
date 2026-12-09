@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- **Plan folders are now `.plans/`** (was `.plan/`): every goal's brief, plan, decisions, review and evidence. Goals that already have a `.plan/` folder keep using it; new goals use `.plans/`.
+
 ### Added
 
 - **Business analysis mode** (`cox init --mode ba` / `cox start --mode ba`): a second product in the same app for BAs, at `#/ba`, with its own `.cox/` (a Business Analyst and a Story Reviewer, a story blueprint with STORY rules, PRODUCT.md and GLOSSARY.md, only the BA skills; no git needed). The dev UI and dev projects are unchanged; `cox mode` shows or switches a project's mode.

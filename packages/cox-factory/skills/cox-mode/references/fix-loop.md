@@ -28,7 +28,7 @@ Each round:
 1. Fresh builder fixes only the named findings. No other changes.
 2. Fresh reviewer re-reviews **with the previous report and only this round's diff** (`git diff <sha before the fix>..HEAD`, plus the full file for each finding it must check). It first marks each prior finding `fixed` (cite `file:line`), `not fixed`, or `no longer applies`. A resolved comment or the builder saying "fixed" is not evidence; the code is.
 3. Any `not fixed` → next round, skipping a fresh pass. All clear → one fresh pass for new findings **in this round's diff only**: the rest of the branch was already reviewed, and re-reading it costs as much as the first review.
-4. Append the round to `.plan/<slug>/review.md`.
+4. Append the round to `.plans/<slug>/review.md`.
 
 Minor findings never trigger a round by themselves. Batch them into the final review's single fix wave.
 

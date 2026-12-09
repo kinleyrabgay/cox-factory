@@ -6,6 +6,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ### Changed
 
+- **Plan folders are now `.plans/<slug>/`** (was `.plan/`), in every skill, agent and doc. `risk.mjs` and the evals leave both `.plans/` and an old `.plan/` out of the code count.
+
+### Changed
+
 - **Cheaper bug-fix fast lane**, from profiling a real run (43 Lead tool calls, a third of them overhead): the failing test's red output is saved to `evidence/red.txt` instead of being committed alone (pre-commit hooks reject red commits, and working around them cost 4 calls); all checks run in one call; lint debt in files the fix doesn't touch is noted, not investigated; test, fix and plan folder ship in one commit.
 - **Re-reviews cover only the fix.** A fix-loop round's reviewer gets the previous report and that round's diff, not the whole branch again; Minor-only findings get no second round in the fast lane.
 - A bug-fix test gets its own red commit only when the repo's hooks accept one (worker, build-slice, debug, bug-fix playbook).

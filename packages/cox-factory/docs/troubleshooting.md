@@ -50,7 +50,7 @@ Run `/blueprint lint`. It runs each command and reports which fail. Commands mus
 
 ### Where is the record of a run?
 
-`.plan/<issue>-<slug>/`: `plan.md` (goal, ACs, phases, test cases), `decisions.md` (every ruling and plan edit), `review.md` (review rounds) and `evidence/`.
+`.plans/<issue>-<slug>/`: `plan.md` (goal, ACs, phases, test cases), `decisions.md` (every ruling and plan edit), `review.md` (review rounds) and `evidence/`.
 
 ### Reporting a problem
 

@@ -636,8 +636,8 @@ describe('a goal across repos', () => {
     const webChanges = await runner.changes(goal.id);
     // The primary repo also carries the goal's plan folder (committed with the PR; the team's copy stays ignored).
     const webPaths = webChanges.files.map((f) => f.path);
-    expect(webPaths.filter((p) => !p.startsWith('.plan/'))).toEqual([`${webTask.id}.ts`]);
-    expect(webPaths.filter((p) => p.startsWith('.plan/')).map((p) => p.split('/').pop())).toEqual(['.gitignore', 'brief.md', 'decisions.md', 'plan.md', 'review.md']);
+    expect(webPaths.filter((p) => !p.startsWith('.plans/'))).toEqual([`${webTask.id}.ts`]);
+    expect(webPaths.filter((p) => p.startsWith('.plans/')).map((p) => p.split('/').pop())).toEqual(['.gitignore', 'brief.md', 'decisions.md', 'plan.md', 'review.md']);
     // The last commit is the plan record (no task), kept apart so reverting a task never touches the plan.
     expect(webChanges.groups.map((g) => g.taskId)).toEqual([webTask.id, null]);
     await waitFor(() => done.length === 1);

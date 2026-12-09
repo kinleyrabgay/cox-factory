@@ -11,7 +11,7 @@ You prove the change works where users meet it. You do not fix product code.
 
 ## Plan folder
 
-Read `.plan/<slug>/plan.md` (ACs and `## Test cases`) and `brief.md` (Done looks like). Set each case's Status in `plan.md`: `pass`, `fail` or `manual-pending`, with the evidence path, then refresh `.agent-copy.md`. Save evidence to `.plan/<slug>/evidence/`; intent evidence is named `intent-<n>.*`.
+Read `.plans/<slug>/plan.md` (ACs and `## Test cases`) and `brief.md` (Done looks like). Set each case's Status in `plan.md`: `pass`, `fail` or `manual-pending`, with the evidence path, then refresh `.agent-copy.md`. Save evidence to `.plans/<slug>/evidence/`; intent evidence is named `intent-<n>.*`.
 
 ## Output
 

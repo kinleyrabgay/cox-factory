@@ -99,9 +99,9 @@ describe('plan folder', () => {
   it('writes brief, plan, decisions and review, and ignores the agent copy', () => {
     const root = tmp();
     const dir = writePlanFolder(root, goal(), [task()]);
-    expect(path.relative(root, dir)).toBe(path.join('.plan', 'g-7-export-reports-as-csv'));
+    expect(path.relative(root, dir)).toBe(path.join('.plans', 'g-7-export-reports-as-csv'));
     for (const f of ['brief.md', 'plan.md', 'decisions.md', 'review.md', AGENT_COPY]) expect(fs.existsSync(path.join(dir, f))).toBe(true);
-    expect(fs.readFileSync(path.join(root, '.plan/.gitignore'), 'utf8')).toContain(AGENT_COPY);
+    expect(fs.readFileSync(path.join(root, '.plans/.gitignore'), 'utf8')).toContain(AGENT_COPY);
     const brief = fs.readFileSync(path.join(dir, 'brief.md'), 'utf8');
     expect(brief).toContain('## What I heard\nAdmins want a CSV');
     expect(brief).toContain('## Original\ni want csv export on reports pls');
@@ -129,14 +129,14 @@ describe('plan folder', () => {
     expect(personEdits(root, g)).toBeNull();
     expect(fs.readFileSync(path.join(dir, 'decisions.md'), 'utf8')).toMatch(/Plan edit \(by the person, applied\): \+ Add a button in the toolbar/);
     const folder = readPlanFolder(root, g);
-    expect(folder.path).toBe('.plan/g-7-export-reports-as-csv');
+    expect(folder.path).toBe('.plans/g-7-export-reports-as-csv');
     expect(folder.files['plan.md']).toContain('T-2 built');
   });
 
   it('keeps the folder when the title changes, and refuses edits before a plan exists', () => {
     const root = tmp();
     writePlanFolder(root, goal(), []);
-    expect(planDir(root, goal({ title: 'Something else' }))).toBe(path.join(root, '.plan', 'g-7-export-reports-as-csv'));
+    expect(planDir(root, goal({ title: 'Something else' }))).toBe(path.join(root, '.plans', 'g-7-export-reports-as-csv'));
     expect(() => savePlan(tmp(), goal(), 'x')).toThrow(/no plan folder/);
   });
 

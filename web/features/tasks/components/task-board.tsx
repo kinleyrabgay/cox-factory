@@ -130,7 +130,7 @@ export function TaskBoard() {
 
         {current && goalTab === GoalTab.Plan ? (
           <div className="px-5 py-4">
-            {/* One place for the plan: the Planner's approach (editable), then the committed .plan/ folder. */}
+            {/* One place for the plan: the Planner's approach (editable), then the committed .plans/ folder. */}
             <div className="mx-auto max-w-4xl space-y-4">
               {current.plan && <PlanSection goal={current} />}
               <ErrorBoundary label="Plan" key={current.id}>
