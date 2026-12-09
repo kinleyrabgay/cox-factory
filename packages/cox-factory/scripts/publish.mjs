@@ -25,7 +25,8 @@ import { fileURLToPath } from 'node:url';
 const PKG = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_REPO = 'https://github.com/kinleyrabgay/cox-factory.git';
 /** Strings that must never reach the public repo (case-insensitive). Client names go in the local deny file. */
-export const DEFAULT_DENY = ['/Users/', '/home/'];
+// Built from parts so this line doesn't match its own scan.
+export const DEFAULT_DENY = ['/' + 'Users/', '/' + 'home/'];
 export const DENY_FILE = path.join(os.homedir(), '.config', 'cox-factory', 'deny');
 
 /** Lines of the local deny file, without blanks and # comments. */
