@@ -4,6 +4,17 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-09
+
+### Fixed
+
+- **Guard bypasses closed.** `rm -rf ${HOME}` (braced variables), `timeout -s KILL 5 rm -rf /` (option values), `rm -rf ./*` at the project root, a `git push origin main` hidden after a heredoc inside `$(…)`, and `.env.development.local`-style files are now caught. `git checkout -f` and `git switch -f` / `--discard-changes` ask first, like `git checkout .`.
+- **Guard false positives.** Commit messages, PR titles and bodies, grep/rg/sed/awk patterns and jq filters are no longer read as file paths, so `git commit -m "document .env setup"` and `jq '.key' file.json` are allowed. Real secret-file arguments and redirects stay blocked.
+- **Blueprint lists** work without indented dashes, and globs support `{a,b}` (`src/**/*.{ts,tsx}`), in both the guard and `risk.mjs`. Before, such `protected`, `generated`, `security_paths` and `high_risk_paths` entries were silently ignored.
+- **`risk.mjs`** sees new dotfiles (`.github/workflows/*`, `.env.*`) and delete-only changes (removing `src/auth/login.ts` now needs the security pass), works with `diff.noprefix` set, uses `origin/<base>` when the base branch isn't local, and fails loudly instead of reporting an empty, safe-looking diff when git fails.
+- `scripts/install.mjs` stops with a clear message on an unparseable `settings.json` instead of replacing it. Evals see renamed files by their real paths, so a forbidden-path rename is no longer scored as a pass.
+- `/cox-lite` uses the review skill's severity names (Critical / Important) and keeps `.agent-copy.md`, so your edits to its `plan.md` are detected like in `/cox-mode`.
+
 ## [0.4.1] - 2026-12-09
 
 ### Added
