@@ -9,7 +9,7 @@
       "name": "cox",
       "source": "./",
       "description": "Developers and QA: /cox:mode software factory, /cox:lite short cycle, /blueprint project rules, /tasks, and QA skills with a real browser.",
-      "version": "0.6.1"
+      "version": "0.7.0"
     },
     {
       "name": "cox-ba",

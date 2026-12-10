@@ -12,7 +12,7 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757.svg)](docs/installation.md)
-[![Version](https://img.shields.io/badge/version-0.5.0-0e9a9a.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.0-0e9a9a.svg)](CHANGELOG.md)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Stacks](https://img.shields.io/badge/stacks-Angular%20%7C%20React%20%7C%20Next.js%20%7C%20Flutter%20%7C%20Node%20%7C%20Python-555.svg)](docs/blueprint.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -52,6 +52,8 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 | 🗣️ **Readback** | Dump a rough idea in your own words. `/readback` repeats it back as a clear goal, the need behind it, what done looks like and the assumptions it made, and waits for your yes. `/cox:mode` does this by itself when your request is a raw dump. |
 | ⚡ **Two speeds** | `/cox:mode` runs the full pipeline for features, unclear tickets and risky code. `/cox:lite` is the short cycle for small, clear work (a modal and its wiring): one plan stop, the Lead builds, one review, and the security passes `risk.mjs` asks for still run. |
 | 🚪 **One entry point** | `/cox:mode <anything>`: a build goes to a playbook; a request for setup, tasks, Sentry, test cases, a regression run, a bug report, a UI audit, a PR review or teaching goes to that skill. |
+| 🧠 **A model per role** | Big models where judgement matters (scout, planner, builder, reviewer, security, adversary), sonnet for QA, haiku for the `cox-writer` that drafts the PR and docs. Change any of them with `models:` in your blueprint. See [Agents](#-agents). |
+| 🪟 **A pane per worker** | Turn on Claude Code agent teams and each agent opens in its own tmux or iTerm2 pane. See [troubleshooting](docs/troubleshooting.md#workers-dont-get-their-own-tmux-pane). |
 | 🧭 **11 playbooks** | bug-fix, feature, wayfinder, ui, refactor, perf, quick, triage, babysit, autonomous, investigate. Picked from your words. |
 | 📐 **Blueprint** | `.cox/blueprint/` holds your architecture, rules, commands and proof surfaces. `/cox:setup` drafts it from your repo, and **every skill loads it first**, even when you call one on its own. |
 | 🧩 **8 stack presets** | Angular, React, Next.js, React Native, Flutter, Node API, Python, generic. Sensible defaults before you write a blueprint. |
@@ -373,7 +375,7 @@ cox-factory/
 │   ├── readback/ plan/ build-slice/ debug/ review/ prove/ security-pass/   role skills
 │   ├── tasks/ sentry-triage/ sentry-fix/ pr-review/ babysit-pr/ investigate/ triage/ teach-me/
 │   └── test-cases/ regression/ ui-audit/ bug-report/                     QA skills
-├── agents/                the 7 agents
+├── agents/                the 8 agents
 ├── hooks/                 guard.mjs (PreToolUse) · session-start.mjs · hooks.json · README.md
 ├── ba/                    the cox-ba plugin: its own skills, agent, README and CHANGELOG
 ├── scripts/

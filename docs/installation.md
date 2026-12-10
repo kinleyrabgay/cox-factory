@@ -80,7 +80,7 @@ What it writes:
 ```
 your-project/.claude/
   skills/mode/      skills/readback/      skills/blueprint/
-  agents/cox-*.md       (7 agents)
+  agents/cox-*.md       (8 agents)
   hooks/cox-guard.mjs
   settings.json         (adds one PreToolUse hook; your existing settings are kept, a .bak copy is made)
 ```
