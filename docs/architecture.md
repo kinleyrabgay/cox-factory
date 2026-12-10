@@ -108,6 +108,7 @@ flowchart LR
     kind -- "compare with Figma" --> ua["ui-audit"]
     kind -- "someone's PR · teach me" --> other["pr-review · teach-me"]
     kind -- "a build" --> pb["playbook<br/>bug-fix · feature · wayfinder · ui · refactor<br/>perf · quick · triage · babysit · autonomous · investigate"]
+```
 
 ## Pipeline
 
