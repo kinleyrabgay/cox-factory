@@ -163,6 +163,8 @@ Not every task needs a planner, a builder per task and three review rounds. `/co
 
 **Your branches.** Both modes work on the branch you run them from and never create or switch one. For parallel work, make a worktree per task (`git worktree add ../app-912 -b feat/912`) and run the factory in each.
 
+**Small bugs take the fast lane.** A bug with a clear symptom in one area runs as `bug-fix · fast lane`: no scout, planner, builder or QA agents, and no plan stop. Repro, a `Confirmed` root cause, the failing test first, your checks, one independent review and every pass `risk.mjs` asks for still run. The plan folder is just `plan.md` and `evidence/`, and a second review round runs only for a Critical finding or a spec or intent ❌. An unconfirmed cause, a fix that spreads, or money, auth or data-loss code sends it back to the full pipeline.
+
 Lite checks its own size before it starts: more than one area, a new data model or API contract, or money, auth or data-loss code, and it asks to switch to `/cox:mode`. After the build, `risk.mjs` reports `lite: false` when the diff outgrew it.
 
 ### The ten rules every run follows

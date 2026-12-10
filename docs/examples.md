@@ -81,6 +81,14 @@ proof   ✔ repro passes · ✔ lint · ✔ 412/412 tests · ✔ build
 
 Usually no questions at all until the PR.
 
+### Small bug: the fast lane
+
+```
+/cox:mode bug-fix the "out of stock" badge shows on every product in the cart, not just the empty one
+```
+
+A clear symptom in one area runs as `bug-fix · fast lane`. The Lead reproduces it, confirms the cause, writes the failing test, fixes, runs your checks and gets one independent review, with no other agents and no plan stop. The PR carries a short `plan.md` and `evidence/` (red test output, checks, risk, diff). If `risk.mjs` finds money, auth or data-loss code, or the cause stays `Likely`, it leaves the fast lane and runs the full pipeline.
+
 ### Bug that is hard to reproduce
 
 ```
