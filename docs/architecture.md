@@ -34,6 +34,7 @@ flowchart LR
             qa["cox-qa"]
             security["cox-security"]
             adversary["cox-adversary"]
+            writer["cox-writer"]
         end
         guard["guard.mjs<br/>PreToolUse hook"]
     end
@@ -133,7 +134,8 @@ flowchart TD
     sec --> final{"Final review<br/>spec · quality · intent"}
     interrogate --> final
     final -- "intent ✖" --> ask{{"⛔ one question:<br/>brief or build?"}}
-    final -- "✔" --> pr["PR opens with the brief"]
+    final -- "✔" --> docs["Docs<br/>PR body + doc changes (writer)"]
+    docs --> pr["PR opens with the brief"]
     pr --> merge(["👤 you merge"])
 
     edits[/"Your edits to plan.md"/] -. "checked before every stage" .-> build

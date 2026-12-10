@@ -19,8 +19,8 @@ Triggers on: spec ❌, any Critical or Important finding, or a "cannot verify fr
 
 | Round | Who fixes | Model |
 |---|---|---|
-| 1–3 | a fresh builder, given only the findings to fix | same tier |
-| 4–5 | a fresh builder | one tier up |
+| 1–3 | a fresh builder, given only the findings to fix | the builder's model (`models.builder`, else opus) |
+| 4–5 | a fresh builder | one tier up (haiku → sonnet → opus); already opus: opus, with a brief that names the failed fixes |
 | after 5 | nobody: park each open finding with a ruling | |
 
 Each round:

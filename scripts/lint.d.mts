@@ -6,4 +6,7 @@ export function topScalar(yaml: string, key: string): string | undefined;
 export function hasBlock(yaml: string, key: string): boolean;
 export function readRules(yaml: string): LintRule[];
 export function readMirror(yaml: string): [string, string][];
+export function readModels(yaml: string): [string, string][];
+export const MODEL_ROLES: string[];
+export function isModel(model: string): boolean;
 export function lint(root: string): LintIssue[];

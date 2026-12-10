@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { hasBlock, lint, readMirror, readRules, topScalar } from '../scripts/lint.mjs';
+import { hasBlock, isModel, lint, readMirror, readModels, readRules, topScalar } from '../scripts/lint.mjs';
 
 const YAML = `version: 1
 stack: react   # comment
@@ -24,6 +24,11 @@ protected:
   - package.json
 mirror:
   hook: src/missing.ts
+models:
+  planner: opus   # thinks
+  writer: haiku
+  builder: gpt-5
+  painter: sonnet
 `;
 
 function repo(files: Record<string, string>) {
@@ -48,6 +53,9 @@ describe('cox-factory lint script', () => {
       { level: 'warn' },
     ]);
     expect(readMirror(YAML)).toEqual([['hook', 'src/missing.ts']]);
+    expect(readModels(YAML)).toEqual([['planner', 'opus'], ['writer', 'haiku'], ['builder', 'gpt-5'], ['painter', 'sonnet']]);
+    expect(['opus', 'sonnet', 'haiku', 'inherit', 'claude-sonnet-5-5'].every(isModel)).toBe(true);
+    expect(['gpt-5', 'Opus', 'big', ''].some(isModel)).toBe(false);
   });
 
   it('reports a missing blueprint', () => {
@@ -71,6 +79,8 @@ describe('cox-factory lint script', () => {
         'error rule #3: no `id`.',
         'error rule #3: no `rule` text.',
         'warn mirror.hook "src/missing.ts" does not exist.',
+        'error models.builder: "gpt-5" is not a model. Use opus, sonnet, haiku, inherit or a full model id.',
+        expect.stringMatching(/^error models\.painter: unknown role/),
         'error must be a JSON object.',
         expect.stringMatching(/^error looks like it contains a token/),
       ]),
@@ -79,7 +89,7 @@ describe('cox-factory lint script', () => {
   });
 
   it('passes a complete setup', () => {
-    const ok = YAML.replace(/  - id: ARCH-1\n    level: maybe\n    rule: Dup.\n  - level: warn\n/, '').replace('src/missing.ts', 'package.json');
+    const ok = YAML.replace(/  - id: ARCH-1\n    level: maybe\n    rule: Dup.\n  - level: warn\n/, '').replace('src/missing.ts', 'package.json').replace(/  builder: gpt-5\n  painter: sonnet\n/, '');
     const dir = repo({ 'package.json': '{}', '.cox/blueprint/blueprint.yaml': ok, '.cox/blueprint/ARCHITECTURE.md': '#', '.cox/blueprint/PRODUCT.md': '#', '.cox/links.json': '{"github":{"repo":"a/b"}}' });
     expect(lint(dir)).toEqual([]);
   });

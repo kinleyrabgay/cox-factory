@@ -105,6 +105,8 @@ If the change shows on screen and the blueprint has a UI `surface`: one capture 
 
 `git diff <base> > .plans/<slug>/evidence/diff.patch`, then start **one** fresh `cox-reviewer`. Its brief, and nothing else from your context: `Read <mode skill folder>/worker.md first. Method: <plugin>/skills/review/SKILL.md.` + the goal, the ACs and test cases, the rule ids in play, the mirror files, the diff file, and "final review: spec, quality and intent verdicts".
 
+- Pass `model` on every agent you start: the blueprint's `models.<role>` (`reviewer`, `security`, `adversary`), else opus.
+- Agent teams on (`echo "${CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS:-0}"` prints `1`): name each agent you start (`reviewer-r1`, `security`, `adversary-1`) so it opens in its own pane, as `../mode/references/delegation.md` ("Own panes") describes. Otherwise start it as a subagent.
 - Fix its findings yourself and run the checks again.
 - Rounds left and a Critical or Important finding was open → next round gets the previous report and **only the fix diff** (`git diff <round-start>`), per `../mode/references/fix-loop.md`. Minor-only findings get no next round.
 - Rounds used up with something still open → park it under `## Rulings` with its reason, and list it in the reply.

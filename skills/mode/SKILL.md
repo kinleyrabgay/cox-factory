@@ -89,6 +89,7 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 | Security | `cox-security` agent | exploitable findings in the diff only | when `risk.mjs` says `security`; findings → back to Build |
 | Interrogate | `cox-adversary` ×2–3 | only findings proven by a run | when `risk.mjs` says `adversary` (money, auth, data loss) or complexity is H |
 | Final review | `cox-reviewer` | whole-branch review with three verdicts: spec, quality and **intent** (does it solve what `brief.md` says?); one fix wave | intent ❌ → one question |
+| Docs | `cox-writer` agent | the PR body file and the docs the change needs (README, `docs/`, CHANGELOG), from the plan, diff and evidence; you check every claim against the evidence | skip when no doc changes and the PR body is a follow-up line |
 | Ship | Lead | commits on the current branch, PR or the open PR updated (`references/pr-body.md`) | stop before merge |
 
 **Risk is computed, not judged.** After the build, run `node <this folder>/risk.mjs <base>`. It reads the diff and the blueprint's `security_paths` / `high_risk_paths` and prints whether the change needs the security pass, the adversary pass, and whether it fits the bug-fix fast lane. Do what it says. A ruling may **add** a pass it did not ask for; it may never skip one it did. Put its output in `evidence/risk.json`.
@@ -113,7 +114,7 @@ Also stop for a product or preference choice no experiment or test can settle. A
 
 ## 5. Delegation
 
-Fresh agent per job, briefed with only what it needs: `worker.md` first, then its method skill, the goal, the task, the plan folder, the rules in play and the done condition. Reviewers get the diff as a file from the base you recorded. Read `references/delegation.md` before starting the first agent, and again after compaction.
+Fresh agent per job, briefed with only what it needs: `worker.md` first, then its method skill, the goal, the task, the plan folder, the rules in play and the done condition. Each role runs on the model the blueprint's `models:` sets, else its default (big models for scout, planner, builder, reviewer, security, adversary; smaller for QA and the writer). Reviewers get the diff as a file from the base you recorded. Read `references/delegation.md` before starting the first agent, and again after compaction.
 
 ## 6. The plan folder
 

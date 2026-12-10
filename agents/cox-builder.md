@@ -1,7 +1,7 @@
 ---
 name: cox-builder
 description: Implements one task from a Cox factory plan in vertical slices - failing test at an agreed seam, minimal code following the blueprint and its mirror files, then the blueprint commands - and reports with evidence. One fresh builder per task.
-model: sonnet
+model: opus
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 ---
 

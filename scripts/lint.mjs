@@ -44,12 +44,24 @@ export function readRules(yaml) {
   return rules;
 }
 
-/** `mirror:` entries as [name, path]. */
-export function readMirror(yaml) {
-  const m = yaml.match(/^mirror\s*:\s*\n((?:[ \t]+.*\n?)*)/m);
+/** `key: value` entries of a top-level block, as [name, value]. */
+function readPairs(yaml, key) {
+  const m = yaml.match(new RegExp(`^${key}\\s*:\\s*\\n((?:[ \\t]+.*\\n?)*)`, 'm'));
   if (!m) return [];
   return [...m[1].matchAll(/^\s+([\w-]+)\s*:\s*['"]?([^'"#\n]+?)['"]?\s*(#.*)?$/gm)].map((x) => [x[1], x[2].trim()]);
 }
+
+/** `mirror:` entries as [name, path]. */
+export const readMirror = (yaml) => readPairs(yaml, 'mirror');
+
+/** `models:` entries as [role, model]. */
+export const readModels = (yaml) => readPairs(yaml, 'models');
+
+/** Roles `models:` may set, one per factory agent. */
+export const MODEL_ROLES = ['scout', 'planner', 'builder', 'reviewer', 'qa', 'security', 'adversary', 'writer'];
+
+/** A model alias Claude Code knows, `inherit`, or a full model id such as claude-sonnet-5-5. */
+export const isModel = (m) => /^(opus|sonnet|haiku|fable|inherit)$/.test(m) || /^claude-[a-z0-9-]+$/.test(m);
 
 function trackedFiles(root) {
   try {
@@ -105,6 +117,10 @@ export function lint(root) {
     }
     for (const [name, p] of readMirror(yaml)) {
       if (!fs.existsSync(path.join(root, p))) add('warn', where, `mirror.${name} "${p}" does not exist.`);
+    }
+    for (const [role, model] of readModels(yaml)) {
+      if (!MODEL_ROLES.includes(role)) add('error', where, `models.${role}: unknown role. Use one of ${MODEL_ROLES.join(', ')}.`);
+      else if (!isModel(model)) add('error', where, `models.${role}: "${model}" is not a model. Use opus, sonnet, haiku, inherit or a full model id.`);
     }
     if (!fs.existsSync(path.join(cox, 'blueprint', 'ARCHITECTURE.md'))) add('warn', '.cox/blueprint/ARCHITECTURE.md', 'missing.');
     if (!fs.existsSync(path.join(cox, 'blueprint', 'PRODUCT.md'))) add('warn', '.cox/blueprint/PRODUCT.md', 'missing.');

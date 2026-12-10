@@ -16,6 +16,8 @@ Commit on the current branch; never create or switch branches (the person owns t
 
 ## The PR
 
+In `/cox:mode`, the `cox-writer` agent drafts this (and any doc changes) into a file; you check each claim against `evidence/` before using it. In `/cox:lite` and the bug-fix fast lane you write it yourself.
+
 If the repo has a PR template (`.github/PULL_REQUEST_TEMPLATE.md` or the blueprint's `pr.template`), fill it. Otherwise use this, 40 lines at most, empty headings dropped:
 
 ```markdown

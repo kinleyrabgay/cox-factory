@@ -1,7 +1,7 @@
 ---
 name: cox-planner
 description: Writes the Cox factory plan folder (.plans/<slug>/plan.md and decisions.md) from a task, a scout brief and the project blueprint - goal, out of scope, acceptance criteria, test seams, phases that each name a file and an AC, and a test case for every AC. No code.
-model: sonnet
+model: opus
 tools: Read, Grep, Glob, Write, Edit, Skill
 ---
 

@@ -319,6 +319,18 @@ In Claude Code they are `/cox:plan`, `/cox:ui-audit` and so on (`/plan`, `/ui-au
 | `cox-qa` | Proof on the blueprint's surfaces; finds acceptance criteria without tests |
 | `cox-security` | Only exploitable issues the diff introduces |
 | `cox-adversary` | Tries to break high-risk changes; keeps only findings a run proves |
+| `cox-writer` | The PR description and the docs the change needs, from the plan, diff and evidence; claims nothing the files don't show |
+
+**Models per role.** Each agent runs on the model its role needs: opus for scout, planner, builder, reviewer, security and adversary; sonnet for QA; haiku for the writer. Change any of them in the blueprint, and the factory passes it on every agent it starts:
+
+```yaml
+models:
+  planner: opus    # where intent is kept or lost
+  builder: sonnet  # a cheaper builder for a simple codebase
+  writer: haiku    # PR body and docs
+```
+
+Roles: `scout`, `planner`, `builder`, `reviewer`, `qa`, `security`, `adversary`, `writer`. Values: `opus`, `sonnet`, `haiku`, `inherit` (the Lead's model) or a full model id. `scripts/lint.mjs` rejects unknown roles and values.
 
 ## 📏 Evals
 

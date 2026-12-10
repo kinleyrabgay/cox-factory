@@ -60,6 +60,10 @@ git:    { base: main }   # runs work on your current branch; the factory never c
 commit: { style: conventional, scopes: [ui, api, invoices] }
 pr:     { template: .github/PULL_REQUEST_TEMPLATE.md, draft: false }
 tracker: github
+
+models:               # optional: the model each factory role runs on
+  builder: sonnet     # roles: scout planner builder reviewer qa security adversary writer
+  writer: haiku       # values: opus | sonnet | haiku | inherit | a full model id
 ```
 
 Full annotated template: [`skills/blueprint/templates/blueprint.yaml`](../skills/blueprint/templates/blueprint.yaml).
@@ -157,6 +161,8 @@ rules: [ARCH-1, MONEY-1]
 | Builder | only the rules and areas for the paths it touches; `commands` after every slice |
 | Reviewer | all rules in play: every finding cites a rule id |
 | QA | `surfaces`, `commands.dev`, `commands.e2e` |
+| Writer | the plan folder, diff and evidence; the doc files the Lead names |
+| The Lead | `models`: the model it passes to each role's agent (defaults: opus for scout, planner, builder, reviewer, security, adversary; sonnet for QA; haiku for the writer) |
 | Guard hook | `protected` (ask first), `generated` (blocked), `git.base` (no pushes to it) |
 | `risk.mjs` | `security_paths` and `high_risk_paths`: a change touching them always gets the security or adversary pass, whatever the agent thinks of it |
 

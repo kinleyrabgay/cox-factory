@@ -70,6 +70,13 @@ mirror:
   hook: src/features/invoices/api/useInvoices.ts
   test: src/features/invoices/api/useInvoices.test.ts
 
+# Optional: the model each factory role runs on (opus | sonnet | haiku | inherit | a full model id).
+# Leave a role out to keep its default: opus for scout, planner, builder, reviewer, security, adversary;
+# sonnet for qa; haiku for writer (PR body and docs).
+models:
+  qa: sonnet
+  writer: haiku
+
 git:
   base: main          # the factory works on whatever branch you run it from; it never creates one
 commit:

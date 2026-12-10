@@ -30,6 +30,29 @@ echo '{"tool_name":"Bash","tool_input":{"command":"git push origin main"}}' | no
 
 It should print a `cox-factory guard:` message and `exit=2`.
 
+### Workers don't get their own tmux pane
+
+By default the factory's agents (scout, builders, reviewers, QA) are **subagents**: they run inside your Claude Code session and show as background agents in the list under the prompt, never as panes. Only Claude Code **agent teams** open a pane per worker. To turn them on, add this to `~/.claude/settings.json` and restart Claude Code inside tmux (or iTerm2):
+
+```json
+{
+  "env": { "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1" },
+  "teammateMode": "auto"
+}
+```
+
+With that set, `/cox:mode` and `/cox:lite` give each agent a name (`builder-t1`, `reviewer-t1-r2`, `qa`), so each one starts as a teammate in its own split pane. `"auto"` uses panes inside tmux or iTerm2 and runs teammates in-process elsewhere; `"tmux"` forces tmux.
+
+Worth knowing:
+
+- Agent teams are an experimental Claude Code feature. Each teammate is a separate Claude instance, so a run costs more tokens; the factory keeps at most 5 alive at once.
+- Teammates get only their brief, never the Lead's conversation, which is how the factory briefs agents anyway.
+- Permission prompts from teammates show in the Lead's pane. `/resume` does not bring back in-process teammates.
+- A run that already started keeps using subagents. Teams never start under `claude -p`, so evals and CI are unaffected.
+- Panes left behind after the Lead exits: close them, or kill the `claude-swarm` tmux session.
+
+Details: [Claude Code agent teams](https://code.claude.com/docs/en/agent-teams).
+
 ### It asks too many questions
 
 After plan approval it should only stop for the four reasons in the README. If it stops for things it could decide, check your blueprint does not contain rules like "always ask before…" for reversible choices, and say "use rulings, don't ask" in your prompt.

@@ -4,7 +4,16 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- **Choose the model for each role.** A `models:` block in the blueprint sets the model per role (`scout`, `planner`, `builder`, `reviewer`, `qa`, `security`, `adversary`, `writer`): `opus`, `sonnet`, `haiku`, `inherit` or a full model id. The Lead passes it on every agent it starts, so it wins over the agent file and over `CLAUDE_CODE_SUBAGENT_MODEL`. `scripts/lint.mjs` rejects unknown roles and values.
+- **`cox-writer`**, a small-model agent (haiku) that drafts the PR description and the docs a change needs from the plan, diff and evidence, in a new Docs stage before Ship. The Lead checks its claims against the evidence.
+
+- **A pane per worker, when you want one.** With Claude Code's agent teams turned on (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, `teammateMode: "auto"`), `/cox:mode` and `/cox:lite` name each agent (`builder-t1`, `reviewer-t1-r2`, `qa`) so it runs as a teammate in its own tmux or iTerm2 pane, at most 5 at a time. Without it, agents stay subagents as before. Setup and caveats: [troubleshooting](docs/troubleshooting.md#workers-dont-get-their-own-tmux-pane).
+
 ### Changed
+
+- The planner and builder now default to opus (were sonnet): planning is where intent is kept, and a weaker builder cost review rounds. Set `models.builder: sonnet` in the blueprint to go back. The fix loop's tier-up goes haiku → sonnet → opus.
 
 - **Cheaper small bug fixes.** The bug-fix fast lane is chosen at the route line and reads nothing beyond its own section; its plan folder is just `plan.md` (written once, at ship) and `evidence/`; and a second review round runs only for a Critical finding or a spec or intent ❌, with Important fixes proven by a test or the re-run checks. Reproduce, confirmed cause, red test, checks, one independent review and every pass `risk.mjs` asks for all stay.
 
