@@ -12,7 +12,7 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757.svg)](docs/installation.md)
-[![Version](https://img.shields.io/badge/version-0.7.0-0e9a9a.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.1-0e9a9a.svg)](CHANGELOG.md)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Stacks](https://img.shields.io/badge/stacks-Angular%20%7C%20React%20%7C%20Next.js%20%7C%20Flutter%20%7C%20Node%20%7C%20Python-555.svg)](docs/blueprint.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)

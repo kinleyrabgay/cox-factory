@@ -49,7 +49,7 @@ Worth knowing:
 - Teammates get only their brief, never the Lead's conversation, which is how the factory briefs agents anyway.
 - Permission prompts from teammates show in the Lead's pane. `/resume` does not bring back in-process teammates.
 - A run that already started keeps using subagents. Teams never start under `claude -p`, so evals and CI are unaffected.
-- Panes left behind after the Lead exits: close them, or kill the `claude-swarm` tmux session.
+- A finished teammate goes idle and keeps its pane until it is shut down. The Lead shuts each one down after reading its report and shuts all of them down before its final reply. If idle panes are still there, tell the Lead "shut down all teammates". Panes left after the Lead exits: close them, or kill the `claude-swarm` tmux session.
 
 Details: [Claude Code agent teams](https://code.claude.com/docs/en/agent-teams).
 

@@ -4,6 +4,12 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-11
+
+### Fixed
+
+- Agent-team panes no longer stay open and idle after a run: the Lead shuts each teammate down once it has read the report, and shuts all of them down before its final reply (`/cox:mode`, `/cox:lite`, the bug-fix fast lane).
+
 ## [0.7.0] - 2026-12-10
 
 Pick the model for each role, a small-model writer for PR text and docs, a tmux pane per worker, and cheaper small bug fixes.
@@ -181,7 +187,8 @@ First public release.
 - `scripts/install.mjs` for project or global installs with short command names.
 - Docs: installation, getting started, examples, writing a blueprint, troubleshooting.
 
-[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/kinleyrabgay/cox-factory/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/kinleyrabgay/cox-factory/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.5.0...v0.6.0

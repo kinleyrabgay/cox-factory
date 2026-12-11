@@ -31,5 +31,7 @@ Plain subagents run inside your session and never get a terminal pane of their o
 - `1` → give every agent you start a short unique `name` with its role and task: `scout`, `planner`, `builder-t1`, `reviewer-t1-r2`, `qa`, `security`, `adversary-2`. A named agent starts as a teammate, which opens in its own pane when Claude Code runs inside tmux or iTerm2 (`teammateMode: "auto"`).
 - The brief is the same, and it must stand alone: a teammate gets only its brief and the project, never your history. Builder ≠ reviewer still holds: a reviewer is always a new teammate, never a builder you message again.
 - Read a teammate's result when it reports back, exactly as a subagent's. Its report is still not evidence; the diff and command output are.
-- Keep at most 5 teammates alive at once. When a worker's job is done, ask it to shut down before starting the next wave.
+- A teammate that finishes does not exit: it goes idle and keeps its pane. As soon as you have read its report, shut it down: `SendMessage` to its name with the message `{"type": "shutdown_request"}`. It approves and its pane closes. If it is still there after its next turn, stop it with `TaskStop` and its name.
+- Keep at most 5 teammates alive at once, and shut the finished ones down before starting the next wave.
+- **Before the final reply, shut down every teammate you started** (and any left from an earlier step), even after a failure or a stop. A run that ends with idle panes isn't finished.
 - Teammates can't start teammates of their own, and permission prompts from them appear in your pane. Under `claude -p` (evals, CI) teams never start, so the run uses subagents.

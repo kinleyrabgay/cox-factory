@@ -122,6 +122,8 @@ One folder per goal at `.plans/<issue>-<slug>/` (no issue: `.plans/<slug>/`), co
 
 ## 7. Final reply
 
+Agent teams on: shut down every teammate first (`references/delegation.md`, "Own panes"), so no idle pane outlives the run.
+
 ```
 Goal:     <one sentence>
 Playbook: <name> · <size>

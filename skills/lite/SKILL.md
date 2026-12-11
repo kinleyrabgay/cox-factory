@@ -118,6 +118,8 @@ One shell call: `git add` the change, its tests and `.plans/<slug>/`, and commit
 
 ## Reply
 
+Agent teams on: first shut down every teammate you started (`SendMessage` to its name with `{"type": "shutdown_request"}`; `TaskStop` if it stays), so no idle pane is left behind.
+
 ```
 Goal:     <one sentence>
 Mode:     cox:lite[ · follow-up on #<n>] · <files> files · <lines> lines · rounds <used>/<N>
