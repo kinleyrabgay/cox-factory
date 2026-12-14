@@ -13,15 +13,28 @@ The `cox-reviewer` gets four things and nothing more:
 
 It returns two verdicts, both required: **spec** (does it do what the task and ACs say, nothing more, nothing less) and **quality** (blueprint rules, tests at seams, simplicity, no dead code). Each finding has an id, a severity (Critical, Important, Minor), the rule or AC it breaks, and `file:line`.
 
+## Which tasks get a task review
+
+Every line of the branch is reviewed once, in the final review. A task review is an extra, earlier look, for the tasks where a late catch costs the most:
+
+- the task that lands the **data shape** (the types, state machine, table or schema later tasks build on): a wrong shape found at the end means rebuilding every task on top of it;
+- a task that touches the blueprint's `high_risk_paths` or `security_paths`;
+- a task the plan marks `review: task` for another stated reason;
+- a task whose builder reported `DONE_WITH_CONCERNS`, a deviation, or files changed outside the plan.
+
+The planner marks the first three in `## Waves`; you add the fourth from the report. Any other task: read its report against the diff (`git diff --stat` and the `Ran:` lines; a report is not evidence), write `Task <n>: complete (… , final review)` in the ledger and go on. A ruling may add a task review; it may not drop one this list asks for.
+
+Tasks later in the plan that depend on a reviewed task wait for its review to clear. Tasks that do not depend on it go on.
+
 ## The loop
 
 Triggers on: spec ❌, any Critical or Important finding, or a "cannot verify from diff" item you confirm is a real gap.
 
 | Round | Who fixes | Model |
 |---|---|---|
-| 1–3 | a fresh builder, given only the findings to fix | the builder's model (`models.builder`, else opus) |
-| 4–5 | a fresh builder | one tier up (haiku → sonnet → opus); already opus: opus, with a brief that names the failed fixes |
-| after 5 | nobody: park each open finding with a ruling | |
+| 1–2 | a fresh builder, given only the findings to fix | the builder's model (`models.builder`, else opus) |
+| 3 | a fresh builder | one tier up (haiku → sonnet → opus); already opus: opus, with a brief that names the failed fixes |
+| after 3 | nobody: park each open finding with a ruling | |
 
 Each round:
 
@@ -30,12 +43,28 @@ Each round:
 3. Any `not fixed` → next round, skipping a fresh pass. All clear → one fresh pass for new findings **in this round's diff only**: the rest of the branch was already reviewed, and re-reading it costs as much as the first review.
 4. Append the round to `.plans/<slug>/review.md`.
 
-Minor findings never trigger a round by themselves. Batch them into the final review's single fix wave.
+Minor findings never trigger a round by themselves. Batch them into the verify stage's fix wave.
 
 ## Breaker
 
 The same finding `not fixed` twice in a row means the premise is wrong. Stop fixing. Write down the shared assumption behind the failed fixes and test it directly before another attempt.
 
-## Final review
+## Verify
 
-After the last task: one whole-branch review against the plan, the ACs and the blueprint, plus the **intent** verdict: does the result solve what `brief.md` says? An intent ❌ goes back to the person as one question before any fix (the brief may need to change, not the code), unless the gap is plainly a build mistake. One fix wave. Anything left is parked with a ruling and listed in the PR under Tradeoffs.
+After the last wave is green and committed, every remaining check reads the same frozen code, so they run at the same time.
+
+1. Freeze: record `HEAD`, write the diff file once (`git diff -U10 <run base>..HEAD`, with the log and stat on top), run `risk.mjs`.
+2. Start together, in one message:
+   - `cox-qa`: proof on the blueprint surfaces, a status for every test case, the gap check;
+   - the **final review**, one `cox-reviewer`: the whole branch against the plan, the ACs and the blueprint, plus the **intent** verdict: does the result solve what `brief.md` says? It gets `review.md`, so it knows what the task reviews already settled;
+   - `cox-security`, when `risk.mjs` says `security`;
+   - `cox-adversary` ×2–3, when `risk.mjs` says `adversary` or complexity is H.
+3. None of them changes product code or tests: QA and the adversaries write only under `.plans/<slug>/evidence/` (each adversary in its own `evidence/adversary-<n>/`), the reviewer and the security pass write nothing. Only QA edits `plan.md` (test case statuses).
+4. **A big diff gets two final reviewers.** Over about 600 changed lines (not counting `.plans/`, lockfiles and generated files), split the diff by area or wave into two files and start a reviewer on each, both with the full plan. Both return spec and quality for their half; the one that also gets the whole diff's stat and `brief.md` returns intent. A reviewer's attention per line is what catches things, and it thins out on a long diff.
+5. **One fix wave.** Collect every result: QA fails, review findings, security findings, adversary findings. Drop duplicates. An intent ❌ goes back to the person as one question before any fix (the brief may need to change, not the code), unless the gap is plainly a build mistake. Then fresh builders fix the rest: one builder per group of findings that share files, groups with no files in common together (`delegation.md`, "Build waves").
+6. **Re-check only what the fixes touch,** together:
+   - the reviewer: the loop above, on the fix diff, with the previous report;
+   - QA: the test cases whose code or tests the fix diff touches, and all blueprint `commands`;
+   - security: the fix diff, when it touches `security_paths` or fixed a security finding;
+   - `risk.mjs` again: a pass it asks for only now runs now.
+7. The loop's caps hold for the whole stage. Anything still open is parked with a ruling and listed in the PR under Tradeoffs.

@@ -118,10 +118,9 @@ Reads the history (`git log -S`, the PRs involved), runs `git bisect` between th
 /cox:mode add bulk price import from CSV to the pricing page, max 5000 rows
 ```
 
-⛔ Clarify: up to 5 questions, each with a recommended answer. Reply `defaults` or answer some.
-⛔ Approve: read `.plans/840-…/plan.md`, edit it if you like, reply `go`.
+⛔ Approve: read `.plans/840-…/plan.md`. It ends with up to 5 questions, each planned on a recommended answer. Answer some, edit the file if you like, or reply `go` to keep the defaults.
 
-Then builds in slices (test first), reviews every task, proves it on the blueprint's surfaces, runs a security pass and opens the PR.
+Then builds in slices (test first; tasks that share no files at the same time), reviews the risky tasks early, then all at once proves it on the blueprint's surfaces, reviews the whole branch and runs a security pass when the files call for one, fixes what those found, and opens the PR.
 
 ### Small feature, short cycle
 
@@ -263,5 +262,5 @@ Read-only. Traces the code with `file:line`, reads the commits and PRs behind it
 - **Say what done looks like** when it is not obvious: "under 1s", "same behavior", "works offline".
 - **Name constraints:** "no new dependencies", "don't touch the public API", "backend PR #77 is not deployed yet".
 - **Add "repro first"** for bugs you suspect are subtle.
-- **Answer `defaults`** to the clarify questions when the recommendations look right.
+- **Reply `go`** to keep the plan's recommended answers when they look right.
 - **Keep the blueprint current.** Most bad output traces back to a rule nobody wrote down. Run `/blueprint learn` after a few runs to turn repeated review findings into rules.

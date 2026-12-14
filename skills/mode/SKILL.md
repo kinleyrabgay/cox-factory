@@ -26,7 +26,7 @@ These hold in every playbook, for you and for every agent you start.
 6. **Tests at agreed seams, red before green, one vertical slice at a time.** No tautological or implementation-coupled tests.
 7. **Builder ≠ reviewer.** Review is done by a fresh agent that sees the brief, the report and the diff, never the builder's reasoning.
 8. **Rulings, not stalls; the person's edits win.** After plan approval, decide anything you can undo and log it in `decisions.md`: `Ruling: <what> — <why> — <cost if wrong>`. Keep going. Before every stage, check whether `plan.md` changed since the factory last wrote it; if it did, those changes are new instructions that override your rulings (`references/plan-folder.md`).
-9. **Every loop has a cap.** Fix loop: 3 rounds, then one model tier up for 2 more, then park the finding with a ruling. See `references/fix-loop.md`.
+9. **Every loop has a cap.** Fix loop: 2 rounds, then one more a model tier up, then park the finding with a ruling. See `references/fix-loop.md`.
 10. **Lessons become structure.** A problem review catches twice becomes a blueprint rule or an automatic check, not a comment.
 
 ## 2. Route
@@ -81,20 +81,21 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 |---|---|---|---|
 | Intake | Lead | inputs read: issue + comments, links, files the user named. Note whether it is a raw dump: no issue, error or PR to anchor it, several ideas, or loose paragraphs | |
 | Scout | `cox-scout` agent | brief ≤60 lines with `file:line`, rules in play, open questions | |
-| Clarify | Lead | ≤5 numbered questions, each with a recommended default. For a raw dump, this step **is** a readback (the `readback` skill) built with the scout's brief: its Questions hold the clarify questions and "yes" answers them; saved to `.plans/<slug>/brief.md` | ⛔ wait, or skip with one line if nothing is open |
-| Plan | `cox-planner` agent | `.plans/<slug>/`: ACs, seams, phases, test cases (`references/plan-folder.md`) | ⛔ user approves (they may edit `plan.md` first) |
-| Build | `cox-builder` agent, fresh per task | one slice at a time: failing test → code → blueprint `commands` | |
-| Task review | `cox-reviewer` agent | spec verdict + quality verdict, each finding citing a rule or AC | fix loop ≤3 |
-| Proof | `cox-qa` agent | evidence on the blueprint `surfaces`; every test case gets a status | |
-| Security | `cox-security` agent | exploitable findings in the diff only | when `risk.mjs` says `security`; findings → back to Build |
-| Interrogate | `cox-adversary` ×2–3 | only findings proven by a run | when `risk.mjs` says `adversary` (money, auth, data loss) or complexity is H |
-| Final review | `cox-reviewer` | whole-branch review with three verdicts: spec, quality and **intent** (does it solve what `brief.md` says?); one fix wave | intent ❌ → one question |
-| Docs | `cox-writer` agent | the PR body file and the docs the change needs (README, `docs/`, CHANGELOG), from the plan, diff and evidence; you check every claim against the evidence | skip when no doc changes and the PR body is a follow-up line |
+| Clarify | Lead | Raw dump only: a readback (the `readback` skill) built with the scout's brief, saved to `.plans/<slug>/brief.md`; its Questions hold the open questions and "yes" answers them. Anything else: no stop here. The open questions go to the planner with your recommended defaults | ⛔ raw dump only |
+| Plan | `cox-planner` agent | `.plans/<slug>/`: ACs, seams, phases, test cases, `## Questions` (≤5, each planned on its default) and `## Waves` (`references/plan-folder.md`) | ⛔ the person answers the questions and approves in one reply (they may edit `plan.md` first) |
+| Build | `cox-builder` agent, fresh per task | wave by wave: the tasks of a wave touch different files and run together (max 3), waves run in order. Each slice: failing test → code → its checks | all blueprint `commands` green after every wave |
+| Task review | `cox-reviewer` agent | spec verdict + quality verdict, each finding citing a rule or AC | only where a late catch is costly (`references/fix-loop.md`, "Which tasks get a task review"); fix loop |
+| Verify | `cox-qa`, the final `cox-reviewer`, and when `risk.mjs` says so `cox-security` and `cox-adversary` ×2–3, **all started together** on the same frozen diff | proof on the blueprint `surfaces` with a status for every test case; the whole-branch review with three verdicts: spec, quality and **intent** (does it solve what `brief.md` says?); exploitable findings; findings proven by a run | one merged fix wave, then re-check only what the fixes touch; intent ❌ → one question |
+| Docs | Lead; `cox-writer` agent only when docs change | you write the PR body from the plan and the evidence; the writer edits the docs the change needs (README, `docs/`, CHANGELOG), and you check its claims against the evidence | no doc changes → no writer |
 | Ship | Lead | commits on the current branch, PR or the open PR updated (`references/pr-body.md`) | stop before merge |
 
-**Risk is computed, not judged.** After the build, run `node <this folder>/risk.mjs <base>`. It reads the diff and the blueprint's `security_paths` / `high_risk_paths` and prints whether the change needs the security pass, the adversary pass, and whether it fits the bug-fix fast lane. Do what it says. A ruling may **add** a pass it did not ask for; it may never skip one it did. Put its output in `evidence/risk.json`.
+**One stop before code.** Plan approval is the only planned stop; a raw dump adds its readback before it. Questions ride in the plan: the planner plans on your recommended defaults, and an answer the person changes is a plan edit (re-plan only what it touches). The exception is a question whose answers lead to different plans (another data shape, other areas of the code): ask that one before planning, in one message, with its default. After approval, the run continues on rulings until the PR is open.
 
-The two ⛔ gates are the only planned stops before code; a readback never adds a third. After approval, the run continues on rulings until the PR is open.
+**Order is by dependency, not by habit.** Work that shares no files and no results runs together: scouts, the builders of one wave, every verify pass. How to run a wave safely on one branch: `references/delegation.md`, "Build waves". How the verify passes share one fix wave: `references/fix-loop.md`, "Verify".
+
+**Risk is computed, not judged.** After the last build wave, run `node <this folder>/risk.mjs <base>`. It reads the diff and the blueprint's `security_paths` / `high_risk_paths` and prints whether the change needs the security pass, the adversary pass, and whether it fits the bug-fix fast lane. Do what it says. A ruling may **add** a pass it did not ask for; it may never skip one it did. Put its output in `evidence/risk.json`. Run it again after the fix wave: a pass it asks for only now runs then.
+
+**Time is recorded.** At the start and end of every stage, append one line to `.plans/<slug>/evidence/timing.txt`: `date -u +%FT%TZ` + ` <stage> start|end`. It is how a slow stage gets found.
 
 ## Branches are the person's
 
@@ -114,7 +115,7 @@ Also stop for a product or preference choice no experiment or test can settle. A
 
 ## 5. Delegation
 
-Fresh agent per job, briefed with only what it needs: `worker.md` first, then its method skill, the goal, the task, the plan folder, the rules in play and the done condition. Each role runs on the model the blueprint's `models:` sets, else its default (big models for scout, planner, builder, reviewer, security, adversary; smaller for QA and the writer). Reviewers get the diff as a file from the base you recorded. Read `references/delegation.md` before starting the first agent, and again after compaction.
+Fresh agent per job, briefed with only what it needs: `worker.md` first, then its method skill, the goal, the task, the plan folder, the rules in play and the done condition. Each role runs on the model the blueprint's `models:` sets, else its default (big models for scout, planner, builder, reviewer, security, adversary; smaller for QA and the writer). A builder's brief carries the scout's lines for its files, so it does not scan the repo again. Reviewers get the diff as a file from the base you recorded. Read `references/delegation.md` before starting the first agent, and again after compaction.
 
 ## 6. The plan folder
 
@@ -131,6 +132,7 @@ Plan:     .plans/<slug>/ (<n> edits by you, all applied)
 Tests:    <pass>/<total> (<n> manual pending)
 Review:   <rounds> round(s) · <parked> parked
 Proof:    <what ran on which surface>
+Time:     <total> · build <t> · verify <t> (evidence/timing.txt)
 Rulings:  <count> (top 3 below)
 PR:       <url> · waiting for your review and merge
 ```

@@ -46,16 +46,15 @@ goal: shop admins can import prices from a CSV · smallest change: upload dialog
 ```
 
 1. **Scout.** An agent reads the code and the blueprint and writes a short brief with `file:line` references. You do not see the exploration, only the result.
-2. **⛔ Clarify.** At most 5 questions, each with a recommended answer. Reply `defaults` to accept them all.
-3. **Plan.** A folder at `.plans/840-bulk-price-import/`. `plan.md` holds the goal, out of scope, acceptance criteria, test seams, phases, and a test case for every criterion.
-4. **⛔ Approve.** Read `plan.md`. Edit it directly if you like, then reply `go`. Or tell it what to change.
-5. **Build.** One fresh agent per task, test first, following the blueprint's example files. Lint and tests run after every slice.
-6. **Review.** A different agent reviews each task: does it meet the spec, and does it follow the rules? Up to 3 fix rounds.
-7. **Proof.** The change is checked where users meet it: in a browser at the blueprint's widths, on an emulator, or with real API calls.
-8. **Security.** Only exploitable issues in the diff.
-9. **PR.** Opened ready for review, with verification results and any decisions the run made on its own.
+2. **Plan.** A folder at `.plans/840-bulk-price-import/`. `plan.md` holds the goal, out of scope, acceptance criteria, test seams, phases, a test case for every criterion, and at most 5 open questions, each already planned on a recommended answer. (A rough idea with nothing to anchor it gets a ⛔ readback before this step.)
+3. **⛔ Approve.** Read `plan.md`. Answer the questions or reply `go` to keep every recommended answer. Edit the file directly if you like, or tell it what to change.
+4. **Build.** One fresh agent per task, test first, following the blueprint's example files. Tasks that share no files build at the same time; lint and tests run after every wave.
+5. **Early review** of the risky tasks: the one that sets the data shape, and anything in money, auth or data-loss code. Up to 3 fix rounds.
+6. **Verify**, all at once on the same diff: **proof** where users meet the change (a browser at the blueprint's widths, an emulator, real API calls), the **final review** of the whole branch by an agent that did not write it (spec, rules, and does it solve what you asked?), and a **security** pass when the changed files call for one.
+7. **One fix wave** for whatever those found, re-checked.
+8. **PR.** Opened ready for review, with verification results and any decisions the run made on its own.
 
-From step 4 to step 9 it does not stop to ask you things it can decide. It writes each decision into `decisions.md` instead:
+From step 3 to step 8 it does not stop to ask you things it can decide. It writes each decision into `decisions.md` instead:
 
 ```
 Ruling: rows with a blank SKU are reported, not imported — AC3 is silent — cost if wrong: small follow-up

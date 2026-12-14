@@ -12,7 +12,7 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757.svg)](docs/installation.md)
-[![Version](https://img.shields.io/badge/version-0.7.1-0e9a9a.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.8.0-0e9a9a.svg)](CHANGELOG.md)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Stacks](https://img.shields.io/badge/stacks-Angular%20%7C%20React%20%7C%20Next.js%20%7C%20Flutter%20%7C%20Node%20%7C%20Python-555.svg)](docs/blueprint.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -52,15 +52,16 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 | 🗣️ **Readback** | Dump a rough idea in your own words. `/readback` repeats it back as a clear goal, the need behind it, what done looks like and the assumptions it made, and waits for your yes. `/cox:mode` does this by itself when your request is a raw dump. |
 | ⚡ **Two speeds** | `/cox:mode` runs the full pipeline for features, unclear tickets and risky code. `/cox:lite` is the short cycle for small, clear work (a modal and its wiring): one plan stop, the Lead builds, one review, and the security passes `risk.mjs` asks for still run. |
 | 🚪 **One entry point** | `/cox:mode <anything>`: a build goes to a playbook; a request for setup, tasks, Sentry, test cases, a regression run, a bug report, a UI audit, a PR review or teaching goes to that skill. |
-| 🧠 **A model per role** | Big models where judgement matters (scout, planner, builder, reviewer, security, adversary), sonnet for QA, haiku for the `cox-writer` that drafts the PR and docs. Change any of them with `models:` in your blueprint. See [Agents](#-agents). |
+| 🧠 **A model per role** | Big models where judgement matters (scout, planner, builder, reviewer, security, adversary), sonnet for QA, haiku for the `cox-writer` that writes the doc changes. Change any of them with `models:` in your blueprint. See [Agents](#-agents). |
 | 🪟 **A pane per worker** | Turn on Claude Code agent teams and each agent opens in its own tmux or iTerm2 pane. See [troubleshooting](docs/troubleshooting.md#workers-dont-get-their-own-tmux-pane). |
 | 🧭 **11 playbooks** | bug-fix, feature, wayfinder, ui, refactor, perf, quick, triage, babysit, autonomous, investigate. Picked from your words. |
 | 📐 **Blueprint** | `.cox/blueprint/` holds your architecture, rules, commands and proof surfaces. `/cox:setup` drafts it from your repo, and **every skill loads it first**, even when you call one on its own. |
 | 🧩 **8 stack presets** | Angular, React, Next.js, React Native, Flutter, Node API, Python, generic. Sensible defaults before you write a blueprint. |
-| 🤖 **7 focused agents** | scout, planner, builder, reviewer, QA, security, adversary. Each gets only the context it needs. |
+| 🤖 **8 focused agents** | scout, planner, builder, reviewer, QA, security, adversary, writer. Each gets only the context it needs. |
 | 📋 **Work from your tools** | `/cox:tasks` lists your GitHub board or issues and starts the one you pick; `/cox:sentry-triage` lists production errors and `/cox:sentry-fix` fixes one with a failing test first. Links live in `.cox/links.json`, never tokens. |
 | 🎨 **UI audit against Figma** | `/cox:ui-audit <figma link>` renders the built screen in a real browser at the frame's width and your breakpoints, compares it side by side, checks spacing, type, colour and tokens against Figma's own values, and reports each mismatch with the `file:line` to fix. |
-| 🔁 **Capped review loop** | Up to 3 fix rounds, then a stronger model for 2, then the finding is parked with a written reason. Reviews remember earlier rounds. |
+| 🔁 **Capped review loop** | Up to 2 fix rounds, then one on a stronger model, then the finding is parked with a written reason. Reviews remember earlier rounds. |
+| 🏎️ **Parallel where it is safe** | Tasks that share no files build at the same time, and QA, the final review, security and the adversaries all check the same frozen diff together, with one fix wave for what they find. |
 | 🧪 **Proof on real surfaces** | A real browser (the plugin ships the Playwright MCP server) at your breakpoints, emulator and golden tests, real HTTP calls or CLI runs, as your blueprint says. QA skills for test cases, regression runs and bug reports. |
 | 📂 **Editable plan folder** | Each goal gets `.plans/<issue>-<slug>/` with `plan.md`, `decisions.md`, `review.md` and `evidence/`, committed with the PR. Edit `plan.md` any time: the factory picks up your changes before every step, and your edits win. |
 | 📒 **Rulings ledger** | Every decision the run makes on its own is written down with its reason and its cost if wrong. |
@@ -114,21 +115,23 @@ Commit `.cox/blueprint/` so your team and every agent share the same rules. A fu
  /cox:mode <task>
        │
        ▼
-   Route ──► Scout ──► ⛔ Clarify / readback ──► Plan + test cases ──► ⛔ Approve
-                                                                │
-       ┌────────────────────────────────────────────────────────┘
+   Route ──► Scout ──► [⛔ readback, for a rough idea] ──► Plan + test cases + questions ──► ⛔ Approve
+                                                                                    │
+       ┌────────────────────────────────────────────────────────────────────────────┘
        ▼
-   Build slice (test → code → checks) ──► Review (spec ✔ + quality ✔) ──┐
-       ▲                                                                 │
-       └──────────────── fix loop, max 3 rounds ◄────────────────────────┘
+   Build, wave by wave: tasks that share no files run together (test → code → checks)
+       │        └─► early review of the risky tasks (data shape, money, auth) ─► fix loop, max 3 rounds
+       ▼
+   Verify, all at once on the same diff:
+   proof on real surfaces · final review (spec ✔ quality ✔ intent ✔) · security · [interrogate if high risk]
        │
        ▼
-   Proof on real surfaces ──► Security ──► [Interrogate if high risk] ──► PR ──► 👤 you merge
+   One fix wave ──► re-check what it touched ──► PR ──► 👤 you merge
 ```
 
 Diagrams of the components, the full pipeline and the intent loop: **[docs/architecture.md](docs/architecture.md)**.
 
-⛔ marks the only planned stops before code. After plan approval the run stops for just four things:
+⛔ marks the planned stops before code: one, the plan (its open questions come with a recommended answer each, so you answer and approve in one reply), plus a readback first when the request is a rough idea. After plan approval the run stops for just four things:
 
 1. An irreversible or destructive action.
 2. A security-sensitive action.
@@ -143,14 +146,14 @@ Ruling: rows with a blank SKU are reported, not imported — AC3 is silent — c
 
 ## ⚡ Two speeds: mode and lite
 
-Not every task needs a planner, a builder per task and three review rounds. `/cox:lite` keeps the parts that catch real problems and drops the hand-offs:
+Not every task needs a scout, a planner and a builder per task. `/cox:lite` keeps the parts that catch real problems and drops the hand-offs:
 
 | | `/cox:mode` | `/cox:lite` |
 |---|---|---|
 | For | features, unclear tickets, risky or cross-area work | small, clear work in one area (~12 files or fewer) |
-| Stops before code | clarify + approve | one short plan (`--go`: none) |
-| Who builds | a fresh builder agent per task | the Lead |
-| Review | after every task + final, up to 3 rounds | one reviewer at the end, `--rounds N` (default 1) |
+| Stops before code | one: the plan, with its questions (a rough idea gets a readback first) | one short plan (`--go`: none) |
+| Who builds | a fresh builder agent per task, tasks that share no files at the same time | the Lead |
+| Review | the risky tasks early + the whole branch at the end, up to 3 rounds | one reviewer at the end, `--rounds N` (default 1) |
 | UI proof | up to 3 rounds × widths × themes | one capture round |
 | Security / adversary | when `risk.mjs` says so | when `risk.mjs` says so, **never skipped** |
 | Typical time | ~20 min for a small UI feature | roughly a third to a half of that (estimate) |
@@ -196,7 +199,7 @@ Is that right?
 
 Say `yes` or correct it. Nothing is built until you confirm. The confirmed version is saved to `.plans/<slug>/brief.md` with your original words.
 
-You can also skip `/readback`: when you give `/cox:mode` a raw dump instead of an issue or an error, it does the readback by itself at the Clarify step, so it never adds an extra stop. Full example: [docs/examples.md](docs/examples.md#a-rough-idea).
+You can also skip `/readback`: when you give `/cox:mode` a raw dump instead of an issue or an error, it does the readback by itself before planning. Full example: [docs/examples.md](docs/examples.md#a-rough-idea).
 
 ## 📂 The plan folder
 
@@ -206,7 +209,7 @@ Every goal gets a folder at the repo root, committed with its PR, so the reasoni
 .plans/840-bulk-price-import/
 ├── brief.md        the confirmed readback, with your original words
 ├── plan.md         goal, acceptance criteria, phases, test cases: edit it any time
-├── decisions.md    clarify answers, rulings, and every edit you made
+├── decisions.md    your answers to the plan's questions, rulings, and every edit you made
 ├── review.md       review rounds, newest last
 └── evidence/       screenshots, logs and timings the PR links to
 ```
@@ -315,13 +318,13 @@ In Claude Code they are `/cox:plan`, `/cox:ui-audit` and so on (`/plan`, `/ui-au
 | Agent | Job |
 |---|---|
 | `cox-scout` | Read-only brief: areas, files to copy, data gaps, rules in play, open questions |
-| `cox-planner` | The plan folder: goal, acceptance criteria, test seams, phases, test cases |
+| `cox-planner` | The plan folder: goal, acceptance criteria, test seams, phases, test cases, open questions, and which tasks can build at the same time |
 | `cox-builder` | One task, test first, following the blueprint's example files |
 | `cox-reviewer` | Spec, quality and (final review) intent verdicts with rule ids; checks earlier findings first on re-review |
 | `cox-qa` | Proof on the blueprint's surfaces; finds acceptance criteria without tests |
 | `cox-security` | Only exploitable issues the diff introduces |
 | `cox-adversary` | Tries to break high-risk changes; keeps only findings a run proves |
-| `cox-writer` | The PR description and the docs the change needs, from the plan, diff and evidence; claims nothing the files don't show |
+| `cox-writer` | The docs the change needs, from the plan, diff and evidence; claims nothing the files don't show. Starts only when docs change |
 
 **Models per role.** Each agent runs on the model its role needs: opus for scout, planner, builder, reviewer, security and adversary; sonnet for QA; haiku for the writer. Change any of them in the blueprint, and the factory passes it on every agent it starts:
 

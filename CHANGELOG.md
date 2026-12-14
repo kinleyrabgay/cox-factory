@@ -4,6 +4,24 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-14
+
+A faster `/cox:mode`: the same checks, run in a different order.
+
+### Changed
+
+- **Tasks that share no files build at the same time.** The plan has a new `## Waves` section; the builders of a wave (up to 3) run together on your branch, touch only their own files and leave the commits to the Lead, which runs every blueprint command after the wave and commits each task by path. Tasks that share files still run one after another.
+- **QA, the final review, security and the adversaries run together** on the same frozen diff, with one fix wave for what they find and a re-check of only what the fixes touched. They used to run one after another.
+- **One stop before code.** Open questions now come inside the plan, each already planned on a recommended answer, so you answer and approve in one reply. A rough idea still gets its readback first, and a question that would change the whole plan is still asked before planning.
+- **Task reviews go where a late catch is costly:** the task that lands the data shape, tasks in `high_risk_paths` or `security_paths`, and tasks a builder flagged. Every other task is covered by the final review, which reviews every line of the branch and is split between two reviewers on a diff over about 600 lines.
+- **Shorter fix loop:** 2 rounds, then 1 on a stronger model, then the finding is parked (was 3, then 2).
+- The Lead writes the PR body; `cox-writer` starts only when the change needs doc edits.
+- Builders get the scout's notes for their files in their brief and no longer scan the repo again. Within a task, each slice runs its own tests, lint and types; the whole suite runs once at the end of the task or wave.
+
+### Added
+
+- `.plans/<slug>/evidence/timing.txt`: the start and end of every stage, and a `Time:` line in the final reply.
+
 ## [0.7.1] - 2026-12-11
 
 ### Fixed
@@ -187,7 +205,8 @@ First public release.
 - `scripts/install.mjs` for project or global installs with short command names.
 - Docs: installation, getting started, examples, writing a blueprint, troubleshooting.
 
-[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/kinleyrabgay/cox-factory/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/kinleyrabgay/cox-factory/compare/v0.6.0...v0.6.1

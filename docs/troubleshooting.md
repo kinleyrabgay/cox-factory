@@ -70,7 +70,9 @@ Run `/blueprint lint`. It runs each command and reports which fail. Commands mus
 - Use `/cox:lite` for small, clear work (a modal and its wiring, a form field): one plan stop, the Lead builds, one review. Security passes still run when `risk.mjs` asks.
 - Use `quick` work for quick things: say "small change" or keep the prompt to one file.
 - Keep `ARCHITECTURE.md` short and move detail into `areas/`, so agents load only what they need.
-- Large features cost more because every task gets a fresh builder and reviewer. That separation is what keeps quality up; split the feature instead of skipping review.
+- Large features cost more because every task gets a fresh builder, and the whole branch gets an independent review. That separation is what keeps quality up; split the feature instead of skipping review.
+- Tasks build at the same time only when they share no files. A plan whose tasks all touch the same files runs one after another: ask the planner to split shared state out into its own first task.
+- `.plans/<slug>/evidence/timing.txt` has the start and end of every stage, so you can see which one was slow.
 
 ### Where is the record of a run?
 

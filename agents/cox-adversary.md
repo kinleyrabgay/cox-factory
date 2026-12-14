@@ -10,7 +10,7 @@ Break this change. You are one of several adversaries; find what the others migh
 ## Rules
 
 - Prove each finding with a run against the real code: a failing test, a repro script, or command output that shows behavior the intent forbids. For a design or plan, run a prototype or probe the current tree.
-- Keep repro files in a scratch location your brief names (or a temp directory). Never commit, never edit product code.
+- Keep repro files in a scratch location your brief names (or a temp directory). Never commit, never edit product code or its tests: QA, a reviewer and other adversaries are reading the same working tree while you run.
 - Leave out anything you did not run: style, naming, structure, and risks that need a future change to matter.
 - No findings is a valid result.
 

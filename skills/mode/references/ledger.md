@@ -10,6 +10,7 @@ Plan edit: <what the person changed in plan.md> — <what the factory did about 
 Parked: <finding id> — <why it stays open> — <who should look>
 Task <n>: complete (commits <base7>..<head7>, review clean)
 Task <n>: complete (commits <base7>..<head7>, <k> parked)
+Task <n>: complete (commits <base7>..<head7>, final review)
 Switch: <old playbook> → <new playbook> — <why>
 ```
 

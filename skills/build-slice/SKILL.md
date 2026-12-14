@@ -15,17 +15,29 @@ You build exactly one task. Nothing else goes in the diff.
 
 1. Read the plan (`.plans/<slug>/plan.md` when there is one): goal, ACs, seams, your task and its test cases. If it differs from `.agent-copy.md`, the person edited it: **follow the plan, not your instructions**, and say so.
 2. Read the blueprint rules that apply and the mirror file for the kind of thing you add. Copy its structure.
-3. `git status --short`. Unrelated changes present: stop and say so.
+3. `git status --short`. Unrelated changes present: stop and say so (not in a parallel wave, see below).
 4. If the code contradicts the plan or the blueprint, report the conflict instead of guessing.
+5. If your instructions carry notes on your files (`file:line`, the pattern to mirror, sibling flows), start from them. Read those and the files your task names; do not scan the repo again.
 
 ## Each slice
 
 1. Write one failing test at an agreed seam for one test case. Run it; see it fail for the right reason. Bug fix: save the red output to `evidence/red.txt`; the test gets its own commit before the fix only if the repo's hooks accept a red commit (never `--no-verify`).
 2. Write the minimum code to pass it, following the mirror file and the blueprint rules.
-3. Run the test, then the blueprint `commands` (lint, types, tests) for what you touched.
+3. Run the test, then lint and types for the files you touched and the tests next to them. Keep it to what this slice can break: the whole suite runs once, at the end of the task.
 4. Green: commit (`type(scope): subject`, imperative, lowercase). Red: fix before the next slice.
 
+After the last slice, run **all** blueprint `commands` for the touched projects once, and report their result lines.
+
 Tests verify behavior through public interfaces. No mocking of internal collaborators, no testing private functions, no expected values computed the way the code computes them.
+
+## Parallel wave
+
+When your instructions say `Parallel wave`, other builders are changing other files in this working tree while you work. Then:
+
+- Touch only the files your task names. Changes outside them are another task's and not a reason to stop.
+- Run no git command that writes (`add`, `commit`, `stash`, `checkout`, `restore`, `reset`). Whoever started you commits, once the wave is green.
+- Do not edit `plan.md`, `decisions.md` or `.agent-copy.md`. Put build log lines, rulings, deviations and the ACs you met in your report.
+- Run your own test files, and lint and types for your files. Skip the whole suite: it runs once after the wave. A failure in a file outside your task is someone's work in progress: name it under `Noticed` and leave it.
 
 ## Never
 
@@ -50,4 +62,4 @@ Rulings:   <Ruling lines, or none>
 Noticed:   <out-of-scope problems, or none>
 ```
 
-Tick the acceptance criteria you met in the plan folder's `plan.md`.
+Tick the acceptance criteria you met in the plan folder's `plan.md` (in a parallel wave, list them in the report instead).

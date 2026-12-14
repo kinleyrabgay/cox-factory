@@ -121,20 +121,31 @@ flowchart TD
     route -- "6+ tasks or foggy" --> wayfinder["wayfinder → tickets"]
     route -- "bug · feature · ui · refactor · perf" --> scout["Scout<br/>brief with file:line"]
 
-    scout --> clarify{{"⛔ Clarify<br/>readback for raw dumps<br/>(show a prototype if a picture settles it)"}}
-    clarify --> planstep["Plan<br/>ACs · seams · phases · test cases"]
-    planstep --> approve{{"⛔ Approve<br/>(you may edit plan.md)"}}
-    approve --> build["Build slice<br/>failing test → code → blueprint commands"]
-    build --> review{"Task review<br/>spec ✔ quality ✔"}
-    review -- "✖ (max 3 rounds,<br/>then 2 on a stronger model)" --> build
-    review -- "✔, more tasks" --> build
-    review -- "✔, last task" --> proof["Proof on real surfaces<br/>+ intent evidence"]
-    proof --> sec["Security pass"]
-    sec -- "high risk" --> interrogate["Interrogate<br/>run-proven findings only"]
-    sec --> final{"Final review<br/>spec · quality · intent"}
-    interrogate --> final
-    final -- "intent ✖" --> ask{{"⛔ one question:<br/>brief or build?"}}
-    final -- "✔" --> docs["Docs<br/>PR body + doc changes (writer)"]
+    scout -- "a rough idea" --> clarify{{"⛔ Readback<br/>(show a prototype if a picture settles it)"}}
+    scout -- "anything else" --> planstep
+    clarify --> planstep["Plan<br/>ACs · seams · phases · test cases<br/>questions with defaults · waves"]
+    planstep --> approve{{"⛔ Approve<br/>answer the questions,<br/>edit plan.md if you like"}}
+    approve --> build["Build a wave<br/>tasks that share no files, together<br/>failing test → code → checks"]
+    build --> checks["All blueprint commands<br/>one commit per task"]
+    checks -- "risky task: data shape,<br/>money, auth, concerns" --> review{"Task review<br/>spec ✔ quality ✔"}
+    review -- "✖ (max 2 rounds,<br/>then 1 on a stronger model)" --> build
+    review -- "✔" --> more{"More waves?"}
+    checks -- "other tasks" --> more
+    more -- "yes" --> build
+    more -- "no" --> freeze["Freeze the diff · risk.mjs"]
+
+    subgraph verify["Verify: all at once on the same diff"]
+        direction LR
+        proof["Proof on real surfaces<br/>+ intent evidence"]
+        final["Final review<br/>spec · quality · intent"]
+        sec["Security pass<br/>(when risk.mjs says)"]
+        interrogate["Interrogate<br/>run-proven findings only<br/>(high risk)"]
+    end
+    freeze --> verify
+    verify -- "intent ✖" --> ask{{"⛔ one question:<br/>brief or build?"}}
+    verify -- "findings" --> fix["One fix wave<br/>re-check only what it touched"]
+    fix --> docs
+    verify -- "✔" --> docs["Docs<br/>Lead writes the PR body<br/>writer only for doc changes"]
     docs --> pr["PR opens with the brief"]
     pr --> merge(["👤 you merge"])
 
@@ -142,6 +153,8 @@ flowchart TD
 ```
 
 ⛔ = waits for you. After approval the run stops only for irreversible or security-sensitive actions, side effects outside the working copy, a broken plan, or an intent gap.
+
+**What runs together, and why it is safe.** The planner puts two tasks in one wave only when they share no files and neither needs the other's output. Builders of a wave work in the same working tree, so they touch only their own files and run no git command that writes; the Lead runs every blueprint command after the wave and commits each task by path. Every line is reviewed once, in the final review. The tasks where a late catch is costly (the one that lands the data shape, anything in `high_risk_paths` or `security_paths`, anything a builder flagged) also get a review of their own before later tasks build on them. Each stage's start and end go to `evidence/timing.txt`.
 
 ## The lite pipeline
 
@@ -170,7 +183,7 @@ flowchart TD
 |---|---|---|
 | Scout, planner, builder, QA agents | yes | no: the Lead does it |
 | Plan folder | `brief.md`, `plan.md`, `decisions.md`, `review.md`, `evidence/` | `plan.md` (with its rulings) and `evidence/` |
-| Review | per task + final | one final review, `--rounds N` |
+| Review | risky tasks early + final | one final review, `--rounds N` |
 | Security, adversary | when `risk.mjs` says so | when `risk.mjs` says so |
 
 ## How intent is kept

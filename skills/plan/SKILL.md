@@ -22,10 +22,12 @@ You write the plan. No product code, no builds, no commits.
 - **Data shape**: name the shape that organizes the logic before listing phases.
 - **Seams**: the public interfaces tests will use. Prefer existing ones and the highest one possible. Fewer is better.
 - **Phases / tasks**: each one coherent change (about 1–2 hours), `CREATE | UPDATE path — what. Mirror path. AC k.`, respecting the blueprint layers. A phase that breaks a blueprint rule is a planned deviation with a reason. Tests live in the same task as the code they cover. `dependsOn` only for real ordering.
+- **Waves**: which tasks can be built at the same time. Two tasks share a wave only when they have no file in common and neither needs the other's output; in doubt, separate waves. Say which task lands the data shape and which touch the blueprint's `high_risk_paths` or `security_paths`: those get their own review before later tasks build on them.
+- **Questions**: open questions that belong to the person, max 5. Plan on your recommended default for each and say what changes if they answer otherwise, so they can answer and approve in one reply.
 - **Test cases**: for each AC, the happy path, edges (empty, zero, null vs empty, one vs many, max), errors (API failure, validation, permission), sibling-flow regressions, and each blueprint surface for UI work. Pick the cheapest level that proves each case. Every AC has at least one case.
 - **Verification tasks**: which commands to run and which flows to walk on which surface, mapped to the ACs.
 - **Complexity**: L (one area, known pattern), M (several areas or a new pattern), H (new architecture, auth, money, data migration, concurrency).
-- **Assumptions**: open questions you could not settle, with the default you assumed.
+- **Assumptions**: smaller things you assumed that are not worth a question.
 
 ## Where it goes
 
@@ -34,4 +36,4 @@ You write the plan. No product code, no builds, no commits.
 
 ## Finish with
 
-Approach in two lines, complexity, test case count by level, ACs without cases (should be none), top risks.
+Approach in two lines, complexity, waves, open questions, test case count by level, ACs without cases (should be none), top risks.

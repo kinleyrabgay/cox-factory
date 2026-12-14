@@ -16,7 +16,7 @@ Commit on the current branch; never create or switch branches (the person owns t
 
 ## The PR
 
-In `/cox:mode`, the `cox-writer` agent drafts this (and any doc changes) into a file; you check each claim against `evidence/` before using it. In `/cox:lite` and the bug-fix fast lane you write it yourself.
+You write the PR body yourself, from `plan.md`, `decisions.md` and the files in `evidence/`: every claim in it traces to one of them. When the change needs doc edits (README, `docs/`, CHANGELOG), `/cox:mode` gives those to the `cox-writer` agent, and you check each claim it wrote against `evidence/`. In `/cox:lite` and the bug-fix fast lane you write the docs too.
 
 If the repo has a PR template (`.github/PULL_REQUEST_TEMPLATE.md` or the blueprint's `pr.template`), fill it. Otherwise use this, 40 lines at most, empty headings dropped:
 

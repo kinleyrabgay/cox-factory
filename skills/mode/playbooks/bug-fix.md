@@ -19,7 +19,7 @@
    TC1 is the regression test. For a 1–2 file fix with a confirmed cause, no plan approval gate is needed; otherwise ⛔ approve.
 9. **Build.** The failing test runs red first (output in `evidence/red.txt`); the fix lands on top. Commit the test on its own only if the repo's hooks accept a red commit. Smallest change the evidence justifies.
 10. **Verify on the same surface.** The original repro now passes. Unit tests show branch behavior, not that the bug is gone.
-11. **Review** (fix loop), then **security** and **interrogate** when `risk.mjs` says so (never skipped on judgement), then **ship**.
+11. **Review**, plus **security** and **interrogate** when `risk.mjs` says so (never skipped on judgement), all started together on the same diff; one fix wave for what they find (`../references/fix-loop.md`, "Verify"), then **ship**.
 
 ## Fast lane
 

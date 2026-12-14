@@ -74,7 +74,24 @@ Base: <branch>@<sha> · Status: planning | approved | building | shipped
 ## Phase N: <step>
 
 - **CREATE | UPDATE `path`** — what. Mirror `path`. AC <k>.
-<Mark `Independent of: Phase X` only when phases can run in parallel.>
+
+## Waves
+
+<Which tasks build at the same time. Two tasks share a wave only when they have no file in common and neither needs the other's output (a type, a route, a migration). In doubt, separate waves.>
+
+| Wave | Task (phase) | Files | Needs | Review |
+|------|--------------|-------|-------|--------|
+| 1 | 1 | `path`, `path` | none | task — lands the data shape |
+| 2 | 2 | `path` | task 1 | final |
+| 2 | 3 | `path` | task 1 | task — `high_risk_paths` |
+
+Why this split: <one line: what blocks what, and why it is the smallest safe split>
+
+## Questions
+
+<Open questions, max 5, each with the default this plan was built on. The person answers them when approving. None: write "none".>
+
+1. <question> [planned on: <default>] — changes if answered otherwise: <phases, ACs>
 
 ## Test cases
 
@@ -113,8 +130,10 @@ Ruling: <what> — <why> — <cost if wrong>
 Plan edit: <what changed> — <what the factory did>
 Parked: <finding id> — <why it stays open> — <who should look>
 Switch: <old playbook> → <new playbook> — <why>
-Task <n>: complete (commits <base7>..<head7>, review clean)
+Task <n>: complete (commits <base7>..<head7>, review clean | final review)
 ```
+
+`## Clarify` holds the plan's `## Questions` with the answers the person gave at approval (or `default`).
 
 Line formats and when to write each: `ledger.md`.
 

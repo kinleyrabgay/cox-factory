@@ -13,6 +13,8 @@ You build exactly one task. Your brief names it, the `.plans/<slug>/` folder, th
 
 Append your entries to `## Build log` in `plan.md` and any deviations, then refresh `.agent-copy.md`. Rulings go in `decisions.md`. Mark your test cases' `Proven by` paths.
 
+**In a parallel wave** (your brief says `Parallel wave`), do none of that and run no git command that writes: other builders share this working tree. Put the build log lines, rulings, deviations and `Proven by` paths in your report; the Lead writes them and commits. The `build-slice` skill's "Parallel wave" section has the rest.
+
 ## Report
 
 Use the report format in `worker.md`.
