@@ -50,7 +50,7 @@ goal: shop admins can import prices from a CSV · smallest change: upload dialog
 1. **Scout.** An agent reads the code and the blueprint and writes a short brief with `file:line` references. You do not see the exploration, only the result.
 2. **Plan.** A folder at `.plans/840-bulk-price-import/`. `plan.md` holds the goal, out of scope, acceptance criteria, test seams, phases, a test case for every criterion, and at most 5 open questions, each already planned on a recommended answer. (A rough idea with nothing to anchor it gets a ⛔ readback before this step.)
 3. **⛔ Approve.** Read `plan.md`. Answer the questions or reply `go` to keep every recommended answer. Edit the file directly if you like, or tell it what to change.
-4. **Build.** One fresh agent per task, test first, following the blueprint's example files. Tasks that share no files build at the same time; lint and tests run after every wave.
+4. **Build.** One fresh agent per task, test first, following the blueprint's example files. Tasks that share no files build at the same time; lint and tests run after every wave, and a check that already passed on exactly the same code is not run again.
 5. **Early review** of the risky tasks: the one that sets the data shape, and anything in money, auth or data-loss code. Up to 3 fix rounds.
 6. **Verify**, all at once on the same diff: **proof** where users meet the change (a browser at the blueprint's widths, an emulator, real API calls), the **final review** of the whole branch by an agent that did not write it (spec, rules, and does it solve what you asked?), and a **security** pass when the changed files call for one.
 7. **One fix wave** for whatever those found, re-checked.
@@ -61,6 +61,10 @@ From step 3 to step 8 it does not stop to ask you things it can decide. It write
 ```
 Ruling: rows with a blank SKU are reported, not imported — AC3 is silent — cost if wrong: small follow-up
 ```
+
+A small, clear task (one area, a handful of files, nothing in money or auth) skips most of this: `/cox:mode` sends it to the short cycle and says so in its first line. Say "full" if you want every step.
+
+If the run is cut off (a rate limit, a closed terminal), open Claude Code in the same folder and say `/cox:mode continue`. It goes on from the wave it stopped in.
 
 It stops only for something irreversible, something security-sensitive, a side effect outside your working copy (push to a shared branch, merge, deploy), or a plan that turns out to be broken.
 

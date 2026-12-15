@@ -108,8 +108,12 @@ flowchart LR
     kind -- "test cases · regression · bug report" --> qaskills["test-cases · regression · bug-report"]
     kind -- "compare with Figma" --> ua["ui-audit"]
     kind -- "someone's PR · teach me" --> other["pr-review · teach-me"]
+    kind -- "continue · resume" --> resume["resume.mjs<br/>the run picks up at the stage it stopped in"]
+    kind -- "a build, small and clear" --> lite["lite (the short cycle)<br/>say &quot;full&quot; for the whole pipeline"]
     kind -- "a build" --> pb["playbook<br/>bug-fix · feature · wayfinder · ui · refactor<br/>perf · quick · triage · babysit · autonomous · investigate"]
 ```
+
+A build with no playbook named takes the short cycle when it is one area, about 12 files or fewer, with no new data model or contract and nothing in money, auth or data deletion. Anything unclear on those points runs the full pipeline.
 
 ## Pipeline
 
@@ -126,7 +130,7 @@ flowchart TD
     clarify --> planstep["Plan<br/>ACs · seams · phases · test cases<br/>questions with defaults · waves"]
     planstep --> approve{{"⛔ Approve<br/>answer the questions,<br/>edit plan.md if you like"}}
     approve --> build["Build a wave<br/>tasks that share no files, together<br/>failing test → code → checks"]
-    build --> checks["All blueprint commands<br/>one commit per task"]
+    build --> checks["checks.mjs --set fast<br/>(same code: reused, not rerun)<br/>one commit per task"]
     checks -- "risky task: data shape,<br/>money, auth, concerns" --> review{"Task review<br/>spec ✔ quality ✔"}
     review -- "✖ (max 2 rounds,<br/>then 1 on a stronger model)" --> build
     review -- "✔" --> more{"More waves?"}
@@ -136,7 +140,7 @@ flowchart TD
 
     subgraph verify["Verify: all at once on the same diff"]
         direction LR
-        proof["Proof on real surfaces<br/>+ intent evidence"]
+        proof["Full checks (checks.mjs)<br/>proof on real surfaces<br/>+ intent evidence"]
         final["Final review<br/>spec · quality · intent"]
         sec["Security pass<br/>(when risk.mjs says)"]
         interrogate["Interrogate<br/>run-proven findings only<br/>(high risk)"]
@@ -146,7 +150,8 @@ flowchart TD
     verify -- "findings" --> fix["One fix wave<br/>re-check only what it touched"]
     fix --> docs
     verify -- "✔" --> docs["Docs<br/>Lead writes the PR body<br/>writer only for doc changes"]
-    docs --> pr["PR opens with the brief"]
+    docs --> ship["Full checks once more<br/>(reused when nothing changed)"]
+    ship --> pr["PR opens with the brief"]
     pr --> merge(["👤 you merge"])
 
     edits[/"Your edits to plan.md"/] -. "checked before every stage" .-> build
@@ -154,7 +159,47 @@ flowchart TD
 
 ⛔ = waits for you. After approval the run stops only for irreversible or security-sensitive actions, side effects outside the working copy, a broken plan, or an intent gap.
 
-**What runs together, and why it is safe.** The planner puts two tasks in one wave only when they share no files and neither needs the other's output. Builders of a wave work in the same working tree, so they touch only their own files and run no git command that writes; the Lead runs every blueprint command after the wave and commits each task by path. Every line is reviewed once, in the final review. The tasks where a late catch is costly (the one that lands the data shape, anything in `high_risk_paths` or `security_paths`, anything a builder flagged) also get a review of their own before later tasks build on them. Each stage's start and end go to `evidence/timing.txt`.
+**What runs together, and why it is safe.** The planner puts two tasks in one wave only when they share no files and neither needs the other's output. Builders of a wave work in the same working tree, so they touch only their own files and run no git command that writes; the Lead runs the blueprint checks after the wave (`checks.mjs`) and commits each task by path. Every line is reviewed once, in the final review. The tasks where a late catch is costly (the one that lands the data shape, anything in `high_risk_paths` or `security_paths`, anything a builder flagged) also get a review of their own before later tasks build on them. Each stage's start and end go to `evidence/timing.txt`.
+
+## Checks, once per state of the code
+
+Lint, types, tests and build are the slowest steps that need no thinking, and a run used to repeat them: the builder ran them, the Lead ran them after the wave, QA ran them at verify, and Ship ran them before the PR, often on code that had not changed in between. `skills/mode/checks.mjs` runs them instead and keeps each passing result with an id of the exact code it ran on.
+
+```mermaid
+flowchart LR
+    call(["checks.mjs --set fast | full"]) --> id["Id of the code:<br/>every file git does not ignore,<br/>outside .plans/"]
+    id --> each{"Per command:<br/>passed on this id,<br/>under 4 hours ago?"}
+    each -- "yes" --> reused["reused<br/>(not run)"]
+    each -- "no" --> run["run it · output to evidence/"]
+    run -- "pass, and the command changed no file" --> keep["kept in .git/cox-checks.json"]
+    run -- "fail" --> tail["end of the output goes back<br/>never kept"]
+```
+
+| | Fast set (between build waves) | Full set (verify, and before the PR) |
+|---|---|---|
+| Commands | `lint_fast`, `types_fast`, `test_fast` when the blueprint has them, else the normal ones | `lint`, `types`, `test`, `build` |
+| Build | only with `build_fast` | always |
+| `{files}` | replaced by the files changed since `git.base` | the same |
+
+- The id does not change when a task is committed or when the plan folder is written, so the Lead's check after a one-task wave and the check before the PR are usually free.
+- Any edit to a file git tracks or would track gives a new id, and everything runs again.
+- The id cannot see a database, an env file or installed dependencies. `--fresh` runs everything.
+- The full set always runs on the finished code before a PR opens. The fast set only decides how soon a failure is seen, never whether it is.
+
+## Resuming a run
+
+The plan folder and git already hold a run's whole state, so a run that stops (a rate limit, a crash, a closed terminal) does not start over. `skills/mode/resume.mjs` reads them and reports, per unfinished run, the stage and the next step; `references/resume.md` tells the Lead what to trust.
+
+| On disk | What resume does with it |
+|---|---|
+| `Status:` in `plan.md` (`planning`, `approved`, `building`, `shipped`) | `planning`: show the plan again. `shipped`: not listed. |
+| `Task <n>: complete (commits a..b)` in the ledger | that task is never built again |
+| `## Waves` minus the complete tasks | the wave to start at, and its open tasks |
+| Uncommitted changes in an open task's files | given to a fresh builder that reads the diff first; never committed unread, never thrown away |
+| Rounds in `review.md` | still count toward the fix loop's caps |
+| `evidence/timing.txt` | tells verify and ship apart once every task is complete |
+
+A run is listed when its plan folder is new on this branch or has uncommitted files. The session start note names unfinished runs, and `/cox:mode continue` picks one up.
 
 ## Several repos: the workspace
 
@@ -211,6 +256,7 @@ flowchart TD
 
 | | Full | Lite |
 |---|---|---|
+| Chosen | features, unclear or risky work, anything the size check is unsure about | by `/cox:lite`, or by `/cox:mode` for small, clear work |
 | Scout, planner, builder, QA agents | yes | no: the Lead does it |
 | Plan folder | `brief.md`, `plan.md`, `decisions.md`, `review.md`, `evidence/` | `plan.md` (with its rulings) and `evidence/` |
 | Review | risky tasks early + final | one final review, `--rounds N` |

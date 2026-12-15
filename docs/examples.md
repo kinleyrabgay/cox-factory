@@ -125,6 +125,7 @@ Then builds in slices (test first; tasks that share no files at the same time), 
 ### Small feature, short cycle
 
 ```
+/cox:mode add a confirm modal before deleting a saved filter   # small and clear: takes the short cycle by itself
 /cox:lite add a confirm modal before deleting a saved filter
 /cox:lite --go add an "Export" button to the orders toolbar that calls the existing export
 /cox:mode lite #912
@@ -133,6 +134,14 @@ Then builds in slices (test first; tasks that share no files at the same time), 
 ⛔ One short plan: goal, up to 5 ACs, the files it will touch, test cases and up to 3 questions with recommended answers. Reply `yes`, or edit `plan.md`. With `--go` there is no stop: the defaults become rulings.
 
 Then the Lead builds it itself (test first), runs every blueprint check in one call, runs `risk.mjs` (security and adversary passes still run when it asks), takes one round of screenshots if it's UI, gets one independent review and opens the PR. `--rounds 2` allows a second review round on the fix.
+
+### A run that was cut off
+
+```
+/cox:mode continue
+```
+
+After a rate limit, a crash or a closed terminal, on the same branch. The first line says where it stopped (`cox:mode · resume · .plans/840-bulk-price-import/ · at build, wave 2`). Finished tasks stay as they are, files a builder left half-changed go to a fresh builder that reads them first, and the run goes on to the PR.
 
 ### A change across repos
 
