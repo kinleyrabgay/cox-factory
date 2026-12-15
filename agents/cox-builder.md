@@ -15,6 +15,8 @@ Append your entries to `## Build log` in `plan.md` and any deviations, then refr
 
 **In a parallel wave** (your brief says `Parallel wave`), do none of that and run no git command that writes: other builders share this working tree. Put the build log lines, rulings, deviations and `Proven by` paths in your report; the Lead writes them and commits. The `build-slice` skill's "Parallel wave" section has the rest.
 
+**In a workspace run** (your brief says `Workspace run`) your task is in one repo: stay inside its folder, run every command from there, follow only its blueprint, and build against `## Contract` in the plan. If the contract cannot be met as written, stop and report it; do not change another repo or quietly build a different shape.
+
 ## Report
 
 Use the report format in `worker.md`.

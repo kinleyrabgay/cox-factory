@@ -12,6 +12,8 @@ Files named below live next to this one. Read a playbook or reference when its s
 
 ## 0. Load the blueprint
 
+**One repo or several?** First run `node <this folder>/workspace.mjs`. `kind: none` (the usual case): carry on below. `workspace` or `member`: the folder is, or belongs to, a workspace of several repos; read `references/workspace.md` now and follow it alongside this file. Each repo has its own blueprint, and "the blueprint" below then means the blueprint of the repo a task is in.
+
 Follow `references/blueprint.md` before routing: the factory is the same for every stack, the blueprint says how *this* project is built. Its `PRODUCT.md` (who the users are, what matters to them) is what readback, review and the intent check judge against. No blueprint: say so in the route line and suggest `/cox:setup` in the final reply.
 
 ## 1. Laws
@@ -93,7 +95,9 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 
 **Order is by dependency, not by habit.** Work that shares no files and no results runs together: scouts, the builders of one wave, every verify pass. How to run a wave safely on one branch: `references/delegation.md`, "Build waves". How the verify passes share one fix wave: `references/fix-loop.md`, "Verify".
 
-**Risk is computed, not judged.** After the last build wave, run `node <this folder>/risk.mjs <base>`. It reads the diff and the blueprint's `security_paths` / `high_risk_paths` and prints whether the change needs the security pass, the adversary pass, and whether it fits the bug-fix fast lane. Do what it says. A ruling may **add** a pass it did not ask for; it may never skip one it did. Put its output in `evidence/risk.json`. Run it again after the fix wave: a pass it asks for only now runs then.
+**Several repos, one run.** In a workspace the same stages run over a list of repos: a scout per repo, one plan with a `## Contract` between them, the contract built and reviewed first, consumers proven against the provider running from this working tree, and one PR per repo. A task that touches one repo is the plain pipeline. `references/workspace.md` has the rules.
+
+**Risk is computed, not judged.** After the last build wave, run `node <this folder>/risk.mjs <base>`. It reads the diff and the blueprint's `security_paths` / `high_risk_paths` and prints whether the change needs the security pass, the adversary pass, and whether it fits the bug-fix fast lane. Do what it says. A ruling may **add** a pass it did not ask for; it may never skip one it did. Put its output in `evidence/risk.json`. In a workspace it runs once per touched repo (`--repo <path>`). Run it again after the fix wave: a pass it asks for only now runs then.
 
 **Time is recorded.** At the start and end of every stage, append one line to `.plans/<slug>/evidence/timing.txt`: `date -u +%FT%TZ` + ` <stage> start|end`. It is how a slow stage gets found.
 
@@ -103,6 +107,7 @@ Work on the branch the run started on. Never create, switch, rename or delete br
 
 - **On the base branch** (`git.base`, else `main`): before the first commit, ask once: `You're on <base>. Commit here, or will you switch to a branch first? [recommended: switch]`.
 - **The branch already has an open PR** (`gh pr view --json number,url`): push to it and update that PR; never open a second one.
+- **In a workspace** this holds in every repo the run touches: each stays on the branch the person put it on, and the base-branch question is asked once for all of them.
 
 ## 4. The only four stops after approval
 
@@ -136,5 +141,7 @@ Time:     <total> · build <t> · verify <t> (evidence/timing.txt)
 Rulings:  <count> (top 3 below)
 PR:       <url> · waiting for your review and merge
 ```
+
+A workspace run replaces the `PR:` line with one line per repo, in merge order (`PR api: <url> · merge first`), adds `Repos: <touched> of <listed>` under `Playbook:`, and names anything not proven end to end and any handoff file.
 
 Then the open decisions, if any, each decidable from the reply alone. If no blueprint existed, end with: `Tip: run /blueprint init so the next run follows your architecture.`

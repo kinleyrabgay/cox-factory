@@ -6,7 +6,7 @@ What to type for each kind of work, what the factory does, and when it needs you
 
 - [A rough idea](#a-rough-idea)
 - [Bug fixes](#bug-fixes)
-- [Features](#features) · [Small feature, short cycle](#small-feature-short-cycle)
+- [Features](#features) · [Small feature, short cycle](#small-feature-short-cycle) · [A change across repos](#a-change-across-repos)
 - [Refactor](#refactor) · [Performance](#performance) · [Quick change](#quick-change)
 - [Triage](#triage) · [PRs to merge-ready](#prs-to-merge-ready) · [Long unattended run](#long-unattended-run) · [Questions](#questions-about-the-code)
 - [Tips for good prompts](#tips-for-good-prompts)
@@ -133,6 +133,32 @@ Then builds in slices (test first; tasks that share no files at the same time), 
 ⛔ One short plan: goal, up to 5 ACs, the files it will touch, test cases and up to 3 questions with recommended answers. Reply `yes`, or edit `plan.md`. With `--go` there is no stop: the defaults become rulings.
 
 Then the Lead builds it itself (test first), runs every blueprint check in one call, runs `risk.mjs` (security and adversary passes still run when it asks), takes one round of screenshots if it's UI, gets one independent review and opens the PR. `--rounds 2` allows a second review round on the fix.
+
+### A change across repos
+
+The API and the app are separate repos. Open Claude Code in the folder that holds both (set up once with `/cox:setup` there), with each repo on the branch you want:
+
+```
+/cox:mode #612 admin can upload a brand logo when creating a brand
+/cox:mode fix: brand creation fails with "Invalid input" when the logo is missing (app issue #608)
+```
+
+```
+cox:mode · feature · 2 repos (api → app) of 3 · 5 tasks · plan .plans/612-brand-logo/plan.md
+```
+
+⛔ Approve one plan. Its `## Contract` section says exactly what crosses between the repos:
+
+```
+- api → app · GraphQL mutation createBrand(input: CreateBrandInput!)
+  - new field CreateBrandInput.logoUrl: String (optional, max 2048, https only)
+  - new error BRAND_LOGO_INVALID when the URL fails validation
+- Compatibility: the old app works against the new api (the field is optional)
+```
+
+Then the contract lands in the API first and is reviewed, the rest of the API and the app build at the same time, the app is proven against the API running from your working tree, and you get two linked PRs with the order to merge them in.
+
+Started inside the app repo instead, the same request builds the app side only and writes `.plans/<slug>/handoff-api.md` for the API. A repo marked `read-only` in the workspace always gets a handoff file. More: [Workspaces](workspaces.md).
 
 ### Fixes after a feature
 

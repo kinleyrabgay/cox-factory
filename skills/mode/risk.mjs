@@ -2,7 +2,8 @@
 // cox-factory risk: decide from the diff, not from judgement, whether a change needs the security
 // pass and the adversary (interrogate) pass, and whether it fits the bug-fix fast lane or /cox:lite.
 //
-//   node <this folder>/risk.mjs [base]          # prints JSON; base defaults to the blueprint's git.base or main
+//   node <this folder>/risk.mjs [base]                  # prints JSON; base defaults to the blueprint's git.base or main
+//   node <this folder>/risk.mjs --repo <path> [base]    # the same for another repo (one repo of a workspace)
 //
 // Blueprint keys (top-level lists, gitignore-style globs):
 //   security_paths:  [...]   a change touching these always gets the security pass
@@ -178,24 +179,46 @@ export function parseDiff(text) {
   return out;
 }
 
-const USAGE = `Usage: node risk.mjs [base]
+const USAGE = `Usage: node risk.mjs [--repo <path>] [base]
 
-Reads the diff since <base> (default: the blueprint's git.base, else main) and prints JSON:
+Reads the diff since <base> (default: the blueprint's git.base, else main) and prints JSON.
+--repo <path>: the repo to read (default: the project folder). In a workspace, run it once per repo.
+
   security   run the security pass      adversary  run the adversary pass
   fastLane   fits the bug-fix fast lane (<= ${FAST_LANE.maxFiles} files, ${FAST_LANE.maxLines} lines, no money/auth/data-loss code)
   lite       fits /cox:lite (<= ${LITE.maxFiles} files, ${LITE.maxLines} lines, no money/auth/data-loss code)
 Not counted: .plans/** (and an old .plan/**), *.md, *.txt; *.snap counts as a file but not its lines.`;
 
-function main() {
-  if (process.argv[2]?.startsWith('-')) {
-    console.log(USAGE);
-    process.exit(process.argv[2] === '-h' || process.argv[2] === '--help' ? 0 : 1);
+/** Command-line arguments: `[--repo <path>] [base]`. Anything else is `help` (asked for) or `bad`. */
+export function parseArgs(argv) {
+  const out = {};
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '-h' || a === '--help') return { help: true };
+    if (a === '--repo' && argv[i + 1] && !argv[i + 1].startsWith('-')) out.repo = argv[++i];
+    else if (a.startsWith('--repo=') && a.length > 7) out.repo = a.slice(7);
+    else if (a.startsWith('-') || out.base !== undefined) return { bad: true };
+    else out.base = a;
   }
-  const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
+  return out;
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (args.help || args.bad) {
+    console.log(USAGE);
+    process.exit(args.help ? 0 : 1);
+  }
+  const root = args.repo ? path.resolve(args.repo) : process.env.CLAUDE_PROJECT_DIR || process.cwd();
+
   let yaml = '';
   try { yaml = fs.readFileSync(path.join(root, '.cox', 'blueprint', 'blueprint.yaml'), 'utf8'); } catch { /* none */ }
-  const base = process.argv[2] ?? readScalar(yaml, 'git', 'base') ?? 'main';
+  const base = args.base ?? readScalar(yaml, 'git', 'base') ?? 'main';
   const git = (args) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (git(['rev-parse', '--git-dir']).status !== 0) {
+    process.stderr.write(`risk.mjs: ${root} is not inside a git repo.${args.repo ? '' : ' In a workspace, pass --repo <path> for each repo.'}\n`);
+    process.exit(1);
+  }
   const must = (args, ok = [0]) => {
     const r = git(args);
     if (!ok.includes(r.status)) {
@@ -213,7 +236,7 @@ function main() {
   for (const f of must(['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean))
     diff += must(['diff', '--no-index', ...P, '/dev/null', f], [0, 1]).replace(/^\+\+\+ b\/(\.\/)?/m, '+++ b/');
   // Say what is not counted, so nobody has to read this file to trust the numbers.
-  console.log(JSON.stringify({ base: mb, ...assess(parseDiff(diff), yaml), notCounted: ['.plans/** (and an old .plan/**)', '*.md', '*.txt', '*.snap (lines only)'] }, null, 2));
+  console.log(JSON.stringify({ repo: root, base: mb, ...assess(parseDiff(diff), yaml), notCounted: ['.plans/** (and an old .plan/**)', '*.md', '*.txt', '*.snap (lines only)'] }, null, 2));
 }
 
 const real = (p) => { try { return fs.realpathSync(p); } catch { return path.resolve(p); } };

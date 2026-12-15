@@ -43,6 +43,10 @@ If the repo has a PR template (`.github/PULL_REQUEST_TEMPLATE.md` or the bluepri
 
 Long logs, run histories and big tables go in a file or a PR comment; link them from the body.
 
+## Several repos
+
+A workspace run ships each touched repo this way, in build order, then links the PRs to each other and states the merge order: `workspace.md`, "Ship: one PR per repo".
+
 ## After the PR
 
 Open it ready for review unless the blueprint says drafts. Stop there: merging is the person's call. If the repo has an external validator (CI review bot, greenlight, etc.), pass it an **intent paragraph** built from the goal, out of scope, deviations and rulings. Thin intent causes false findings.

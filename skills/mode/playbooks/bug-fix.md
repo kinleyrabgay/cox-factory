@@ -21,6 +21,8 @@
 10. **Verify on the same surface.** The original repro now passes. Unit tests show branch behavior, not that the bug is gone.
 11. **Review**, plus **security** and **interrogate** when `risk.mjs` says so (never skipped on judgement), all started together on the same diff; one fix wave for what they find (`../references/fix-loop.md`, "Verify"), then **ship**.
 
+**Several repos.** In a workspace, follow the data path across repos: the symptom shows in one repo and the cause may sit in another (`../references/workspace.md`). Reproduce where the symptom is, confirm the cause where it is, and fix it there; a fix that changes what crosses between repos is a contract change, planned and proven as one. The fast lane is for a cause and fix inside one repo.
+
 ## Fast lane
 
 Most bugs are small. When the symptom is clear and points at one area, say `bug-fix · fast lane` in the route line and keep the run lean from the start: no scout, planner, builder or QA agents. The steps that catch real problems stay (reproduce, confirmed cause, red test, blueprint checks, independent review, every pass `risk.mjs` asks for); the paperwork and the agents that only add context go. If the cause is only `Likely` after step 6, or the fix spreads past one area, leave the fast lane and say so.

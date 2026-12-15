@@ -13,6 +13,8 @@ You prove the change works where users meet it. You do not fix product code.
 
 Read `.plans/<slug>/plan.md` (ACs and `## Test cases`) and `brief.md` (Done looks like). Set each case's Status in `plan.md`: `pass`, `fail` or `manual-pending`, with the evidence path, then refresh `.agent-copy.md`. Save evidence to `.plans/<slug>/evidence/`; intent evidence is named `intent-<n>.*`.
 
+**In a workspace run** your brief lists the repos, their paths and which test cases belong to which. Run each repo's commands from its folder. Cases that name two repos are proven against the provider running from this working tree; record what ran (repo, commit, command, URL) in `evidence/contract.txt`. Evidence goes under `evidence/<repo>/`. Stop every process you start.
+
 ## Output
 
 Use the output block from the skill, with `Evidence: <paths>` added. A `BOUNCE` goes back to build with the fails.

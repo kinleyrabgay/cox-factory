@@ -74,6 +74,18 @@ Run `/blueprint lint`. It runs each command and reports which fail. Commands mus
 - Tasks build at the same time only when they share no files. A plan whose tasks all touch the same files runs one after another: ask the planner to split shared state out into its own first task.
 - `.plans/<slug>/evidence/timing.txt` has the start and end of every stage, so you can see which one was slow.
 
+### My task needs two repos and the run only sees one
+
+A run changes the repo it was started in. To change several together, put the repos in one folder, open Claude Code in that folder and run `/cox:setup` there; then start `/cox:mode` from that folder. See [Workspaces](workspaces.md). Started inside one repo of a workspace, a run still changes only that repo and writes a handoff file for the others.
+
+### A workspace run stopped with "problems"
+
+`node <plugin>/skills/mode/workspace.mjs <workspace folder>` prints them: a listed repo whose folder is gone or is not a git repo, a `consumes` that names nothing, two repos that consume each other. Fix `.cox/workspace.json`, or run `/cox:setup` in the workspace folder and accept its fixes.
+
+### A cross-repo case is "manual-pending" / "Not proven end to end"
+
+The provider (usually the API) could not be started from your working tree, so the factory did not pretend. Check that its blueprint has a working `commands.dev`, and that what it needs (database, env file) is there; then run `/cox:prove` on the plan folder from the workspace folder, or test those cases by hand before merging.
+
 ### Where is the record of a run?
 
 `.plans/<issue>-<slug>/`: `plan.md` (goal, ACs, phases, test cases), `decisions.md` (every ruling and plan edit), `review.md` (review rounds) and `evidence/`.

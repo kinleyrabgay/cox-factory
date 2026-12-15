@@ -23,6 +23,8 @@ Read them from the start of the request, then drop them from the task text.
 
 Do step 0 of `../mode/SKILL.md` (blueprint, area docs for the paths you will touch, `CLAUDE.md`), and follow its laws (section 1): goal first, evidence before claims, smallest change, follow the blueprint, tests red before green, builder ≠ reviewer, rulings not stalls, every loop has a cap.
 
+**Lite works in one repo.** Run `node <mode skill folder>/workspace.mjs` (`../mode/workspace.mjs`, next to `risk.mjs`). `kind: workspace` means this folder holds several repos: find the one the task is in (ask when it is not clear), then treat that repo as the project: every path and command below is inside its folder (`cd <repo path> && …`, `risk.mjs --repo <repo path>`), with its blueprint. Work that needs a change in a second repo is not lite: say so and hand it to `/cox:mode`, which builds repos together (`../mode/references/workspace.md`).
+
 ## 1. New work or a follow-up?
 
 Work happens on the branch you were started on: never create or switch branches (the person owns them; see "Branches are the person's" in `../mode/SKILL.md`). Then look at that branch:

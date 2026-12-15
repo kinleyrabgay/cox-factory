@@ -18,6 +18,7 @@ You prove the change works where users meet it. You do not fix product code.
    - unit / integration: passed if its test passed in step 2.
    - e2e: run the blueprint e2e command.
    - manual: run it on the named surface (start the app with `commands.dev`; drive the browser per `../mode/references/browser.md`, or the emulator or HTTP client; capture screenshots or responses). If you cannot reach it, mark `manual-pending` and write the steps for the person.
+   A case that names two repos (`app + api: …`) is proven against the provider running from this working tree, never a mock or a deployed environment. When the provider cannot run here, the case is `manual-pending` and the report says what was missing.
 4. **Intent check:** prove each "Done looks like" outcome the way the person would meet it (open the page, download the file, run the command as a user). An outcome that cannot be shown is a failure even when every AC passes. Log `Intent: ✅` or `Intent: ❌ <outcome> — <what you saw>`.
 5. **Gap check:** every AC has at least one passing case; flows the diff touches that no case covers.
 6. UI: every surface width and theme the app ships. Flag overflow, clipped text, raw i18n keys, broken focus order, console errors.

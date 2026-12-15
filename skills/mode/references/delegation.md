@@ -6,6 +6,7 @@ Read this before starting any agent in a `/cox:mode` run.
 - Next: `Method: <plugin path>/skills/<skill>/SKILL.md` for the agent's skill: scout → `readback` notes only, planner → `plan`, builder → `build-slice` (bug work also `debug`), reviewer → `review`, QA → `prove`, security → `security-pass`. The writer has no method skill: its brief is the goal, the plan folder, the diff file, the evidence paths, the rulings, the docs to touch (or "none"), the PR template (the repo's, or the one in `pr-body.md`) and the file to write the PR body to.
 - Then: the goal, the task, the `.plans/<slug>/` path, the blueprint sections and rule ids that apply, the `mirror` files, and the done condition. Nothing else from your context: fresh agents do not inherit your history, and that is the point.
 - **A builder's brief carries what the scout found for its files:** the scout brief's lines for the task's paths (`file:line`, the pattern to mirror, sibling flows, data gaps), copied word for word, plus `Do not scan the repo again; read these, then the files your task names.` A builder that rediscovers the codebase pays for the scout twice.
+- **In a workspace run** every brief also carries the "Workspace run" lines from `workspace.md` ("Briefs"): the agent's repo and its absolute path, that repo's blueprint, the plan folder, and the other repos it may read. One repo's rules never go into another repo's brief.
 - One fresh builder per task. Never chain one builder across tasks.
 - Hand reviewers the diff as a file (`git diff <base>..HEAD > <file>`), with the base you recorded *before* the builder started. Never `HEAD~1`.
 - Never pre-judge a reviewer ("don't flag X", "at most minor"). Let it raise the finding, then rule on it in the fix loop.
@@ -45,12 +46,12 @@ Parallel wave: other builders are changing other files in this working tree righ
 - Run your own test files, and lint and types for your files. A failure in a file outside your task is another builder's work in progress: name it under Noticed and leave it.
 ```
 
-At most 3 builders at once.
+At most 3 builders at once. In a workspace that is 3 across all repos; tasks in different repos never share a file, and the wave order follows `workspace.md`, "Build order and waves".
 
 **After a wave**
 
 1. Read every report and `git status --short`. A file changed that no task of the wave names: find out which builder did it before anything else.
-2. Run **all** blueprint `commands` for the touched projects once, output to `evidence/wave-<n>-checks.txt`. Red: give the failure to one fresh builder with the files it touches, then run them again. The next wave starts only on green.
+2. Run **all** blueprint `commands` for the touched projects once, output to `evidence/wave-<n>-checks.txt` (in a workspace: per repo that had a task in the wave, from that repo's folder, to `evidence/<repo>/wave-<n>-checks.txt`). Red: give the failure to one fresh builder with the files it touches, then run them again. The next wave starts only on green.
 3. Commit task by task, by path: `git add <the task's files>` then `git commit`, one commit per task, in the plan's order. A hook failure is fixed at its cause, never bypassed.
 4. Write the builders' lines into `plan.md` (Build log, deviations, Proven-by) and `decisions.md` (rulings), then refresh `.agent-copy.md`.
 5. Task reviews the wave owes (`fix-loop.md`) start together, each on its own task's diff: `git diff <wave base>..HEAD -- <the task's files>`.

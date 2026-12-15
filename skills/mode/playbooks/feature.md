@@ -19,4 +19,6 @@
 9. **One fix wave** for everything verify found, then re-check only what the fixes touch.
 10. **Docs** if the change needs them, then **ship**.
 
+**Several repos.** In a workspace, steps 2–10 run over the repos the task touches: a scout per repo, one plan with `## Repos` and `## Contract`, the contract task built and reviewed first, proof against the provider running from this working tree, one PR per repo. Read `../references/workspace.md` before step 2.
+
 **Reply:** what you built, the data shape you chose and why, deviations, rulings worth reading, open decisions. Use a table for design alternatives.

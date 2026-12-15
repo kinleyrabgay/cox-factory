@@ -40,6 +40,7 @@ Read the brief (`.plans/<slug>/brief.md`, or the plan's "What I heard" and "Done
 Spec:     ✅ | ❌  <one line>
 Quality:  ✅ | ❌  <one line>
 Intent:   ✅ | ❌  <one line, final review>
+Contract: ✅ | ❌  <one line, only when the change crosses repos>
 Prior:    <id — fixed (file:line) | not fixed | no longer applies>
 Findings:
   R<n> [Critical|Important|Minor] <rule id or AC> file:line — problem. Fix: <what>.

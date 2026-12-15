@@ -12,7 +12,7 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757.svg)](docs/installation.md)
-[![Version](https://img.shields.io/badge/version-0.8.0-0e9a9a.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.9.0-0e9a9a.svg)](CHANGELOG.md)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Stacks](https://img.shields.io/badge/stacks-Angular%20%7C%20React%20%7C%20Next.js%20%7C%20Flutter%20%7C%20Node%20%7C%20Python-555.svg)](docs/blueprint.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -61,6 +61,7 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 | 📋 **Work from your tools** | `/cox:tasks` lists your GitHub board or issues and starts the one you pick; `/cox:sentry-triage` lists production errors and `/cox:sentry-fix` fixes one with a failing test first. Links live in `.cox/links.json`, never tokens. |
 | 🎨 **UI audit against Figma** | `/cox:ui-audit <figma link>` renders the built screen in a real browser at the frame's width and your breakpoints, compares it side by side, checks spacing, type, colour and tokens against Figma's own values, and reports each mismatch with the `file:line` to fix. |
 | 🔁 **Capped review loop** | Up to 2 fix rounds, then one on a stronger model, then the finding is parked with a written reason. Reviews remember earlier rounds. |
+| 🗃️ **Several repos, one run** | Open Claude Code in the folder that holds your API, app and admin repos, run `/cox:setup` once, and `/cox:mode` changes them together: one plan with the contract between them, the provider built first, the app proven against the API running from your working tree, one PR per repo with the merge order. Any number of repos; one repo works as before. See [Workspaces](docs/workspaces.md). |
 | 🏎️ **Parallel where it is safe** | Tasks that share no files build at the same time, and QA, the final review, security and the adversaries all check the same frozen diff together, with one fix wave for what they find. |
 | 🧪 **Proof on real surfaces** | A real browser (the plugin ships the Playwright MCP server) at your breakpoints, emulator and golden tests, real HTTP calls or CLI runs, as your blueprint says. QA skills for test cases, regression runs and bug reports. |
 | 📂 **Editable plan folder** | Each goal gets `.plans/<issue>-<slug>/` with `plan.md`, `decisions.md`, `review.md` and `evidence/`, committed with the PR. Edit `plan.md` any time: the factory picks up your changes before every step, and your edits win. |
@@ -99,6 +100,7 @@ Restart Claude Code after either one. Team-wide setup, updating and removing: **
 
 ```
 /cox:setup                                        # once per repo: checks your tools, drafts .cox/blueprint/ and .cox/links.json, asks you to confirm
+                                                  # in a folder that holds several repos: sets up a workspace, so one run can change them together
 /cox:readback so basically users keep asking for … # a rough idea: it reads it back and confirms before any work
 /cox:mode #812                                    # a GitHub issue
 /cox:mode fix sentry SHOP-4411                    # an error report
@@ -106,6 +108,8 @@ Restart Claude Code after either one. Team-wide setup, updating and removing: **
 /cox:lite add a confirm modal before deleting a filter   # small and clear: the short cycle
 /cox:mode how does token refresh work?            # a question, read-only
 ```
+
+Work that crosses repos (an API and its app)? Start from the folder that holds them: **[docs/workspaces.md](docs/workspaces.md)**.
 
 Commit `.cox/blueprint/` so your team and every agent share the same rules. A full first run, with what you will see at each step: **[docs/getting-started.md](docs/getting-started.md)**.
 
@@ -302,7 +306,7 @@ The plugin ships the [Playwright MCP server](https://github.com/microsoft/playwr
 | Skill | What it does |
 |---|---|
 | `/pr-review <links…>` | Reviews pull requests against **your** blueprint rules (by id), `PRODUCT.md`, the PR's description and linked issues, and the code that depends on the change. Spec, quality and intent verdicts, inline comments, checks it ran. Posts nothing until you say so. |
-| `/setup` | Once per repo: checks the tools each person needs (git, `gh`, Sentry, Figma, the browser), drafts `.cox/blueprint/` and `.cox/links.json` from the repo, and writes after you confirm. `--check` only reports. |
+| `/setup` | Once per repo: checks the tools each person needs (git, `gh`, Sentry, Figma, the browser), drafts `.cox/blueprint/` and `.cox/links.json` from the repo, and writes after you confirm. In a folder that holds several repos it sets up a [workspace](docs/workspaces.md) instead: `.cox/workspace.json`, then each repo. `--check` only reports. |
 | `/tasks` | Lists development tasks from the GitHub board or issues in `.cox/links.json` (by status, label or `@me`) and starts the one you pick: build, prove, regression or test cases. Read-only until you pick. |
 | `/investigate` | Answers "how / why / where" about the codebase with `file:line`, history and something it ran. No edits. |
 | `/triage` | Turns bug reports and issues into deduped, verified tickets with repro, evidence and ACs. |
@@ -359,6 +363,7 @@ Four starter tasks ship in `evals/tasks/` (a bug fix, a feature with an implied 
 | [Getting started](docs/getting-started.md) | Your first run, start to finish |
 | [Examples](docs/examples.md) | What to type for bugs, features, refactors, perf, PRs, triage, questions |
 | [Writing a blueprint](docs/blueprint.md) | Make the factory follow your architecture, for any stack |
+| [Workspaces](docs/workspaces.md) | One task across several repos: setup, the contract, proof, one PR per repo |
 | [Testing](docs/testing.md) | What CI checks, and how skills are evaluated |
 | [Troubleshooting](docs/troubleshooting.md) | When something does not work |
 | [Scope](SCOPE.md) | What Cox will not do, and why |
@@ -372,7 +377,7 @@ cox-factory/
 ├── .mcp.json              Playwright MCP server (pinned) for the browser checks
 ├── .github/workflows/     check.yml (every PR) · release.yml (on a version tag)
 ├── skills/
-│   ├── mode/              SKILL.md (the entry point), worker.md, playbooks/, references/, risk.mjs
+│   ├── mode/              SKILL.md (the entry point), worker.md, playbooks/, references/, risk.mjs, workspace.mjs
 │   ├── lite/              the short cycle, reusing mode's laws, risk.mjs and reviewer
 │   ├── setup/ blueprint/  set up a repo · the blueprint (templates/, stacks/)
 │   ├── readback/ plan/ build-slice/ debug/ review/ prove/ security-pass/   role skills
@@ -383,7 +388,7 @@ cox-factory/
 ├── ba/                    the cox-ba plugin: its own skills, agent, README and CHANGELOG
 ├── scripts/
 │   ├── validate-plugin.mjs  checks both plugins (CI)
-│   ├── lint.mjs             checks a repo's .cox/ without Claude (CI)
+│   ├── lint.mjs             checks a repo's or a workspace's .cox/ without Claude (CI)
 │   ├── scan-private.mjs     no private strings before a push
 │   ├── eval.mjs             baseline vs factory comparison
 │   └── install.mjs          project or global install without the plugin system

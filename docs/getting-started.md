@@ -28,6 +28,8 @@ Answer, then commit it:
 git add .cox/blueprint && git commit -m "chore: add cox blueprint"
 ```
 
+**More than one repo?** If the product is an API repo and an app repo (or more), open Claude Code in the folder that holds them and run `/setup` there. It sets up a workspace, so one run can change the repos together: [Workspaces](workspaces.md).
+
 Skipping this step works too. `/cox:mode` falls back to a stack preset, but it cannot know your house rules.
 
 ## 2. Hand it a task
@@ -93,6 +95,7 @@ You review and merge. The factory never merges for you.
 |---|---|---|
 | `.cox/blueprint/` | your architecture, rules, commands | yes |
 | `.plans/<issue>-<slug>/` | `plan.md`, `decisions.md`, `review.md`, `evidence/`: the record of each run | yes: the PR carries it |
+| `.cox/workspace.json` | in a folder that holds several repos: the list of repos and which calls which ([Workspaces](workspaces.md)) | yes, when that folder is a repo your team shares |
 | `.plans/**/.agent-copy.md` | the factory's last copy of `plan.md`, used to spot your edits | no: add it to `.gitignore` |
 
 The factory commits on the branch you run it from and never makes its own; for parallel work, give each task its own worktree. Fixes after the PR is open: `/cox:lite <fix>` on the same branch updates that PR.

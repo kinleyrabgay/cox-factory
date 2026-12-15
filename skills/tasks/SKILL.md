@@ -14,6 +14,8 @@ Where the board is: `.cox/links.json`, described in `../mode/references/links.md
 2. No link and no GitHub remote: ask once for the board or repo link, show the JSON you will add to `.cox/links.json`, write it after the person agrees.
 3. `gh auth status` must pass. For a project board, a missing `project` scope means: `gh auth refresh -s project`. Say the command; don't run auth for the person.
 
+**In a workspace** (`node <mode skill folder>/workspace.mjs`, the file `../mode/workspace.mjs`, prints `kind: workspace`): do this for every repo it lists that has a `.cox/links.json`, read from that repo's folder. Show one list, with a `Repo` column, and name items as `<repo>#<n>`. A board shared by several repos is listed once.
+
 ## 2. List
 
 Project board (owner and number come from the URL `github.com/orgs/<owner>/projects/<n>` or `github.com/users/<owner>/projects/<n>`):
@@ -57,7 +59,7 @@ Suggest the next step from the item and its column, say why, and wait for "yes" 
 
 | The item | Next |
 |---|---|
-| ready to build, or a bug | `/cox:mode` with the issue (or `/cox:lite` when it is small and clear). It works on the current branch. |
+| ready to build, or a bug | `/cox:mode` with the issue (or `/cox:lite` when it is small and clear). It works on the current branch. In a workspace, an item that needs more than one repo goes to `/cox:mode` from the workspace folder. |
 | built, waiting for testing | `prove` against its acceptance criteria and the plan folder, if one exists. Failures go through `bug-report`. |
 | a release or a risky change to check | `regression`. |
 | no test cases yet | `test-cases`. |

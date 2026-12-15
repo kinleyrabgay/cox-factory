@@ -252,13 +252,42 @@ export function currentBranch(dir) {
   }
 }
 
+/**
+ * The repo a path belongs to: the nearest folder from `dir` up to `root` that holds `.git`, else `root`.
+ * In a workspace (a folder holding several repos) each repo has its own branch and blueprint, so the
+ * rules for a command or an edit come from the repo it lands in, not from the folder the session started in.
+ */
+export function repoRootFor(dir, root) {
+  const top = path.resolve(root);
+  let d = path.resolve(dir);
+  const within = (x) => { const r = path.relative(top, x); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); };
+  if (!within(d)) return top;
+  for (;;) {
+    if (d === top) return top;
+    if (fs.existsSync(path.join(d, '.git'))) return d;
+    const up = path.dirname(d);
+    if (up === d) return top;
+    d = up;
+  }
+}
+
+/** The blueprint text of a repo folder, or '' when it has none. */
+function blueprintOf(dir) {
+  try { return fs.readFileSync(path.join(dir, BLUEPRINT), 'utf8'); } catch { return ''; }
+}
+
 /** Value-taking options to skip so their values aren't read as flags (`-m "-n"`). */
 const GIT_COMMIT_VALUE = new Set(['-m', '--message', '-F', '--file', '-C', '-c', '--author', '--date', '-t', '--template', '--fixup', '--squash', '--trailer']);
 
 function checkGit(args, ctx) {
   // Skip global options: git -C dir -c k=v --no-pager <sub> …
   let k = 0;
-  while (k < args.length && args[k].startsWith('-')) k += /^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(args[k]) ? 2 : 1;
+  let dir = ctx.cwd;
+  while (k < args.length && args[k].startsWith('-')) {
+    const takesValue = /^(-C|-c|--git-dir|--work-tree|--namespace)$/.test(args[k]);
+    if (args[k] === '-C' && args[k + 1] !== undefined) dir = path.resolve(dir, args[k + 1]);
+    k += takesValue ? 2 : 1;
+  }
   const sub = args[k];
   const rest = args.slice(k + 1);
   const flags = [];
@@ -276,7 +305,7 @@ function checkGit(args, ctx) {
     return { block: 'Hooks must not be skipped (--no-verify). Fix what the hook reports and commit again.' };
 
   if (sub === 'push') {
-    const bases = ctx.bases;
+    const { bases, branch } = ctx.repoAt(dir);
     if (long('--mirror', '--all')) return { block: 'git push --all/--mirror also pushes the base branch. Push your feature branch by name.' };
     const lease = long('--force-with-lease', '--force-if-includes');
     if (long('--force') || short('f') || pos.slice(1).some((r) => r.startsWith('+')))
@@ -287,9 +316,9 @@ function checkGit(args, ctx) {
       ? refspecs.map((r) => {
           const dst = r.includes(':') ? r.slice(r.indexOf(':') + 1) || r.slice(0, r.indexOf(':')) : r;
           const name = dst.replace(/^\+/, '').replace(/^refs\/heads\//, '');
-          return name === 'HEAD' ? ctx.branch : name;
+          return name === 'HEAD' ? branch : name;
         })
-      : [ctx.branch];
+      : [branch];
     for (const t of targets) {
       if (t && bases.has(t)) {
         if (deleting || refspecs.some((r) => r.startsWith(':'))) return { block: `Deleting ${t} on the remote is not allowed.` };
@@ -319,7 +348,8 @@ function deleteTarget(target, ctx) {
   const r = ctx.rel(path.resolve(ctx.cwd, bare ? path.dirname(t) : t));
   if (r === '') return { block: `rm -r on the project root (${t}) is not allowed.` };
   if (r.startsWith('..') || path.isAbsolute(r)) return { block: `rm -r outside the project (${t}) is not allowed.` };
-  if (r === '.git' || r.startsWith('.git/')) return { block: 'Deleting .git is not allowed.' };
+  if (r === '.git' || r.startsWith('.git/') || r.endsWith('/.git') || r.includes('/.git/')) return { block: 'Deleting .git is not allowed.' };
+  if (!bare && fs.existsSync(path.join(path.resolve(ctx.cwd, t), '.git'))) return { ask: `rm -r on ${t} deletes a whole git repository.` };
   return null;
 }
 
@@ -465,12 +495,15 @@ export function decide(input, root, yaml = '', opts = {}) {
   const rel = (p) => path.relative(root, path.resolve(root, p)).split(path.sep).join('/');
 
   if (tool === 'Bash') {
-    const ctx = {
-      cwd: opts.cwd ?? input.cwd ?? root,
-      rel,
-      bases: new Set([base, 'main', 'master']),
-      branch: 'branch' in opts ? opts.branch : currentBranch(root),
+    // The branch and base of the repo a git command runs in (`cd` and `git -C` move it): in a
+    // workspace that is the nested repo, with its own blueprint's `git.base`.
+    const repoAt = (dir) => {
+      const repo = repoRootFor(dir, root);
+      const bases = new Set([base, 'main', 'master']);
+      if (repo !== path.resolve(root)) bases.add(readScalar(blueprintOf(repo), 'git', 'base') ?? 'main');
+      return { bases, branch: 'branch' in opts ? opts.branch : currentBranch(repo) };
     };
+    const ctx = { cwd: opts.cwd ?? input.cwd ?? root, rel, repoAt };
     return checkCommand(String(ti.command ?? ''), ctx);
   }
 
@@ -490,6 +523,15 @@ export function decide(input, root, yaml = '', opts = {}) {
     const text = [ti.content, ti.new_string, ti.new_source, ...(ti.edits ?? []).map((e) => e.new_string)].filter(Boolean).join('\n');
     for (const [re, what] of KEY_LITERALS) if (re.test(text)) return { block: `This change contains what looks like a ${what}. Use an environment variable or secret store instead.` };
     if (r && matchesAny(r, protectedGlobs)) return { ask: `${r} is protected in the blueprint. Edit it only if the task needs it.` };
+    // A file inside a nested repo (a workspace) also follows that repo's own blueprint.
+    const abs = p ? path.resolve(root, p) : '';
+    const repo = abs ? repoRootFor(path.dirname(abs), root) : path.resolve(root);
+    if (repo !== path.resolve(root)) {
+      const own = blueprintOf(repo);
+      const inRepo = path.relative(repo, abs).split(path.sep).join('/');
+      if (matchesAny(inRepo, readList(own, 'generated'))) return { block: `${r} is generated (blueprint "generated" of ${rel(repo)}). Regenerate it with commands.generate instead of editing it.` };
+      if (matchesAny(inRepo, readList(own, 'protected'))) return { ask: `${r} is protected in the blueprint of ${rel(repo)}. Edit it only if the task needs it.` };
+    }
     return null;
   }
 

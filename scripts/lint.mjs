@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { globToRegExp, readList, readScalar } from '../hooks/guard.mjs';
+import { readWorkspace, repoFacts, WORKSPACE_FILE } from '../skills/mode/workspace.mjs';
 
 /** Strings that look like credentials. `.cox/` holds rules and links only. */
 export const SECRET = /(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-ant-[A-Za-z0-9-]{20,}|sntry[su]_[A-Za-z0-9+/=_-]{20,}|xox[abpr]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
@@ -81,15 +82,38 @@ function walk(dir, out = []) {
   return out;
 }
 
-/** All checks. Each issue: { level: 'error' | 'warn', where, message }. */
+/**
+ * All checks. Each issue: { level: 'error' | 'warn', where, message }.
+ * A workspace root (`.cox/workspace.json`) is checked as a workspace: the file itself, then every
+ * repo it lists, with that repo's name in front of each issue.
+ */
 export function lint(root) {
   const issues = [];
   const add = (level, where, message) => issues.push({ level, where, message });
   const cox = path.join(root, '.cox');
   const bpFile = path.join(cox, 'blueprint', 'blueprint.yaml');
+  const ws = readWorkspace(root);
 
+  if (ws) {
+    const where = WORKSPACE_FILE.split(path.sep).join('/');
+    for (const p of ws.problems) add('error', where, p);
+    for (const r of ws.repos) {
+      if (r.path === '.') continue;
+      const abs = path.join(root, r.path);
+      const facts = repoFacts(abs);
+      if (!facts.exists) { add('error', where, `${r.name}: folder "${r.path}" does not exist.`); continue; }
+      if (!facts.git) add('error', where, `${r.name}: "${r.path}" is not the root of a git repo.`);
+      for (const i of lint(abs)) {
+        // A repo the factory only reads needs no blueprint of its own.
+        const level = r.mode === 'read-only' && i.where === '.cox/blueprint/blueprint.yaml' && /^missing/.test(i.message) ? 'warn' : i.level;
+        add(level, `${r.path}/${i.where}`, i.message);
+      }
+    }
+  }
+
+  const rootIsRepo = !ws || ws.repos.some((r) => r.path === '.');
   if (!fs.existsSync(bpFile)) {
-    add('error', '.cox/blueprint/blueprint.yaml', 'missing. Run /cox:setup in Claude Code.');
+    if (rootIsRepo) add('error', '.cox/blueprint/blueprint.yaml', 'missing. Run /cox:setup in Claude Code.');
   } else {
     const yaml = fs.readFileSync(bpFile, 'utf8');
     const where = '.cox/blueprint/blueprint.yaml';

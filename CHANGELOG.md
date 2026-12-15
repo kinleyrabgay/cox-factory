@@ -4,6 +4,29 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+Workspaces: one `/cox:mode` run can change several repos together.
+
+### Added
+
+- **Workspaces.** Open Claude Code in the folder that holds your repos (an API, an app, an admin panel; any number) and start `/cox:mode` there. The run scouts each repo that might be involved, writes one plan with a `## Contract` section saying exactly what crosses between repos, builds the provider's side of the contract first and reviews it at once, builds the rest at the same time, proves the consumers against the provider running from your working tree, and opens one PR per repo, linked to each other with the merge order. Only the repos a task touches take part; a task that needs one repo is the normal run. Guide: `docs/workspaces.md`.
+- **One setup command for both.** `/cox:setup` in a folder that holds git repos sets up a workspace: it lists the repos, works out which calls which from the code, writes `.cox/workspace.json` after you confirm, and offers to set up each repo without a blueprint. In a repo it does what it always did. Run it again after cloning another repo and it shows only what changed.
+- **A contract verdict.** In a run across repos the final review returns a fourth verdict next to spec, quality and intent: do both sides match the plan's contract, and does each consumer handle what the provider can now return?
+- **Handoff files.** A repo marked `"mode": "read-only"` is never written to. Work it needs is written to `.plans/<slug>/handoff-<repo>.md`, complete enough to start a run from. The same file is written when you start inside one repo and the task needs a change in a sibling.
+- **Honest proof across repos.** A test case that needs two repos passes only against the provider started from your working tree. When it cannot be started, the case is `manual-pending` and every PR says `Not proven end to end`, with what was missing.
+- `workspace.mjs` (in the `mode` skill folder) prints the facts a run needs as JSON: the repos, their branch, whether they are clean, whether they have a blueprint, and the build order. `risk.mjs --repo <path>` reads the diff of one repo of a workspace.
+- `scripts/lint.mjs <workspace folder>` checks `.cox/workspace.json` and the `.cox/` of every repo it lists.
+
+### Changed
+
+- **The guard hook follows the repo, not the folder you started in.** Pushing to a base branch, and edits to `protected` and `generated` paths, are checked against the branch and blueprint of the repo a command runs in (`cd`, `git -C`) or a file belongs to. In a single repo nothing changes.
+- The guard asks before `rm -r` on a folder that is a git repo, and blocks deleting a `.git` folder anywhere in the project (it used to check only the top one).
+- The session start note says when the folder is a workspace, belongs to one, or holds several repos that could become one.
+- `/cox:lite` works in one repo: in a workspace folder it asks which, and hands work that crosses repos to `/cox:mode`. `/cox:tasks` lists the boards of every repo in the workspace in one list.
+
+### Fixed
+
+- Started in a folder above the repo, the guard read no branch and let a bare `git push` on the base branch through. It now reads the branch of the repo the command runs in.
+
 ## [0.8.0] - 2026-12-14
 
 A faster `/cox:mode`: the same checks, run in a different order.

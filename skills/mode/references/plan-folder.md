@@ -15,6 +15,8 @@ Every goal gets one folder at the repo root, committed with the code:
 
 Nothing lives only in chat. Every stage reads and extends these files.
 
+**A run across several repos** keeps this one folder in the workspace folder while it runs, adds `## Repos` and `## Contract` to `plan.md`, and copies the record into each touched repo at Ship: `workspace.md`, "The plan folder".
+
 ## Your edits win
 
 `plan.md` belongs to the person as much as to the factory. They can change ACs, add a phase, delete a test case, or write a note in plain words, before or during the run.

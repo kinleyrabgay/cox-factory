@@ -6,6 +6,7 @@ The skills are the same for every project. The **blueprint** says how *this* pro
 2. Read `.cox/blueprint/ARCHITECTURE.md` for the layers and data paths, and `.cox/blueprint/PRODUCT.md` for who the users are and what matters to them.
 3. For each path the work touches, read the matching area doc in `.cox/blueprint/areas/` (its frontmatter `paths:` globs) and any ADR in `.cox/blueprint/adr/` it links.
 4. Also read `CLAUDE.md` and `AGENTS.md` at the root and in the folders you touch.
-5. No blueprint: say so in one line, detect the stack from its files (`../../blueprint/stacks/`), use that preset's commands, and suggest `/cox:setup` at the end. Never invent project rules.
+5. **In a workspace** (`workspace.md`) there is one blueprint per repo: load the blueprint of each repo the task touches, from that repo's folder, and apply each only to that repo's files. A workspace folder has no blueprint of its own.
+6. No blueprint: say so in one line, detect the stack from its files (`../../blueprint/stacks/`), use that preset's commands, and suggest `/cox:setup` at the end. Never invent project rules.
 
 When sources disagree: the person's words in this conversation → the blueprint → the stack preset → the skill.

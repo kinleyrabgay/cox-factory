@@ -16,6 +16,8 @@ Where the project's work lives outside the code: the board, issues, Sentry, trac
 
 Every key is optional. `github.repo` defaults to the `origin` remote.
 
+In a workspace each repo has its own `.cox/links.json`; the list of repos is a separate file in the workspace folder, `.cox/workspace.json` (`workspace.md`).
+
 ## Reading it
 
 ```bash

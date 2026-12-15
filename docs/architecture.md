@@ -6,7 +6,7 @@ How Cox is put together, and how a request moves through it. Cox is two Claude C
 
 | Plugin | For | Commands | Reads and writes |
 |---|---|---|---|
-| **cox** (repo root) | developers and QA | `/cox:mode`, `/cox:lite`, `/cox:setup`, `/cox:tasks`, `/cox:sentry-triage`, `/cox:ui-audit`… | `.cox/blueprint/`, `.cox/links.json`, `.plans/`, `.cox/qa/` |
+| **cox** (repo root) | developers and QA | `/cox:mode`, `/cox:lite`, `/cox:setup`, `/cox:tasks`, `/cox:sentry-triage`, `/cox:ui-audit`… | `.cox/blueprint/`, `.cox/links.json`, `.cox/workspace.json`, `.plans/`, `.cox/qa/` |
 | **cox-ba** (`ba/`) | business analysts | `/cox-ba:setup`, `/cox-ba:discover`, `/cox-ba:user-stories`… | `.cox/ba/`, `.cox/links.json` |
 
 Both install from the cox-factory marketplace. They never call each other's skills or read each other's folders; they meet only on the board, where people move cards. Everything below is the **cox** plugin.
@@ -156,6 +156,36 @@ flowchart TD
 
 **What runs together, and why it is safe.** The planner puts two tasks in one wave only when they share no files and neither needs the other's output. Builders of a wave work in the same working tree, so they touch only their own files and run no git command that writes; the Lead runs every blueprint command after the wave and commits each task by path. Every line is reviewed once, in the final review. The tasks where a late catch is costly (the one that lands the data shape, anything in `high_risk_paths` or `security_paths`, anything a builder flagged) also get a review of their own before later tasks build on them. Each stage's start and end go to `evidence/timing.txt`.
 
+## Several repos: the workspace
+
+A folder that holds several repos, with `.cox/workspace.json` listing them, is a **workspace**. The pipeline above does not change; it runs over a list of repos instead of one. `workspace.mjs` reads the file and reports the facts (which repos exist, their branch, the build order), so the Lead never guesses them.
+
+```mermaid
+flowchart TD
+    start(["/cox:mode task<br/>from the workspace folder"]) --> ws["workspace.mjs<br/>repos · branches · build order"]
+    ws --> scouts["Scout per repo, together<br/>each with its own blueprint"]
+    scouts -- "one repo touched" --> single["the normal single-repo run"]
+    scouts -- "two or more" --> plan["One plan<br/>Repos · Contract · tasks tagged by repo"]
+    plan --> approve{{"⛔ Approve"}}
+    approve --> contract["Wave 1: the contract task<br/>in the provider · reviewed at once"]
+    contract --> rest["Next waves: provider and consumers together<br/>different repos never share a file"]
+    rest --> checks["Each repo's own commands<br/>one commit per task, in its repo"]
+    checks --> verify["Verify<br/>provider runs from this working tree<br/>consumers proven against it<br/>final review: spec · quality · intent · contract"]
+    verify --> prs["One PR per repo<br/>linked, with the merge order"]
+    prs --> merge(["👤 you merge, in order"])
+    ro[/"read-only repo"/] -. "handoff-‹repo›.md" .-> plan
+```
+
+| Question | Answer |
+|---|---|
+| Whose rules apply? | Each repo's own blueprint, inside that repo only. Blueprints are never merged, and the guard hook reads the blueprint and branch of the repo a command or file lands in |
+| Where is the plan? | One folder in the workspace folder while the run is going; copied into every touched repo at Ship, so each PR carries it |
+| What is built first? | The task that lands the contract in the provider (`consumes` in the workspace file gives the order). It always gets a task review |
+| How is the join proven? | The provider is started from the working tree and the consumers run against it. If it cannot start, the cases are `manual-pending` and the PRs say `Not proven end to end` |
+| A repo the run may not change? | `mode: read-only`, or a sibling when the run started inside one repo: its work is written as a handoff file |
+
+Guide: [Workspaces](workspaces.md). Rules the Lead follows: `skills/mode/references/workspace.md`.
+
 ## The lite pipeline
 
 `/cox:lite` (or `/cox:mode lite …`) runs the same laws on a shorter path. What it drops is hand-offs; what it keeps is what catches problems.
@@ -249,9 +279,9 @@ The `ui` playbook uses the same method in its visual proof loop, so a screen bui
 | Check | Runs | Catches |
 |---|---|---|
 | `scripts/validate-plugin.mjs` | CI on every PR, `npm run validate` | broken manifests, version drift, bad frontmatter, links outside a plugin, a skill that doesn't load the project's rules, a skill missing from the README |
-| `npm test` | CI | guard decisions and fail-open, session-start, `risk.mjs`, `lint.mjs`, the validator, the eval harness |
+| `npm test` | CI | guard decisions and fail-open, session-start, `risk.mjs`, `workspace.mjs`, `lint.mjs`, the validator, the eval harness |
 | `scripts/scan-private.mjs` | CI, before every push | home paths and client names in tracked files |
-| `scripts/lint.mjs` | your repo's CI | a broken `.cox/`, or a token in it |
+| `scripts/lint.mjs` | your repo's CI | a broken `.cox/`, or a token in it; for a workspace folder, a broken `workspace.json` and every listed repo's `.cox/` |
 | `scripts/eval.mjs` | by hand before a release | whether the factory beats plain Claude Code on tasks with hidden acceptance tests |
 
 ## What runs where
@@ -265,5 +295,6 @@ The `ui` playbook uses the same method in its visual proof loop, so a screen bui
 | Secrets, force-push, `--no-verify` | built into `guard.mjs` | guard hook |
 | Evidence standard | `references/evidence.md` | every agent via `worker.md` |
 | The record of a run | `.plans/<slug>/` | planner, builder, QA, reviewer |
+| Which repos a run may change, and their build order | `.cox/workspace.json` in the workspace folder | `skills/mode/workspace.mjs` (facts) · the Lead (`references/workspace.md`) · guard (per-repo branch and blueprint) |
 | Links to the board, Sentry | `.cox/links.json` | `tasks`, `sentry-triage`, `sentry-fix`, `setup` |
 | Design reference | the Figma node | `ui-audit`, the `ui` playbook |

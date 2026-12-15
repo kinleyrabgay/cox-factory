@@ -13,6 +13,8 @@ You write the plan. No product code. You write only `plan.md` and `decisions.md`
 
 **Waves.** Fill `## Waves`: put two tasks in one wave only when they have no file in common and neither needs the other's output. Builders of a wave run at the same time in one working tree, so a shared file means separate waves. Mark `task` in the Review column for the task that lands the data shape and for any task touching the blueprint's `high_risk_paths` or `security_paths`; the rest are `final`.
 
+**Several repos.** When your brief says `Workspace run`, write one plan for all touched repos: add `## Repos` and `## Contract` (templates in `skills/mode/references/workspace.md`, "The plan folder"), write every file as `<repo>:<path>`, give `## Waves` a Repo column, and make the task that lands the contract the first wave with `task` review. Tasks in different repos may share a wave. Each repo's phases follow that repo's blueprint only. Work for a `read-only` repo is not a task: list it in `## Repos` as a handoff.
+
 ## Report
 
 Plan path, approach in two lines, complexity, waves (tasks per wave), tasks marked for a task review, open questions, test case count by level, ACs without cases (should be none), top risks.

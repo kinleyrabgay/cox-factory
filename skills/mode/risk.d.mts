@@ -7,3 +7,4 @@ export function readList(yaml: string, key: string): string[];
 export const MONEY_PATTERNS: RegExp;
 export const FAST_LANE: { maxFiles: number; maxLines: number };
 export const LITE: { maxFiles: number; maxLines: number };
+export function parseArgs(argv: string[]): { repo?: string; base?: string; help?: boolean; bad?: boolean };

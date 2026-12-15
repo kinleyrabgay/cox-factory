@@ -22,3 +22,4 @@ export function matchesAny(rel: string, globs: string[]): boolean;
 export function decide(input: HookInput, root: string, yaml?: string, opts?: DecideOptions): GuardDecision;
 export function parseShell(cmd: string): { segments: string[][]; nested: string[] };
 export function currentBranch(dir: string): string | undefined;
+export function repoRootFor(dir: string, root: string): string;

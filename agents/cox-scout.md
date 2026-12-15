@@ -38,3 +38,5 @@ Siblings:   <paths needing the same change>
 Risks:      <gotchas>
 Open:       <questions only the person can answer, each with a recommended default>
 ```
+
+**In a workspace run** your brief names one repo; scout only that one. Add two lines to the block: `Touched: yes | no — <why>` (does the task need a change in this repo at all?) and `Contract: <what this repo provides to or reads from the other repos for this task, as it is today, with file:line>`.

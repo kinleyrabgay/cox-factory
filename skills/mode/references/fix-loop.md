@@ -18,11 +18,12 @@ It returns two verdicts, both required: **spec** (does it do what the task and A
 Every line of the branch is reviewed once, in the final review. A task review is an extra, earlier look, for the tasks where a late catch costs the most:
 
 - the task that lands the **data shape** (the types, state machine, table or schema later tasks build on): a wrong shape found at the end means rebuilding every task on top of it;
+- the task that lands a **contract between repos** in a workspace run (the schema, DTO, route or event another repo reads): every consumer is built on it;
 - a task that touches the blueprint's `high_risk_paths` or `security_paths`;
 - a task the plan marks `review: task` for another stated reason;
 - a task whose builder reported `DONE_WITH_CONCERNS`, a deviation, or files changed outside the plan.
 
-The planner marks the first three in `## Waves`; you add the fourth from the report. Any other task: read its report against the diff (`git diff --stat` and the `Ran:` lines; a report is not evidence), write `Task <n>: complete (… , final review)` in the ledger and go on. A ruling may add a task review; it may not drop one this list asks for.
+The planner marks the first four in `## Waves`; you add the last from the report. Any other task: read its report against the diff (`git diff --stat` and the `Ran:` lines; a report is not evidence), write `Task <n>: complete (… , final review)` in the ledger and go on. A ruling may add a task review; it may not drop one this list asks for.
 
 Tasks later in the plan that depend on a reviewed task wait for its review to clear. Tasks that do not depend on it go on.
 
@@ -67,4 +68,5 @@ After the last wave is green and committed, every remaining check reads the same
    - QA: the test cases whose code or tests the fix diff touches, and all blueprint `commands`;
    - security: the fix diff, when it touches `security_paths` or fixed a security finding;
    - `risk.mjs` again: a pass it asks for only now runs now.
-7. The loop's caps hold for the whole stage. Anything still open is parked with a ruling and listed in the PR under Tradeoffs.
+7. **Several repos:** freeze and diff each repo, run the providers from this working tree, and give the final reviewer every diff; it returns a fourth verdict, **contract**. Steps and what to do when a provider cannot run: `workspace.md`, "Verify across repos".
+8. The loop's caps hold for the whole stage. Anything still open is parked with a ruling and listed in the PR under Tradeoffs.
