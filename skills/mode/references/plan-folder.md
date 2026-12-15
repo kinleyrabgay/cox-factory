@@ -13,7 +13,7 @@ Every goal gets one folder at the repo root, committed with the code:
     .agent-copy.md                # the last plan.md the factory wrote; never committed
 ```
 
-Nothing lives only in chat. Every stage reads and extends these files.
+Nothing lives only in chat. Every stage reads and extends these files. That is also what lets a run that stopped (a crash, a rate limit, a closed session) continue instead of starting over: `resume.md`.
 
 **A run across several repos** keeps this one folder in the workspace folder while it runs, adds `## Repos` and `## Contract` to `plan.md`, and copies the record into each touched repo at Ship: `workspace.md`, "The plan folder".
 

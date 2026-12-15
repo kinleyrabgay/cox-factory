@@ -279,7 +279,7 @@ The `ui` playbook uses the same method in its visual proof loop, so a screen bui
 | Check | Runs | Catches |
 |---|---|---|
 | `scripts/validate-plugin.mjs` | CI on every PR, `npm run validate` | broken manifests, version drift, bad frontmatter, links outside a plugin, a skill that doesn't load the project's rules, a skill missing from the README |
-| `npm test` | CI | guard decisions and fail-open, session-start, `risk.mjs`, `workspace.mjs`, `lint.mjs`, the validator, the eval harness |
+| `npm test` | CI | guard decisions and fail-open, session-start, `risk.mjs`, `workspace.mjs`, `checks.mjs`, `resume.mjs`, `lint.mjs`, the validator, the eval harness |
 | `scripts/scan-private.mjs` | CI, before every push | home paths and client names in tracked files |
 | `scripts/lint.mjs` | your repo's CI | a broken `.cox/`, or a token in it; for a workspace folder, a broken `workspace.json` and every listed repo's `.cox/` |
 | `scripts/eval.mjs` | by hand before a release | whether the factory beats plain Claude Code on tasks with hidden acceptance tests |
@@ -290,6 +290,8 @@ The `ui` playbook uses the same method in its visual proof loop, so a screen bui
 |---|---|---|
 | Process (stages, gates, caps) | `skills/mode/`, `skills/lite/` | the Lead |
 | Which extra passes run, and whether work fits lite or the fast lane | `skills/mode/risk.mjs` (from the diff) | the Lead runs it; neither mode may skip a pass it asks for |
+| Running lint, types, test and build, and not running them twice on the same code | `skills/mode/checks.mjs` (results kept per repo in `.git/cox-checks.json`, never committed) | the Lead, builders and QA run it; the full set always runs before a PR |
+| Picking up a run that stopped | `skills/mode/resume.mjs` (reads the plan folder and git) | the Lead (`references/resume.md`) · session start note |
 | Project rules | `.cox/blueprint/blueprint.yaml` | every skill loads it first (`references/blueprint.md`) · reviewer (rule ids) · `check` commands · guard |
 | Protected and generated files | `blueprint.yaml` | guard hook |
 | Secrets, force-push, `--no-verify` | built into `guard.mjs` | guard hook |

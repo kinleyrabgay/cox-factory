@@ -15,6 +15,10 @@ commands:
   test: pnpm test
   e2e: pnpm playwright test        # only for flows that already have e2e coverage
   build: pnpm build
+  # Optional quicker variants, used between build waves. The full commands above still run before the PR.
+  # {files} becomes the files changed since git.base. Leave them out and the normal commands run each time.
+  # test_fast: pnpm vitest related --run {files}
+  # lint_fast: pnpm eslint {files}
   generate: pnpm codegen           # regenerates files listed under `generated`
 
 # Where and how work is proven. QA uses these; "done" means proven here.

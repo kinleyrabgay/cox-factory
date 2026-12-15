@@ -83,7 +83,7 @@ Each stage is the one in `SKILL.md`; this is what a workspace adds.
 3. **At most 3 builders at once**, across all repos.
 4. **Generated clients.** When a consumer reads the contract through generated code (a GraphQL or OpenAPI client), its first step is that repo's `commands.generate`, run against the provider from this working tree. That needs the provider running or its schema file on disk; when neither is possible, the consumer's builder writes against `## Contract` and the plan says the generate step is pending.
 
-**After each wave**, per repo that had a task in it: all of that repo's blueprint `commands`, then one commit per task by path, in that repo (`git -C <repo> add <paths>`, `git -C <repo> commit`). The next wave starts only when every repo of this wave is green.
+**After each wave**, per repo that had a task in it: that repo's blueprint checks (`checks.mjs --set fast --repo <path>`), then one commit per task by path, in that repo (`git -C <repo> add <paths>`, `git -C <repo> commit`). The next wave starts only when every repo of this wave is green.
 
 **A parallel wave across repos** uses the same "Parallel wave" brief block. A builder that is alone in its repo for this wave may run that repo's full commands; it still does not commit.
 

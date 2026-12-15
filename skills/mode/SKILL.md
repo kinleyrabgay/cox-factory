@@ -14,6 +14,8 @@ Files named below live next to this one. Read a playbook or reference when its s
 
 **One repo or several?** First run `node <this folder>/workspace.mjs`. `kind: none` (the usual case): carry on below. `workspace` or `member`: the folder is, or belongs to, a workspace of several repos; read `references/workspace.md` now and follow it alongside this file. Each repo has its own blueprint, and "the blueprint" below then means the blueprint of the repo a task is in.
 
+**An unfinished run?** Run `node <this folder>/resume.mjs` in the same shell call. It lists the runs on this branch that stopped before they shipped (a crash, a rate limit, a closed session), each with its stage and next step. `runs: []`: carry on. Otherwise read `references/resume.md`: a request to continue, or one that names the same goal, picks that run up where it stopped instead of starting over.
+
 Follow `references/blueprint.md` before routing: the factory is the same for every stack, the blueprint says how *this* project is built. Its `PRODUCT.md` (who the users are, what matters to them) is what readback, review and the intent check judge against. No blueprint: say so in the route line and suggest `/cox:setup` in the final reply.
 
 ## 1. Laws
@@ -33,7 +35,7 @@ These hold in every playbook, for you and for every agent you start.
 
 ## 2. Route
 
-**Lite.** If the request starts with `lite` (`/cox:mode lite add a confirm modal`), or asks for the short cycle, read `../lite/SKILL.md` and follow it instead of this pipeline. When a request is small and clear (one area, about 12 files or fewer, nothing in money, auth or data loss) but no playbook was named, say in the route line that `/cox:lite` would also fit, and continue with the full pipeline unless the person switches.
+**Lite.** If the request starts with `lite` (`/cox:mode lite add a confirm modal`), or asks for the short cycle, read `../lite/SKILL.md` and follow it instead of this pipeline. **Small and clear work takes the short cycle without being asked.** When no playbook was named and all of these hold, route to lite the same way and say so in the route line (`cox:mode → lite · small and clear · say "full" for the whole pipeline`): one area of the code, about 12 files or fewer, no new data model, migration or contract other code reads, nothing in money, auth, permissions or data deletion (the blueprint's `high_risk_paths`), one repo, and a goal that says what done looks like. In doubt on any of them, run the full pipeline. A defect goes to `playbooks/bug-fix.md` (its fast lane is as short), a design to `playbooks/ui.md`. Lite checks its own size again and `risk.mjs` checks the diff after the build, so work that turns out bigger comes back here. If the person says "full", or named a playbook, run it without arguing.
 
 **Not a build.** Some requests are another skill's whole job. Hand them over in one line (`cox:mode → /cox:tasks · listing the board`), then read that skill's `SKILL.md` and follow it:
 
@@ -85,7 +87,7 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 | Scout | `cox-scout` agent | brief ≤60 lines with `file:line`, rules in play, open questions | |
 | Clarify | Lead | Raw dump only: a readback (the `readback` skill) built with the scout's brief, saved to `.plans/<slug>/brief.md`; its Questions hold the open questions and "yes" answers them. Anything else: no stop here. The open questions go to the planner with your recommended defaults | ⛔ raw dump only |
 | Plan | `cox-planner` agent | `.plans/<slug>/`: ACs, seams, phases, test cases, `## Questions` (≤5, each planned on its default) and `## Waves` (`references/plan-folder.md`) | ⛔ the person answers the questions and approves in one reply (they may edit `plan.md` first) |
-| Build | `cox-builder` agent, fresh per task | wave by wave: the tasks of a wave touch different files and run together (max 3), waves run in order. Each slice: failing test → code → its checks | all blueprint `commands` green after every wave |
+| Build | `cox-builder` agent, fresh per task | wave by wave: the tasks of a wave touch different files and run together (max 3), waves run in order. Each slice: failing test → code → its checks | the blueprint checks green after every wave (`checks.mjs --set fast`) |
 | Task review | `cox-reviewer` agent | spec verdict + quality verdict, each finding citing a rule or AC | only where a late catch is costly (`references/fix-loop.md`, "Which tasks get a task review"); fix loop |
 | Verify | `cox-qa`, the final `cox-reviewer`, and when `risk.mjs` says so `cox-security` and `cox-adversary` ×2–3, **all started together** on the same frozen diff | proof on the blueprint `surfaces` with a status for every test case; the whole-branch review with three verdicts: spec, quality and **intent** (does it solve what `brief.md` says?); exploitable findings; findings proven by a run | one merged fix wave, then re-check only what the fixes touch; intent ❌ → one question |
 | Docs | Lead; `cox-writer` agent only when docs change | you write the PR body from the plan and the evidence; the writer edits the docs the change needs (README, `docs/`, CHANGELOG), and you check its claims against the evidence | no doc changes → no writer |
@@ -98,6 +100,8 @@ The default stages. Each playbook says which it keeps, skips or replaces.
 **Several repos, one run.** In a workspace the same stages run over a list of repos: a scout per repo, one plan with a `## Contract` between them, the contract built and reviewed first, consumers proven against the provider running from this working tree, and one PR per repo. A task that touches one repo is the plain pipeline. `references/workspace.md` has the rules.
 
 **Risk is computed, not judged.** After the last build wave, run `node <this folder>/risk.mjs <base>`. It reads the diff and the blueprint's `security_paths` / `high_risk_paths` and prints whether the change needs the security pass, the adversary pass, and whether it fits the bug-fix fast lane. Do what it says. A ruling may **add** a pass it did not ask for; it may never skip one it did. Put its output in `evidence/risk.json`. In a workspace it runs once per touched repo (`--repo <path>`). Run it again after the fix wave: a pass it asks for only now runs then.
+
+**Checks run once per state of the code.** Run the blueprint's lint, types, test and build through `node <this folder>/checks.mjs`, never by typing the commands one by one. It keeps the result of every command with an id of the exact code it ran on; a command that already passed on the same code is reported as `reused` instead of running again, and any changed file makes it run again. So nobody pays twice for the same proof: the builder's run covers the Lead's check after the wave, and the run at verify covers Ship when no fix came between. Between waves use `--set fast` (the blueprint's `*_fast` commands where it has them, no build); the full set runs on the frozen diff at verify and once more at Ship, where it is the backstop. A `reused` line is fresh evidence (`references/evidence.md`); `--fresh` runs everything again when you doubt it. In a workspace: once per repo, `--repo <path>`. No blueprint: the script says so, and you run the stack preset's commands yourself.
 
 **Time is recorded.** At the start and end of every stage, append one line to `.plans/<slug>/evidence/timing.txt`: `date -u +%FT%TZ` + ` <stage> start|end`. It is how a slow stage gets found.
 
@@ -124,7 +128,7 @@ Fresh agent per job, briefed with only what it needs: `worker.md` first, then it
 
 ## 6. The plan folder
 
-One folder per goal at `.plans/<issue>-<slug>/` (no issue: `.plans/<slug>/`), committed with the code: `brief.md`, `plan.md` (the person's edits win, law 8), `decisions.md`, `review.md` and `evidence/`. Every stage reads and extends it; nothing lives only in chat. Before starting, look in `.plans/` for earlier folders in the same area. Layout, templates and the edit check: `references/plan-folder.md`.
+One folder per goal at `.plans/<issue>-<slug>/` (no issue: `.plans/<slug>/`), committed with the code: `brief.md`, `plan.md` (the person's edits win, law 8), `decisions.md`, `review.md` and `evidence/`. Every stage reads and extends it; nothing lives only in chat. Keep the `Status:` line of `plan.md` current (`approved` at approval, `building` at the first wave, `shipped` once the PR is open or updated): it and the ledger are how a stopped run is picked up again (`references/resume.md`). Before starting, look in `.plans/` for earlier folders in the same area. Layout, templates and the edit check: `references/plan-folder.md`.
 
 ## 7. Final reply
 

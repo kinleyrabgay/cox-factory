@@ -25,6 +25,8 @@ Do step 0 of `../mode/SKILL.md` (blueprint, area docs for the paths you will tou
 
 **Lite works in one repo.** Run `node <mode skill folder>/workspace.mjs` (`../mode/workspace.mjs`, next to `risk.mjs`). `kind: workspace` means this folder holds several repos: find the one the task is in (ask when it is not clear), then treat that repo as the project: every path and command below is inside its folder (`cd <repo path> && …`, `risk.mjs --repo <repo path>`), with its blueprint. Work that needs a change in a second repo is not lite: say so and hand it to `/cox:mode`, which builds repos together (`../mode/references/workspace.md`).
 
+**An unfinished lite run?** `node <mode skill folder>/resume.mjs` lists runs that stopped before they shipped. If the request is to continue one, or names the same goal, follow `../mode/references/resume.md` ("Short runs") instead of starting again.
+
 ## 1. New work or a follow-up?
 
 Work happens on the branch you were started on: never create or switch branches (the person owns them; see "Branches are the person's" in `../mode/SKILL.md`). Then look at that branch:
@@ -87,7 +89,7 @@ goal: <one sentence>
 
 1. Record the base: `git rev-parse HEAD` → write it in `plan.md` as `Base: <sha>` (for a follow-up, in its `## Follow-up <n>` section), then refresh `.agent-copy.md`.
 2. For each AC: the failing test at the agreed seam first (save its output to `evidence/red.txt`), then the minimal code, following the blueprint's mirror files and rules (cite rule ids when a rule shapes a decision). Don't commit a red test on its own: pre-commit hooks reject it.
-3. Run **all** blueprint `commands` for the touched project in one shell call: `{ cmd1; cmd2; …; } > .plans/<slug>/evidence/checks.txt 2>&1`. Fix what fails in your files. A failure in a file you didn't touch is existing debt: note it in one line and move on.
+3. Run **all** blueprint checks in one call: `node <mode skill folder>/checks.mjs --out .plans/<slug>/evidence/checks.txt` (`../mode/checks.mjs`; in a workspace add `--repo <repo path>`). It prints one result per command, with the end of any failing output; a command that already passed on exactly this code is `reused`, so "run the checks again" later costs only what changed. No blueprint: `{ cmd1; cmd2; …; } > .plans/<slug>/evidence/checks.txt 2>&1` with the stack preset's commands. Fix what fails in your files. A failure in a file you didn't touch is existing debt: note it in one line and move on.
 
 ## 5. Risk (computed, not judged)
 

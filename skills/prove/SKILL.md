@@ -13,7 +13,7 @@ You prove the change works where users meet it. You do not fix product code.
 ## Steps
 
 1. Read the plan: ACs, test cases, and the brief's "Done looks like". Read the blueprint `surfaces` and `commands`.
-2. Run the blueprint check commands (lint, types, tests, build). Keep going after a failure so the report is complete.
+2. Run the blueprint check commands (lint, types, tests, build): `node ../mode/checks.mjs --out .plans/<slug>/evidence/checks.txt` (path from this file; with no plan folder, leave `--out` off). It keeps going after a failure so the report is complete, and a command that already passed on exactly this code is `reused` instead of run again. No blueprint: run the stack preset's commands yourself.
 3. For each test case:
    - unit / integration: passed if its test passed in step 2.
    - e2e: run the blueprint e2e command.

@@ -2,7 +2,8 @@
 
 ## Before the PR
 
-1. Run every blueprint `commands` entry that applies (lint, types, test, build). Keep going after a failure so the report is complete. Any failure: back to Build. Never ship red.
+1. Run the full check set: `node <mode skill folder>/checks.mjs --out .plans/<slug>/evidence/ship-checks.txt` (lint, types, test, build; it keeps going after a failure so the report is complete). What already passed on exactly this code is `reused`, so after a clean verify this takes seconds; anything changed since runs again. Any failure: back to Build. Never ship red. No blueprint: run the stack preset's commands yourself.
+   Then set `Status: shipped` in `plan.md` once the PR is open or updated.
 2. Walk the test cases table. Every row is `pass`, `fail` or `manual-pending`. Any `fail`: back to Build.
 3. Stage only this goal's files by path, plus its `.plans/<slug>/` folder (the PR carries its plan, decisions and evidence). Never stage `.plans/**/.agent-copy.md`, `.env*`, build output or coverage.
 4. Commit messages follow the blueprint's `commit` setting, else `type(scope): subject`. Never `--no-verify`; if a hook fails, fix the cause.

@@ -56,7 +56,7 @@ After the last wave is green and committed, every remaining check reads the same
 
 1. Freeze: record `HEAD`, write the diff file once (`git diff -U10 <run base>..HEAD`, with the log and stat on top), run `risk.mjs`.
 2. Start together, in one message:
-   - `cox-qa`: proof on the blueprint surfaces, a status for every test case, the gap check;
+   - `cox-qa`: the full check set on the frozen code (`checks.mjs --out .plans/<slug>/evidence/checks.txt`: lint and types are usually `reused` from the last wave, the whole test suite and the build run now), proof on the blueprint surfaces, a status for every test case, the gap check;
    - the **final review**, one `cox-reviewer`: the whole branch against the plan, the ACs and the blueprint, plus the **intent** verdict: does the result solve what `brief.md` says? It gets `review.md`, so it knows what the task reviews already settled;
    - `cox-security`, when `risk.mjs` says `security`;
    - `cox-adversary` ×2–3, when `risk.mjs` says `adversary` or complexity is H.
@@ -65,7 +65,7 @@ After the last wave is green and committed, every remaining check reads the same
 5. **One fix wave.** Collect every result: QA fails, review findings, security findings, adversary findings. Drop duplicates. An intent ❌ goes back to the person as one question before any fix (the brief may need to change, not the code), unless the gap is plainly a build mistake. Then fresh builders fix the rest: one builder per group of findings that share files, groups with no files in common together (`delegation.md`, "Build waves").
 6. **Re-check only what the fixes touch,** together:
    - the reviewer: the loop above, on the fix diff, with the previous report;
-   - QA: the test cases whose code or tests the fix diff touches, and all blueprint `commands`;
+   - QA: the test cases whose code or tests the fix diff touches, and the full check set again (`checks.mjs`; the fixes changed the code, so it runs);
    - security: the fix diff, when it touches `security_paths` or fixed a security finding;
    - `risk.mjs` again: a pass it asks for only now runs now.
 7. **Several repos:** freeze and diff each repo, run the providers from this working tree, and give the final reviewer every diff; it returns a fourth verdict, **contract**. Steps and what to do when a provider cannot run: `workspace.md`, "Verify across repos".

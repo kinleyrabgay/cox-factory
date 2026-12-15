@@ -34,7 +34,7 @@ The plan's `## Waves` lists which tasks run together. Every builder of a wave wo
 
 - Check the wave against the plan's file lists: two tasks that name the same file, or one that needs another's output (a type, a route, a migration), are not one wave. Move the later one to the next wave and log a ruling. In doubt, run them one after another.
 - Record the base: `git rev-parse HEAD`.
-- A wave of one task runs as it always did: the builder runs the blueprint `commands` and commits its own slices.
+- A wave of one task runs as it always did: the builder runs the blueprint checks (`checks.mjs --set fast`) and commits its own slices.
 
 **The brief of every builder in a wave of two or more** adds, word for word:
 
@@ -51,7 +51,7 @@ At most 3 builders at once. In a workspace that is 3 across all repos; tasks in 
 **After a wave**
 
 1. Read every report and `git status --short`. A file changed that no task of the wave names: find out which builder did it before anything else.
-2. Run **all** blueprint `commands` for the touched projects once, output to `evidence/wave-<n>-checks.txt` (in a workspace: per repo that had a task in the wave, from that repo's folder, to `evidence/<repo>/wave-<n>-checks.txt`). Red: give the failure to one fresh builder with the files it touches, then run them again. The next wave starts only on green.
+2. Run the blueprint checks once: `node <mode skill folder>/checks.mjs --set fast --out .plans/<slug>/evidence/wave-<n>-checks.txt` (in a workspace: per repo that had a task in the wave, `--repo <path>`, to `evidence/<repo>/wave-<n>-checks.txt`). After a wave of one task this costs nothing: the builder just ran the same commands on the same code, so every line says `reused`. Red: the JSON carries the end of the failing output; give it to one fresh builder with the files it touches, then run the checks again. The next wave starts only on green. The fast set leaves out the build and uses the blueprint's quicker test command when it has one; the full set runs on the frozen diff (`fix-loop.md`, "Verify").
 3. Commit task by task, by path: `git add <the task's files>` then `git commit`, one commit per task, in the plan's order. A hook failure is fixed at its cause, never bypassed.
 4. Write the builders' lines into `plan.md` (Build log, deviations, Proven-by) and `decisions.md` (rulings), then refresh `.agent-copy.md`.
 5. Task reviews the wave owes (`fix-loop.md`) start together, each on its own task's diff: `git diff <wave base>..HEAD -- <the task's files>`.

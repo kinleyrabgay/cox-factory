@@ -36,6 +36,7 @@ commands:             # what agents run; use your real scripts
   e2e: pnpm playwright test
   build: pnpm build
   generate: pnpm codegen
+  test_fast: pnpm vitest related --run {files}   # optional: used between build waves; `test` still runs before the PR
 
 surfaces:             # where work is proven; "done" means proven here
   ui: { kind: browser, url: "http://localhost:5173", widths: [375, 768, 1440], themes: [light, dark] }
@@ -164,6 +165,7 @@ rules: [ARCH-1, MONEY-1]
 | Writer | the plan folder, diff and evidence; the doc files the Lead names |
 | The Lead | `models`: the model it passes to each role's agent (defaults: opus for scout, planner, builder, reviewer, security, adversary; sonnet for QA; haiku for the writer) |
 | Guard hook | `protected` (ask first), `generated` (blocked), `git.base` (no pushes to it) |
+| `checks.mjs` | `commands.lint`, `types`, `test`, `build` and their optional `*_fast` variants: it runs them, and skips a command that already passed on exactly the same code |
 | `risk.mjs` | `security_paths` and `high_risk_paths`: a change touching them always gets the security or adversary pass, whatever the agent thinks of it |
 
 ### Rules a tool enforces

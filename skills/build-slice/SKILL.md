@@ -26,7 +26,7 @@ You build exactly one task. Nothing else goes in the diff.
 3. Run the test, then lint and types for the files you touched and the tests next to them. Keep it to what this slice can break: the whole suite runs once, at the end of the task.
 4. Green: commit (`type(scope): subject`, imperative, lowercase). Red: fix before the next slice.
 
-After the last slice, run **all** blueprint `commands` for the touched projects once, and report their result lines.
+After the last slice, run the blueprint checks once and report their result lines. Inside a `/cox:mode` run: `node <mode skill folder>/checks.mjs --set fast` (the script next to `worker.md`; `../mode/checks.mjs` from this file). It prints one result per command and keeps them, so whoever started you does not pay for the same run again. On your own, or with no blueprint: run the lint, types and test commands yourself.
 
 Tests verify behavior through public interfaces. No mocking of internal collaborators, no testing private functions, no expected values computed the way the code computes them.
 

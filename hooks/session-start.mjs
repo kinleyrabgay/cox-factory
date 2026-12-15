@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { summaryLines } from '../skills/mode/resume.mjs';
 import { findWorkspace, readWorkspace } from '../skills/mode/workspace.mjs';
 
 /** The context lines for a project folder. */
@@ -22,6 +23,10 @@ export function sessionContext(projectDir) {
   }
   if (has('.cox/links.json')) lines.push('Project links (board, Sentry) are in .cox/links.json.');
   if (has('.plans')) lines.push('Work in progress lives in .plans/<slug>/ (brief.md, plan.md, decisions.md); the person\'s edits to plan.md win.');
+  try {
+    const open = summaryLines(projectDir);
+    if (open.length) lines.push(`Unfinished cox run${open.length > 1 ? 's' : ''}: ${open.slice(0, 3).join('; ')}. "/cox:mode continue" picks one up where it stopped (references/resume.md of the mode skill); do not start it over.`);
+  } catch { /* the note is a bonus */ }
   return lines.join('\n');
 }
 

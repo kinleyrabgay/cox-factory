@@ -57,6 +57,16 @@ Details: [Claude Code agent teams](https://code.claude.com/docs/en/agent-teams).
 
 After plan approval it should only stop for the four reasons in the README. If it stops for things it could decide, check your blueprint does not contain rules like "always ask before…" for reversible choices, and say "use rulings, don't ask" in your prompt.
 
+### The run stopped halfway (rate limit, crash, closed terminal)
+
+Open Claude Code in the same folder, on the same branch, and say `/cox:mode continue`. The run reads its plan folder and git, tells you where it stopped (`resume · at build, wave 2`), and goes on from there: finished tasks are not built again, review rounds already used still count, and files a builder left half-changed are handed to a fresh builder to read and finish. The session start note lists unfinished runs. To see what it would pick up: `node <plugin>/skills/mode/resume.mjs`.
+
+To drop an unfinished run instead, delete its `.plans/<slug>/` folder (and revert its commits if you don't want them).
+
+### A check says `reused` and I don't trust it
+
+`checks.mjs` skips a command only when every file that git does not ignore is byte-for-byte what it was when the command passed, and the result is under four hours old. It cannot see a changed database, env file or `node_modules`. After one of those changed, tell the Lead "run the checks fresh" (`checks.mjs --fresh`).
+
 ### It ignores our conventions
 
 The conventions are probably not in the blueprint, or are only in prose. Add them as rules with ids in `blueprint.yaml`, add a `check` where a tool can enforce them, and point `mirror` at good examples. `/blueprint show <path>` prints exactly what an agent working on that path loads.
@@ -67,7 +77,9 @@ Run `/blueprint lint`. It runs each command and reports which fail. Commands mus
 
 ### Runs are slow or expensive
 
-- Use `/cox:lite` for small, clear work (a modal and its wiring, a form field): one plan stop, the Lead builds, one review. Security passes still run when `risk.mjs` asks.
+- Small, clear work (a modal and its wiring, a form field) takes the short cycle by itself: `/cox:mode` routes it to lite and says so. One plan stop, the Lead builds, one review. Security passes still run when `risk.mjs` asks. Say "full" when you want the whole pipeline anyway.
+- If your test suite is slow, give the blueprint a `test_fast` command that runs only the tests related to the changed files (`pnpm vitest related --run {files}`, `jest --findRelatedTests {files}`, `nx affected -t test`). The factory uses it between build waves; the full `test` still runs before the PR.
+- Checks are not repeated on the same code. A `reused` line in `evidence/*checks.txt` means that command already passed on exactly these files earlier in the run.
 - Use `quick` work for quick things: say "small change" or keep the prompt to one file.
 - Keep `ARCHITECTURE.md` short and move detail into `areas/`, so agents load only what they need.
 - Large features cost more because every task gets a fresh builder, and the whole branch gets an independent review. That separation is what keeps quality up; split the feature instead of skipping review.
