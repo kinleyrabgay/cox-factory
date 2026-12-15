@@ -12,7 +12,7 @@ meet it, and opens a pull request. It works for any stack, because your **bluepr
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757.svg)](docs/installation.md)
-[![Version](https://img.shields.io/badge/version-0.9.0-0e9a9a.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.10.0-0e9a9a.svg)](CHANGELOG.md)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Stacks](https://img.shields.io/badge/stacks-Angular%20%7C%20React%20%7C%20Next.js%20%7C%20Flutter%20%7C%20Node%20%7C%20Python-555.svg)](docs/blueprint.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -50,7 +50,9 @@ Coding agents are fast, and fast without brakes produces slop: code that compile
 |---|---|
 | 🎯 **Intent kept to the end** | `.cox/blueprint/PRODUCT.md` says who your users are; readback shows a quick prototype when a picture settles a question; QA proves every "done looks like" outcome; the final review has an **intent** verdict that blocks work which passes every test but misses the point. |
 | 🗣️ **Readback** | Dump a rough idea in your own words. `/readback` repeats it back as a clear goal, the need behind it, what done looks like and the assumptions it made, and waits for your yes. `/cox:mode` does this by itself when your request is a raw dump. |
-| ⚡ **Two speeds** | `/cox:mode` runs the full pipeline for features, unclear tickets and risky code. `/cox:lite` is the short cycle for small, clear work (a modal and its wiring): one plan stop, the Lead builds, one review, and the security passes `risk.mjs` asks for still run. |
+| ⚡ **Two speeds** | `/cox:mode` runs the full pipeline for features, unclear tickets and risky code. `/cox:lite` is the short cycle for small, clear work (a modal and its wiring): one plan stop, the Lead builds, one review, and the security passes `risk.mjs` asks for still run. Small, clear requests take the short cycle by themselves; say "full" for the whole pipeline. |
+| ♻️ **No proof paid for twice** | Lint, types, tests and build run through `checks.mjs`, which remembers what passed on exactly which code. The same code is never checked twice; one changed file and it runs again. Between build waves it can run only the tests related to the change (`test_fast`); the full suite always runs before the PR. |
+| ⏯️ **Runs you can resume** | A rate limit, a crash or a closed terminal doesn't cost the run. `/cox:mode continue` reads the plan folder and git and goes on from the wave it stopped in. |
 | 🚪 **One entry point** | `/cox:mode <anything>`: a build goes to a playbook; a request for setup, tasks, Sentry, test cases, a regression run, a bug report, a UI audit, a PR review or teaching goes to that skill. |
 | 🧠 **A model per role** | Big models where judgement matters (scout, planner, builder, reviewer, security, adversary), sonnet for QA, haiku for the `cox-writer` that writes the doc changes. Change any of them with `models:` in your blueprint. See [Agents](#-agents). |
 | 🪟 **A pane per worker** | Turn on Claude Code agent teams and each agent opens in its own tmux or iTerm2 pane. See [troubleshooting](docs/troubleshooting.md#workers-dont-get-their-own-tmux-pane). |
@@ -173,6 +175,8 @@ Not every task needs a scout, a planner and a builder per task. `/cox:lite` keep
 **Your branches.** Both modes work on the branch you run them from and never create or switch one. For parallel work, make a worktree per task (`git worktree add ../app-912 -b feat/912`) and run the factory in each.
 
 **Small bugs take the fast lane.** A bug with a clear symptom in one area runs as `bug-fix · fast lane`: no scout, planner, builder or QA agents, and no plan stop. Repro, a `Confirmed` root cause, the failing test first, your checks, one independent review and every pass `risk.mjs` asks for still run. The plan folder is just `plan.md` and `evidence/`, and a second review round runs only for a Critical finding or a spec or intent ❌. An unconfirmed cause, a fix that spreads, or money, auth or data-loss code sends it back to the full pipeline.
+
+**You don't have to pick.** `/cox:mode` sends a request to the short cycle when it is one area, about 12 files or fewer, with no new data model or contract and nothing in money, auth or data deletion, and says so in its first line. Say "full" to get the whole pipeline. Anything it is unsure about runs the full pipeline.
 
 Lite checks its own size before it starts: more than one area, a new data model or API contract, or money, auth or data-loss code, and it asks to switch to `/cox:mode`. After the build, `risk.mjs` reports `lite: false` when the diff outgrew it.
 
@@ -377,7 +381,7 @@ cox-factory/
 ├── .mcp.json              Playwright MCP server (pinned) for the browser checks
 ├── .github/workflows/     check.yml (every PR) · release.yml (on a version tag)
 ├── skills/
-│   ├── mode/              SKILL.md (the entry point), worker.md, playbooks/, references/, risk.mjs, workspace.mjs
+│   ├── mode/              SKILL.md (the entry point), worker.md, playbooks/, references/, risk.mjs, workspace.mjs, checks.mjs, resume.mjs
 │   ├── lite/              the short cycle, reusing mode's laws, risk.mjs and reviewer
 │   ├── setup/ blueprint/  set up a repo · the blueprint (templates/, stacks/)
 │   ├── readback/ plan/ build-slice/ debug/ review/ prove/ security-pass/   role skills

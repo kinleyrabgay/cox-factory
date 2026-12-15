@@ -4,6 +4,21 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-15
+
+Faster runs with the same checks, and runs that survive an interruption.
+
+### Added
+
+- **The same code is never checked twice.** Lint, types, tests and build now run through `checks.mjs` (in the `mode` skill folder). It keeps each passing result with an id of the exact code it ran on, so a command that already passed on the same files is reported as `reused` instead of running again: the builder's run covers the Lead's check after the wave, and the run at verify covers the one before the PR. Change one file and it runs again. Failing results are never reused, nor results older than four hours; `--fresh` runs everything.
+- **Quicker checks between build waves.** A blueprint can add `test_fast` (and `lint_fast`, `types_fast`, `build_fast`) under `commands`, with `{files}` standing for the changed files, for example `pnpm vitest related --run {files}`. The factory runs these between waves and leaves the build out; the full `lint`, `types`, `test` and `build` still run on the finished code before the PR. Without these keys the normal commands run, as before.
+- **Resume a run that stopped.** After a rate limit, a crash or a closed terminal, `/cox:mode continue` goes on from where the run stopped. `resume.mjs` reads the plan folder and git and reports the stage, the wave and the tasks left; finished tasks are not built again, used review rounds still count, and files an interrupted builder left half-changed go to a fresh builder that reads them first. Works for `/cox:lite` and the bug-fix fast lane too. The session start note lists unfinished runs.
+
+### Changed
+
+- **Small, clear requests take the short cycle by themselves.** `/cox:mode` used to mention that `/cox:lite` would also fit and then run the full pipeline. It now routes to lite when the request is one area, about 12 files or fewer, with no new data model or contract and nothing in money, auth or data deletion, and says so in its first line. Say "full" for the whole pipeline. Anything unclear on those points still runs the full pipeline, and lite still hands work back when it turns out bigger.
+- `plan.md`'s `Status:` line is kept current through the run (`approved`, `building`, `shipped`); resume reads it.
+
 ## [0.9.0] - 2026-12-15
 
 Workspaces: one `/cox:mode` run can change several repos together.
@@ -230,7 +245,8 @@ First public release.
 - `scripts/install.mjs` for project or global installs with short command names.
 - Docs: installation, getting started, examples, writing a blueprint, troubleshooting.
 
-[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/kinleyrabgay/cox-factory/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/kinleyrabgay/cox-factory/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/kinleyrabgay/cox-factory/compare/v0.7.0...v0.7.1
